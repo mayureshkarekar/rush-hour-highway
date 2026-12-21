@@ -1,0 +1,214 @@
+package com.rushhour.highway.game
+
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * Pins current engine behaviour (speed, crashes, packs, near misses, traffic, resize)
+ * so the clean-architecture refactor cannot change gameplay silently.
+ */
+class GameEngineBehaviourTest {
+    private val none = object : GameEvents {}
+    private fun engine(level: Difficulty = Difficulty.Normal) = GameEngine(500f, 900f, Random(1), level)
+    private fun gas() = GameInput().apply { accelerate = true }
+    private fun car(x: Float, y: Float, speed: Float, lane: Int = 1) =
+        TrafficCar(x, y, lane, TrafficType.Car, GC.P_W, GC.P_H, speed, 0, 0f)
+
+    // --- Speed ---
+
+    @Test fun brakingSlowsThreeTimesAcceleration() {
+        val e = engine(); e.player.speed = 10f
+        e.step(GameInput().apply { brake = true }, 1f, none)
+        assertEquals(10f - GC.ACC * GC.BRAKE_MULT, e.player.speed, 0.001f)
+    }
+
+    @Test fun brakingStopsAtZero() {
+        val e = engine(); e.player.speed = 0.1f
+        e.step(GameInput().apply { brake = true }, 1f, none)
+        assertEquals(0f, e.player.speed)
+    }
+
+    @Test fun coastingSlowsButNotBelowCoastMin() {
+        val e = engine(); e.player.speed = 10f
+        e.step(GameInput(), 1f, none)
+        assertEquals(10f - GC.DECEL, e.player.speed, 0.001f)
+
+        e.player.speed = GC.COAST_MIN
+        e.step(GameInput(), 1f, none)
+        assertEquals(GC.COAST_MIN, e.player.speed)
+    }
+
+    @Test fun accelerationStopsAtMaxSpeed() {
+        val e = engine(); e.player.speed = GC.BASE_MAX_SPEED
+        e.step(gas(), 1f, none)
+        assertEquals(GC.BASE_MAX_SPEED, e.player.speed)
+    }
+
+    @Test fun overMaxSpeedEasesDown() {
+        val e = engine(); e.player.speed = 20f
+        e.step(gas(), 1f, none)
+        assertEquals(20f - GC.OVER_MAX_CLAMP, e.player.speed, 0.001f)
+    }
+
+    @Test fun largeFrameGapIsClampedToMaxDt() {
+        val e = engine(); e.player.speed = GC.BASE_MAX_SPEED
+        e.step(gas(), 10f, none)
+        assertEquals(GC.BASE_MAX_SPEED * GC.DIST_MULT * GC.MAX_DT, e.distance, 0.001f)
+    }
+
+    @Test fun difficultyLevelSetsMaxSpeed() {
+        assertEquals(Difficulty.Easy.maxSpeed, engine(Difficulty.Easy).player.maxSpeed)
+        assertEquals(Difficulty.Hard.maxSpeed, engine(Difficulty.Hard).player.maxSpeed)
+    }
+
+    // --- Nitro ---
+
+    @Test fun nitroUnlocksAfterRefillingToThreshold() {
+        val e = engine()
+        e.player.nitro = 0f; e.player.nitroLock = true
+        var frames = 0
+        while (e.player.nitroLock && frames < 1000) { e.step(gas(), 1f, none); frames++ }
+        assertFalse(e.player.nitroLock)
+        assertTrue(kotlin.math.abs(frames - 167) <= 2, "25 / 0.15 per frame ≈ 167, got $frames")
+    }
+
+    // --- Crashes ---
+
+    @Test fun slowCrashDealsMinimumDamage() {
+        val e = engine(); e.player.speed = 3.5f
+        e.addTraffic(car(e.player.x, e.player.y, 3f))
+        e.step(GameInput(), 1f, none)
+        assertEquals(GC.MAX_HEALTH - GC.MIN_DAMAGE, e.player.health, 0.001f)
+        assertEquals(1, e.stats.crashes)
+    }
+
+    @Test fun hardModeMultipliesDamage() {
+        val e = engine(Difficulty.Hard); e.player.speed = 16f
+        e.addTraffic(car(e.player.x, e.player.y, 3f))
+        e.step(gas(), 1f, none) // speed 16.1 → floor(13.1 * 2) = 26 → × 1.3
+        assertEquals(GC.MAX_HEALTH - 26f * 1.3f, e.player.health, 0.01f)
+    }
+
+    @Test fun lethalCrashEndsRunOnce() {
+        val e = engine(); e.player.speed = 16f; e.player.health = 5f
+        var gameOvers = 0
+        val ev = object : GameEvents { override fun onGameOver() { gameOvers++ } }
+        e.addTraffic(car(e.player.x, e.player.y, 3f))
+        e.step(gas(), 1f, ev)
+        assertTrue(e.isGameOver)
+        assertEquals(0f, e.player.health)
+        assertEquals(1, gameOvers)
+
+        val distance = e.distance
+        e.step(gas(), 1f, ev)
+        assertEquals(distance, e.distance, "no simulation after game over")
+        assertEquals(1, gameOvers)
+    }
+
+    // --- Health packs ---
+
+    private fun healAt(health: Float): Pair<Int, HealKind> {
+        val e = engine(); e.player.health = health
+        var result: Pair<Int, HealKind>? = null
+        val ev = object : GameEvents { override fun onHeal(amount: Int, kind: HealKind) { result = amount to kind } }
+        e.packs += HealthPack(e.player.x, e.player.y)
+        e.step(gas(), 1f, ev)
+        assertTrue(e.packs.isEmpty(), "pack is consumed")
+        assertEquals(1, e.stats.healthPacks)
+        return result!!
+    }
+
+    @Test fun packHealsPartially() = assertEquals(50 to HealKind.Partial, healAt(30f))
+    @Test fun packRecoversToFull() = assertEquals(30 to HealKind.Recovered, healAt(70f))
+    @Test fun packAtFullHealthHealsNothing() = assertEquals(0 to HealKind.Full, healAt(100f))
+
+    // --- Near misses ---
+
+    @Test fun nearMissAwardsBonusOnce() {
+        val e = engine()
+        var bonuses = 0f
+        val ev = object : GameEvents { override fun onNearMiss(bonus: Float) { bonuses += bonus } }
+        // Adjacent car 10 px to the side, already just behind the player.
+        e.addTraffic(car(e.player.x + GC.P_W + 10f, e.player.y + 40f, 3f, lane = 2))
+        val before = e.distance
+        e.step(GameInput(), 1f, ev)
+        assertEquals(1, e.stats.nearMisses)
+        assertEquals(GC.NM_BONUS, bonuses)
+        assertEquals(before + (10f - GC.DECEL) * GC.DIST_MULT + GC.NM_BONUS, e.distance, 0.001f)
+
+        e.step(GameInput(), 1f, ev)
+        assertEquals(1, e.stats.nearMisses, "same car is not counted twice")
+    }
+
+    @Test fun distantCarIsNotANearMiss() {
+        val e = engine()
+        e.addTraffic(car(e.player.x + GC.P_W + 40f, e.player.y + 40f, 3f, lane = 2))
+        e.step(GameInput(), 1f, none)
+        assertEquals(0, e.stats.nearMisses)
+    }
+
+    // --- Traffic ---
+
+    @Test fun overlappingTrafficIsSeparatedAndSlowed() {
+        val e = engine()
+        val lane = e.laneCenter(1)
+        val ahead = car(lane, 100f, 2f)
+        val behind = car(lane, 120f, 6f)
+        e.addTraffic(ahead); e.addTraffic(behind)
+        e.step(GameInput(), 1f, none)
+        assertEquals(GC.P_H + GC.MIN_CAR_GAP, behind.y - ahead.y, 0.001f)
+        assertEquals(2f, behind.speed, "car behind matches the slower car ahead")
+    }
+
+    @Test fun trafficLeavingTheScreenIsRemoved() {
+        val e = engine()
+        val leaving = car(e.laneCenter(0), 900f + GC.T_OFF_BOTTOM - 1f, 3f, lane = 0)
+        e.addTraffic(leaving)
+        e.step(GameInput(), 1f, none) // moves down ~7 px, past the bottom limit
+        assertFalse(leaving in e.traffic)
+    }
+
+    @Test fun difficultyGrowsWithDistance() {
+        val e = engine()
+        e.setDistance(500f)
+        e.step(gas(), 1f, none)
+        assertEquals(1f + 500f / GC.DIFF_DIVISOR, e.difficulty, 0.001f)
+    }
+
+    // --- Road narrowing ---
+
+    @Test fun narrowAlertFiresOncePerNarrowing() {
+        val e = engine()
+        var alerts = 0
+        val ev = object : GameEvents { override fun onNarrowAhead() { alerts++ } }
+        e.setDistance(1150f) // 150 m before the Jungle
+        e.step(gas(), 1f, ev)
+        e.step(gas(), 1f, ev)
+        assertEquals(1, alerts)
+        assertEquals(2, e.activeLanes, "right lane closes during the alert")
+
+        e.setDistance(0f)
+        e.step(gas(), 1f, ev)
+        e.setDistance(1150f)
+        e.step(gas(), 1f, ev)
+        assertEquals(2, alerts, "alert re-arms after leaving the warning zone")
+    }
+
+    @Test fun threeLanesOutsideNarrowZones() {
+        assertEquals(GC.LANES, engine().activeLanes)
+    }
+
+    // --- Resize ---
+
+    @Test fun resizeKeepsPlayerOnTheRoad() {
+        val e = engine()
+        val x = e.player.x
+        e.resize(600f, 1000f)
+        assertEquals(x + 50f, e.player.x)
+        assertEquals(1000f * GC.START_Y_RATIO, e.player.y)
+        assertEquals((600f - GC.ROAD_W) / 2, e.roadLeft)
+    }
+}
