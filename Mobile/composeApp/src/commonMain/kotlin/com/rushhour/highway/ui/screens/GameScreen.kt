@@ -38,14 +38,14 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rushhour.highway.data.DistanceUnit
+import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.data.formatDistance
 import com.rushhour.highway.game.GC
 import com.rushhour.highway.game.DayTime
 import com.rushhour.highway.game.Environment
 import com.rushhour.highway.game.Season
-import com.rushhour.highway.data.SeasonSetting
-import com.rushhour.highway.data.TimeSetting
+import com.rushhour.highway.domain.model.SeasonSetting
+import com.rushhour.highway.domain.model.TimeSetting
 import androidx.compose.runtime.remember
 import com.rushhour.highway.game.GameAudio
 import com.rushhour.highway.game.GameEngine
@@ -53,7 +53,7 @@ import com.rushhour.highway.game.GameEvents
 import com.rushhour.highway.game.GameInput
 import com.rushhour.highway.game.GameRenderer.drawWorld
 import com.rushhour.highway.game.HapticPattern
-import com.rushhour.highway.game.Difficulty
+import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.game.Haptics
 import com.rushhour.highway.game.HealKind
 import com.rushhour.highway.ui.components.PixelStatusBar

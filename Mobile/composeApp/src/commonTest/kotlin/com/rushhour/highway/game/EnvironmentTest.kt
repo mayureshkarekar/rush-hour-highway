@@ -1,7 +1,7 @@
 package com.rushhour.highway.game
 
-import com.rushhour.highway.data.SeasonSetting
-import com.rushhour.highway.data.TimeSetting
+import com.rushhour.highway.domain.model.SeasonSetting
+import com.rushhour.highway.domain.model.TimeSetting
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

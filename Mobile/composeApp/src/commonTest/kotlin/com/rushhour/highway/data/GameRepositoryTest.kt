@@ -1,6 +1,10 @@
 package com.rushhour.highway.data
 
-import com.rushhour.highway.game.Difficulty
+import com.rushhour.highway.domain.model.GameSettings
+import com.rushhour.highway.domain.model.DistanceUnit
+import com.rushhour.highway.domain.model.TimeSetting
+import com.rushhour.highway.domain.model.SeasonSetting
+import com.rushhour.highway.domain.model.Difficulty
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

@@ -11,10 +11,11 @@ Mobile/                     Gradle + Xcode project (keep these files together)
   composeApp/src/
     commonMain/kotlin/com/rushhour/highway/
       App.kt                navigation + saved-run hook
-      data/                 GameRepository (best score, saved run), GameSettings, KeyValueStore
+      domain/model/         GameSettings + setting enums, Difficulty (pure Kotlin, depends on nothing)
+      data/                 GameRepository (best score, saved run), KeyValueStore, Formatting
       game/                 GameConfig (all tuning), GameEngine (sim step), GameRenderer (Canvas),
                             Model (entities/state), Zones (City/Village/Jungle/Bridge/Hills),
-                            Environment (season/time, visual only), Difficulty, Feedback (sound/haptics API)
+                            Environment (season/time, visual only), Feedback (sound/haptics API)
       ui/screens/           Splash, Home, HowToPlay, Settings, Game, Pause, GameOver
       ui/components/        PixelComponents (buttons, panels, bars, dialog)
       ui/theme/             PixelTheme (palette + Press Start 2P font)

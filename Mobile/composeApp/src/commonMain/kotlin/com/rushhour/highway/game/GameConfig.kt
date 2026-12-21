@@ -1,5 +1,7 @@
 package com.rushhour.highway.game
 
+import com.rushhour.highway.domain.model.Difficulty
+
 /** Tuning values, 1:1 with GAME_SPEC §4 (web src/game/gameConfig.ts). Units: spec px, 60fps frames. */
 object GC {
     // Road
@@ -13,7 +15,8 @@ object GC {
     const val P_W = 30f
     const val P_H = 55f
     const val START_SPEED = 10f
-    const val BASE_MAX_SPEED = 17f
+    /** Normal difficulty max speed; per-level values live in [Difficulty]. */
+    val BASE_MAX_SPEED = Difficulty.Normal.maxSpeed
     const val ACC = 0.1f
     const val DECEL = 0.05f
     const val SIDE_SPEED = 5.5f

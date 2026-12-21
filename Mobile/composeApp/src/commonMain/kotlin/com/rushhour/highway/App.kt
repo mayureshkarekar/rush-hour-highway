@@ -9,7 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.rushhour.highway.data.GameRepository
-import com.rushhour.highway.data.GameSettings
+import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.data.KeyValueStore
 import com.rushhour.highway.game.GameAudio
 import com.rushhour.highway.game.DeviceClock

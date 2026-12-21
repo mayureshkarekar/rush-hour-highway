@@ -1,7 +1,7 @@
 package com.rushhour.highway.game
 
-import com.rushhour.highway.data.SeasonSetting
-import com.rushhour.highway.data.TimeSetting
+import com.rushhour.highway.domain.model.SeasonSetting
+import com.rushhour.highway.domain.model.TimeSetting
 import kotlin.math.floor
 
 /** Order of the automatic cycles (GAME_SPEC §16.2): seasons follow the real year (monsoon climate). */

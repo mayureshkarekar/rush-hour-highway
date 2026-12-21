@@ -7,7 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.rushhour.highway.data.DistanceUnit
+import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.data.formatDistance
 import com.rushhour.highway.ui.components.PixelButton
 import com.rushhour.highway.ui.components.PixelScreen

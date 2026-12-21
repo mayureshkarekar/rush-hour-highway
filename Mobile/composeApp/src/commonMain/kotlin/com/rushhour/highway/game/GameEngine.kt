@@ -1,5 +1,6 @@
 package com.rushhour.highway.game
 
+import com.rushhour.highway.domain.model.Difficulty
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.hypot

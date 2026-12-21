@@ -18,11 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.rushhour.highway.data.DistanceUnit
-import com.rushhour.highway.game.Difficulty
-import com.rushhour.highway.data.GameSettings
-import com.rushhour.highway.data.SeasonSetting
-import com.rushhour.highway.data.TimeSetting
+import com.rushhour.highway.domain.model.DistanceUnit
+import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.model.GameSettings
+import com.rushhour.highway.domain.model.SeasonSetting
+import com.rushhour.highway.domain.model.TimeSetting
 import com.rushhour.highway.ui.components.PixelButton
 import com.rushhour.highway.ui.components.PixelPanel
 import com.rushhour.highway.ui.components.menuWidth

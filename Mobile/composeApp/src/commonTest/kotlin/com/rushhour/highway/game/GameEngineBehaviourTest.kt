@@ -1,5 +1,6 @@
 package com.rushhour.highway.game
 
+import com.rushhour.highway.domain.model.Difficulty
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals

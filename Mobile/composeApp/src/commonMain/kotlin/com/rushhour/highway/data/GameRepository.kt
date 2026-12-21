@@ -1,5 +1,7 @@
 package com.rushhour.highway.data
 
+import com.rushhour.highway.domain.model.GameSettings
+
 /**
  * Persists settings, best score and whether an unfinished run exists.
  * The full saved-run snapshot is added once the game engine is ported.
