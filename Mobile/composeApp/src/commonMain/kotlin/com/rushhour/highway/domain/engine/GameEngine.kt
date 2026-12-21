@@ -55,6 +55,9 @@ class GameEngine(
     val roadLeft get() = (worldW - GC.ROAD_W) / 2
     val roadRight get() = roadLeft + roadW
     private var narrowWarned = false
+    /** Run times (s) of recent crashes, for the reposition rule. */
+    private val recentCrashes = ArrayDeque<Float>()
+    private var repositionDue = false
 
     fun laneCenter(lane: Int) = roadLeft + lane * GC.LANE_W + GC.LANE_W / 2
 
@@ -336,6 +339,7 @@ class GameEngine(
                     player.speed = max(GC.POST_CRASH_MIN_SPEED, t.speed - GC.CRASH_SPEED_REDUCTION)
                     stats.crashes++
                     events.onCrash()
+                    recordCrash()
                     if (player.health <= 0) {
                         player.health = 0f
                         isGameOver = true
@@ -346,6 +350,29 @@ class GameEngine(
             }
         }
         separateTraffic()
+        if (repositionDue && !isGameOver) reposition(events)
+        repositionDue = false
+    }
+
+    private fun recordCrash() {
+        val now = stats.elapsedSeconds
+        recentCrashes.addLast(now)
+        while (recentCrashes.first() < now - GC.CRASH_STREAK_WINDOW_S) recentCrashes.removeFirst()
+        if (recentCrashes.size >= GC.CRASH_STREAK_COUNT) repositionDue = true
+    }
+
+    /** Moves the car to the clearest lane (nearest first), clears space around it and protects it briefly. */
+    private fun reposition(events: GameEvents) {
+        val current = ((player.x - roadLeft) / GC.LANE_W).toInt().coerceIn(0, activeLanes - 1)
+        fun busy(lane: Int) = traffic.count {
+            it.lane == lane && it.y > player.y - GC.REPOSITION_LOOKAHEAD && it.y < player.y + player.h
+        }
+        val lane = (0 until activeLanes).minWith(compareBy({ busy(it) }, { abs(it - current) }))
+        player.x = laneCenter(lane)
+        traffic.removeAll { overlapsPadded(player, it, GC.REPOSITION_CLEAR_PAD) }
+        player.invuln = GC.REPOSITION_INVULN_FRAMES
+        recentCrashes.clear()
+        events.onReposition()
     }
 
     /** Cars and weavers pull into a free neighbouring lane (left first) to pass a slower truck ahead. */

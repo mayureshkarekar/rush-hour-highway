@@ -109,6 +109,55 @@ class GameEngineBehaviourTest {
         assertEquals(1, gameOvers)
     }
 
+    // --- Reposition after repeated crashes ---
+
+    private class Repositions : GameEvents { var count = 0; override fun onReposition() { count++ } }
+
+    /** One crash into a car placed on the player, then the road is cleared again. */
+    private fun GameEngine.crashOnce(ev: GameEvents) {
+        player.invuln = 0f
+        addTraffic(car(player.x, player.y, 3f))
+        step(GameInput(), 1f, ev)
+        traffic.clear()
+    }
+
+    @Test fun threeQuickCrashesMoveThePlayerToAClearLane() {
+        val e = engine() // player starts in lane 1
+        val ev = Repositions()
+        e.crashOnce(ev); e.crashOnce(ev)
+        assertEquals(0, ev.count)
+        // Lanes 0 and 1 are busy just ahead; lane 2 is free.
+        e.addTraffic(car(e.laneCenter(0), e.player.y - 200f, 3f, lane = 0))
+        e.addTraffic(car(e.laneCenter(1), e.player.y - 200f, 3f, lane = 1))
+        e.player.invuln = 0f
+        e.addTraffic(car(e.player.x, e.player.y, 3f))
+        e.step(GameInput(), 1f, ev)
+
+        assertEquals(1, ev.count)
+        assertEquals(e.laneCenter(2), e.player.x)
+        assertEquals(GC.REPOSITION_INVULN_FRAMES, e.player.invuln)
+        assertTrue(e.traffic.none { overlapsPadded(e.player, it, GC.REPOSITION_CLEAR_PAD) }, "space around the car is cleared")
+    }
+
+    @Test fun spreadOutCrashesDoNotReposition() {
+        val e = engine()
+        val ev = Repositions()
+        repeat(3) {
+            e.crashOnce(ev)
+            repeat((GC.CRASH_STREAK_WINDOW_S * 60).toInt() + 1) { e.traffic.clear(); e.step(GameInput(), 1f, ev) }
+        }
+        assertEquals(0, ev.count)
+    }
+
+    @Test fun crashCountStartsOverAfterReposition() {
+        val e = engine()
+        val ev = Repositions()
+        repeat(3) { e.crashOnce(ev) }
+        assertEquals(1, ev.count)
+        e.crashOnce(ev); e.crashOnce(ev)
+        assertEquals(1, ev.count, "needs three new crashes")
+    }
+
     // --- Health packs ---
 
     private fun healAt(health: Float): Pair<Int, HealKind> {

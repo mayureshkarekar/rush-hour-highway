@@ -102,6 +102,17 @@ object GC {
     const val POST_CRASH_MIN_SPEED = 1f
     const val CRASH_SPEED_REDUCTION = 2f
 
+    // Reposition after repeated crashes
+    /** This many crashes within [CRASH_STREAK_WINDOW_S] moves the car to a clear lane. */
+    const val CRASH_STREAK_COUNT = 3
+    const val CRASH_STREAK_WINDOW_S = 5f
+    /** Invulnerability after being repositioned (frames). */
+    const val REPOSITION_INVULN_FRAMES = 90f
+    /** Traffic within this margin of the car's new spot is removed (spec px). */
+    const val REPOSITION_CLEAR_PAD = 60f
+    /** A lane counts as busy if traffic is this far ahead of the car or closer (spec px). */
+    const val REPOSITION_LOOKAHEAD = 300f
+
     // Health pack
     const val PACK_SIZE = 32f
     const val PACK_SPAWN_Y = -320f

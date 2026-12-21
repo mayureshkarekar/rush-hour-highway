@@ -84,6 +84,8 @@ interface GameEvents {
     fun onGameOver() {}
     /** Fired once, [ZoneMap.NARROW_WARN_M] before the road narrows to two lanes. */
     fun onNarrowAhead() {}
+    /** Fired when [GC.CRASH_STREAK_COUNT] quick crashes move the car to a clear lane. */
+    fun onReposition() {}
 }
 
 fun overlaps(a: Box2, b: Box2): Boolean =
