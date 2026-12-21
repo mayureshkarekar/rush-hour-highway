@@ -1,0 +1,127 @@
+package com.rushhour.highway.presentation
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
+import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.game.DayTime
+import com.rushhour.highway.game.GC
+import com.rushhour.highway.game.GameAudio
+import com.rushhour.highway.game.GameEngine
+import com.rushhour.highway.game.GameEvents
+import com.rushhour.highway.game.GameInput
+import com.rushhour.highway.game.HapticPattern
+import com.rushhour.highway.game.Haptics
+import com.rushhour.highway.game.HealKind
+import com.rushhour.highway.game.NoAudio
+import com.rushhour.highway.game.NoHaptics
+import com.rushhour.highway.game.Season
+
+/** 10 seconds at 60fps. */
+const val IDLE_PAUSE_FRAMES = 600f
+
+/** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
+private const val FRAME_NANOS = 16_666_667f
+
+/** Floating heal text (GAME_SPEC §8). Positions in spec px; the UI picks wording and colour from [kind]. */
+class Popup(val kind: HealKind, val amount: Int, val x: Float, val y: Float) {
+    var life = GC.POPUP_FRAMES
+}
+
+/**
+ * One run: the engine plus presentation-only state (screen effects, popup, input, scale).
+ * Lives across Pause and Game Over. Owns the per-frame update so the screen only draws.
+ * Plain Kotlin (no Android ViewModel) so it works in commonMain and in tests.
+ */
+class GameViewModel(
+    /** Automatic season/time starting points, taken from the device clock when the run starts. */
+    val startSeason: Season = Season.Summer,
+    val startTime: DayTime = DayTime.Morning,
+    val level: Difficulty = Difficulty.Normal,
+) {
+    var engine: GameEngine? = null; private set
+    val input = GameInput()
+    var shakeFrames = 0f; private set
+    var flashAlpha = 0f; private set
+    var popup: Popup? = null; private set
+    /** Bumped every frame so Compose redraws. */
+    var frame by mutableLongStateOf(0L); private set
+
+    /** Frames (60fps units) with no control held; the game auto-pauses at [IDLE_PAUSE_FRAMES]. */
+    var idleFrames = 0f
+
+    /** Screen px per spec px. Road takes ~70% of the width on phones, leaving room for roadside scenery. */
+    var scale = 1f; private set
+
+    /** Set by the screen each composition, so settings changes apply immediately. */
+    var audio: GameAudio = NoAudio
+    var haptics: Haptics = NoHaptics
+    var onGameOver: () -> Unit = {}
+
+    private var lastFrameNanos = 0L
+
+    fun ensureEngine(widthPx: Int, heightPx: Int) {
+        if (widthPx == 0 || heightPx == 0) return
+        scale = minOf(widthPx * 0.70f / GC.ROAD_W, heightPx / 700f)
+        val w = widthPx / scale
+        val h = heightPx / scale
+        engine?.resize(w, h) ?: run { engine = GameEngine(w, h, level = level) }
+    }
+
+    val anyControlHeld get() = input.brake || input.left || input.right || input.nitro
+
+    fun releaseInput() {
+        input.accelerate = false; input.brake = false; input.left = false; input.right = false; input.nitro = false
+    }
+
+    /** Call when driving (re)starts, so the first frame after a pause doesn't jump. */
+    fun resume() {
+        idleFrames = 0f
+        lastFrameNanos = 0L
+    }
+
+    /** Advances one display frame. [nowNanos] is the frame clock (e.g. withFrameNanos). */
+    fun onFrame(nowNanos: Long) {
+        val engine = engine
+        if (lastFrameNanos != 0L && engine != null && !engine.isGameOver) {
+            val dt = ((nowNanos - lastFrameNanos) / FRAME_NANOS).coerceAtMost(GC.MAX_DT)
+            // Road Fighter style: the car always drives forward unless braking.
+            input.accelerate = !input.brake
+            engine.step(input, dt, events)
+            if (shakeFrames > 0) shakeFrames = maxOf(0f, shakeFrames - dt)
+            if (flashAlpha > 0) flashAlpha = maxOf(0f, flashAlpha - GC.FLASH_DECAY * dt)
+            popup?.let { it.life -= dt; if (it.life <= 0) popup = null }
+            if (!engine.isGameOver) audio.setEngine(engine.player.speed, engine.player.usingNitro)
+        }
+        lastFrameNanos = nowNanos
+        frame++
+    }
+
+    private val events = object : GameEvents {
+        override fun onCrash() {
+            audio.crash()
+            haptics.play(HapticPattern.Crash)
+            shakeFrames = GC.SHAKE_FRAMES
+            flashAlpha = GC.FLASH_ALPHA
+        }
+
+        override fun onHeal(amount: Int, kind: HealKind) {
+            val p = engine?.player ?: return
+            popup = Popup(kind, amount, p.x, p.y)
+            if (kind != HealKind.Full) { audio.heal(); haptics.play(HapticPattern.Heal) }
+        }
+
+        override fun onNearMiss(bonus: Float) = haptics.play(HapticPattern.NearMiss)
+
+        override fun onNarrowAhead() {
+            audio.alert()
+            haptics.play(HapticPattern.NearMiss)
+        }
+
+        override fun onGameOver() {
+            haptics.play(HapticPattern.GameOver)
+            audio.gameOver()
+            this@GameViewModel.onGameOver()
+        }
+    }
+}

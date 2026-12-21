@@ -20,10 +20,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,76 +38,34 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.data.formatDistance
-import com.rushhour.highway.game.GC
-import com.rushhour.highway.game.DayTime
-import com.rushhour.highway.game.Environment
-import com.rushhour.highway.game.Season
+import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
-import androidx.compose.runtime.remember
+import com.rushhour.highway.game.Environment
+import com.rushhour.highway.game.GC
 import com.rushhour.highway.game.GameAudio
-import com.rushhour.highway.game.GameEngine
-import com.rushhour.highway.game.GameEvents
 import com.rushhour.highway.game.GameInput
-import com.rushhour.highway.ui.game.GameRenderer.drawWorld
-import com.rushhour.highway.game.HapticPattern
-import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.game.Haptics
 import com.rushhour.highway.game.HealKind
+import com.rushhour.highway.presentation.GameViewModel
+import com.rushhour.highway.presentation.Popup
 import com.rushhour.highway.ui.components.PixelStatusBar
+import com.rushhour.highway.ui.game.GameRenderer.drawWorld
 import com.rushhour.highway.ui.theme.Pixel
 import com.rushhour.highway.ui.theme.pixelFont
 import kotlin.random.Random
 
-/** 10 seconds at 60fps. */
-const val IDLE_PAUSE_FRAMES = 600f
-
-/** Floating text shown on heal (GAME_SPEC §8). Positions in spec px. */
-class Popup(val text: String, val color: Color, val x: Float, val y: Float) {
-    var life = GC.POPUP_FRAMES
-}
-
-/** One run: engine plus presentation-only effects. Lives across Pause and Game Over. */
-class GameSession(
-    /** Automatic season/time starting points, taken from the device clock when the run starts. */
-    val startSeason: Season = Season.Summer,
-    val startTime: DayTime = DayTime.Morning,
-    val level: Difficulty = Difficulty.Normal,
-) {
-    var engine: GameEngine? = null
-    val input = GameInput()
-    var shakeFrames = 0f
-    var flashAlpha = 0f
-    var popup: Popup? = null
-    /** Bumped every frame so Compose redraws. */
-    var frame by mutableLongStateOf(0L)
-
-    /** Frames (60fps units) with no control held; the game auto-pauses at [IDLE_PAUSE_FRAMES]. */
-    var idleFrames = 0f
-
-    /** Screen px per spec px. Road takes ~70% of the width on phones, leaving room for roadside scenery. */
-    var scale = 1f
-
-    fun ensureEngine(widthPx: Int, heightPx: Int) {
-        if (widthPx == 0 || heightPx == 0) return
-        scale = minOf(widthPx * 0.70f / GC.ROAD_W, heightPx / 700f)
-        val w = widthPx / scale
-        val h = heightPx / scale
-        engine?.resize(w, h) ?: run { engine = GameEngine(w, h, level = level) }
-    }
-
-    val anyControlHeld get() = input.brake || input.left || input.right || input.nitro
-
-    fun releaseInput() {
-        input.accelerate = false; input.brake = false; input.left = false; input.right = false; input.nitro = false
-    }
+/** Wording and colour of the heal popup. */
+private fun Popup.label(): Pair<String, Color> = when (kind) {
+    HealKind.Full -> "HEALTH FULL" to Color(0xFFFFEB3B)
+    HealKind.Recovered -> "FULLY RECOVERED" to Color(0xFF00E676)
+    HealKind.Partial -> "+$amount HP" to Color(0xFF00E676)
 }
 
 @Composable
 fun GameScreen(
-    session: GameSession,
+    session: GameViewModel,
     unit: DistanceUnit,
     seasonSetting: SeasonSetting,
     timeSetting: TimeSetting,
@@ -118,58 +76,16 @@ fun GameScreen(
     onGameOver: () -> Unit,
 ) {
     val gameOver by rememberUpdatedState(onGameOver)
-    val pause by rememberUpdatedState(onPause)
+    SideEffect {
+        session.audio = audio
+        session.haptics = haptics
+        session.onGameOver = { gameOver() }
+    }
 
     LaunchedEffect(paused, session) {
         if (paused) { session.releaseInput(); return@LaunchedEffect }
-        val events = object : GameEvents {
-            override fun onCrash() {
-                audio.crash()
-                haptics.play(HapticPattern.Crash)
-                session.shakeFrames = GC.SHAKE_FRAMES
-                session.flashAlpha = GC.FLASH_ALPHA
-            }
-            override fun onHeal(amount: Int, kind: HealKind) {
-                val p = session.engine?.player ?: return
-                session.popup = when (kind) {
-                    HealKind.Full -> Popup("HEALTH FULL", Color(0xFFFFEB3B), p.x, p.y)
-                    HealKind.Recovered -> Popup("FULLY RECOVERED", Color(0xFF00E676), p.x, p.y)
-                    HealKind.Partial -> Popup("+$amount HP", Color(0xFF00E676), p.x, p.y)
-                }
-                if (kind != HealKind.Full) { audio.heal(); haptics.play(HapticPattern.Heal) }
-            }
-            override fun onNearMiss(bonus: Float) = haptics.play(HapticPattern.NearMiss)
-            override fun onNarrowAhead() {
-                audio.alert()
-                haptics.play(HapticPattern.NearMiss)
-            }
-
-            override fun onGameOver() {
-                haptics.play(HapticPattern.GameOver)
-                audio.gameOver()
-                gameOver()
-            }
-        }
-        session.idleFrames = 0f
-        var last = 0L
-        while (true) {
-            withFrameNanos { now ->
-                val engine = session.engine
-                if (last != 0L && engine != null && !engine.isGameOver) {
-                    val dt = ((now - last) / 16_666_667f).coerceAtMost(GC.MAX_DT) // 60fps frames, GAME_SPEC §2
-                    // Road Fighter style: the car always drives forward unless braking.
-                    session.input.accelerate = !session.input.brake
-                    engine.step(session.input, dt, events)
-                    if (session.shakeFrames > 0) session.shakeFrames = maxOf(0f, session.shakeFrames - dt)
-                    if (session.flashAlpha > 0) session.flashAlpha = maxOf(0f, session.flashAlpha - GC.FLASH_DECAY * dt)
-                    session.popup?.let { it.life -= dt; if (it.life <= 0) session.popup = null }
-                    // Auto-pause after 10 s without touching any control.
-                    if (!engine.isGameOver) audio.setEngine(engine.player.speed, engine.player.usingNitro)
-                }
-                last = now
-                session.frame++
-            }
-        }
+        session.resume()
+        while (true) withFrameNanos(session::onFrame)
     }
 
     val environment = remember(seasonSetting, timeSetting, session) {
@@ -191,12 +107,13 @@ fun GameScreen(
                     val env = environment.at(engine.distance - engine.stats.nearMissBonus)
                     drawWorld(engine, env, engine.stats.elapsedSeconds)
                     session.popup?.let { p ->
+                        val (text, color) = p.label()
                         val progress = 1 - p.life / GC.POPUP_FRAMES
                         val alpha = minOf(1f, p.life / (GC.POPUP_FRAMES * 0.35f))
                         val layout = measurer.measure(
-                            p.text,
+                            text,
                             androidx.compose.ui.text.TextStyle(
-                                fontFamily = popupFont, fontSize = 11.sp, color = p.color,
+                                fontFamily = popupFont, fontSize = 11.sp, color = color,
                                 shadow = Shadow(Color.Black, Offset(2f, 2f), 0f),
                             ),
                         )
@@ -224,7 +141,7 @@ fun GameScreen(
 }
 
 @Composable
-private fun Hud(session: GameSession, unit: DistanceUnit, onPause: () -> Unit) {
+private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit) {
     session.frame
     val engine = session.engine ?: return
     Row(
@@ -249,7 +166,7 @@ private fun Hud(session: GameSession, unit: DistanceUnit, onPause: () -> Unit) {
 
 /** Blinking banner before the road narrows to two lanes (Jungle and Bridge). */
 @Composable
-private fun NarrowWarning(session: GameSession, unit: DistanceUnit) {
+private fun NarrowWarning(session: GameViewModel, unit: DistanceUnit) {
     session.frame
     val engine = session.engine ?: return
     val meters = engine.narrowAheadMeters

@@ -16,11 +16,12 @@ Mobile/                     Gradle + Xcode project (keep these files together)
       game/                 pure Kotlin, no Compose: GameConfig (all tuning), GameEngine (sim step),
                             Model (entities/state), Zones (City/Village/Jungle/Bridge/Hills),
                             Environment (season/time, visual only), Feedback (sound/haptics API)
+      presentation/         GameViewModel (one run: engine, frame loop, effects, feedback; plain Kotlin)
       ui/game/              GameRenderer (Compose Canvas drawing of the engine state)
       ui/screens/           Splash, Home, HowToPlay, Settings, Game, Pause, GameOver
       ui/components/        PixelComponents (buttons, panels, bars, dialog)
       ui/theme/             PixelTheme (palette + Press Start 2P font)
-    commonTest/             game/ (engine, zones, environment), data/ (repository, formatting)
+    commonTest/             game/ (engine, zones, environment), data/ (repository, formatting), presentation/ (GameViewModel)
     androidMain/            MainActivity, AndroidFeedback (synth + vibration)
     iosMain/                MainViewController (iOS feedback; sound TODO)
   iosApp/                   SwiftUI wrapper (Xcode)

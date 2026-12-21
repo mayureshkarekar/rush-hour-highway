@@ -20,7 +20,7 @@ import com.rushhour.highway.game.HapticPattern
 import com.rushhour.highway.game.Haptics
 import com.rushhour.highway.game.NoAudio
 import com.rushhour.highway.game.NoHaptics
-import com.rushhour.highway.ui.screens.GameSession
+import com.rushhour.highway.presentation.GameViewModel
 import androidx.compose.runtime.SideEffect
 import com.rushhour.highway.ui.screens.GameOverScreen
 import com.rushhour.highway.ui.screens.GameScreen
@@ -52,13 +52,13 @@ fun App(
     var settings by remember { mutableStateOf<GameSettings>(repo.loadSettings()) }
     var screen by remember { mutableStateOf(Screen.Splash) }
     var paused by remember { mutableStateOf(false) }
-    var run by remember { mutableStateOf(GameSession()) }
+    var run by remember { mutableStateOf(GameViewModel()) }
     var lastNewBest by remember { mutableStateOf(false) }
     // Placeholder: the saved run only records that one exists. Full snapshot comes with the engine.
     var canResume by remember { mutableStateOf(repo.hasSavedRun()) }
 
     fun startNewRun() {
-        run = GameSession(seasonForMonth(clock.month()), timeForHour(clock.hour()), settings.difficulty)
+        run = GameViewModel(seasonForMonth(clock.month()), timeForHour(clock.hour()), settings.difficulty)
         paused = false
         repo.saveRun("in-progress")
         canResume = true

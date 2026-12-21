@@ -1,0 +1,202 @@
+package com.rushhour.highway.presentation
+
+import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.game.GC
+import com.rushhour.highway.game.GameAudio
+import com.rushhour.highway.game.HapticPattern
+import com.rushhour.highway.game.Haptics
+import com.rushhour.highway.game.HealKind
+import com.rushhour.highway.game.HealthPack
+import com.rushhour.highway.game.TrafficCar
+import com.rushhour.highway.game.TrafficType
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+private const val FRAME = 16_666_667L
+
+private class FakeAudio : GameAudio {
+    val calls = mutableListOf<String>()
+    var lastEngineSpeed = -1f
+    override fun setEngine(speed: Float, nitro: Boolean) { lastEngineSpeed = speed }
+    override fun setMuted(muted: Boolean) {}
+    override fun setEnabled(enabled: Boolean) {}
+    override fun crash() { calls += "crash" }
+    override fun heal() { calls += "heal" }
+    override fun gameOver() { calls += "gameOver" }
+    override fun alert() { calls += "alert" }
+}
+
+private class FakeHaptics : Haptics {
+    val played = mutableListOf<HapticPattern>()
+    override fun play(pattern: HapticPattern) { played += pattern }
+}
+
+class GameViewModelTest {
+    private val audio = FakeAudio()
+    private val haptics = FakeHaptics()
+
+    private fun vm(level: Difficulty = Difficulty.Normal) = GameViewModel(level = level).also {
+        it.audio = audio
+        it.haptics = haptics
+        it.ensureEngine(700, 1400)
+    }
+
+    /** Runs [frames] 60fps frames, starting the clock on the first call. */
+    private fun GameViewModel.run(frames: Int, start: Long = 1L) {
+        for (i in 0..frames) onFrame(start + i * FRAME)
+    }
+
+    private fun GameViewModel.crashIntoCar(speed: Float = 3f) {
+        val e = engine!!
+        e.traffic += TrafficCar(e.player.x, e.player.y, 1, TrafficType.Car, GC.P_W, GC.P_H, speed, 0, 0f)
+    }
+
+    // --- Engine setup ---
+
+    @Test fun noEngineUntilSizeIsKnown() {
+        val v = GameViewModel()
+        v.ensureEngine(0, 1400)
+        assertNull(v.engine)
+    }
+
+    @Test fun scaleFitsRoadToSeventyPercentOfWidth() {
+        val v = vm()
+        assertEquals(700 * 0.70f / GC.ROAD_W, v.scale, 0.0001f)
+        assertEquals(700 / v.scale, v.engine!!.worldW, 0.01f)
+    }
+
+    @Test fun resizeKeepsTheSameEngine() {
+        val v = vm()
+        val engine = v.engine
+        v.ensureEngine(800, 1400)
+        assertSame(engine, v.engine)
+    }
+
+    @Test fun difficultyIsPassedToTheEngine() {
+        assertEquals(Difficulty.Hard, vm(Difficulty.Hard).engine!!.level)
+    }
+
+    // --- Frame loop ---
+
+    @Test fun firstFrameOnlyStartsTheClock() {
+        val v = vm()
+        v.onFrame(1L)
+        assertEquals(0f, v.engine!!.distance)
+        assertEquals(1L, v.frame)
+    }
+
+    @Test fun laterFramesStepTheEngine() {
+        val v = vm()
+        v.run(1)
+        assertTrue(v.engine!!.distance > 0f)
+        assertEquals(2L, v.frame)
+    }
+
+    @Test fun resumeRestartsTheClockSoPausesDoNotJump() {
+        val v = vm()
+        v.run(1)
+        val distance = v.engine!!.distance
+        v.resume()
+        v.onFrame(10_000_000_000L) // 10 s later
+        assertEquals(distance, v.engine!!.distance, "first frame after resume does not step")
+    }
+
+    @Test fun carDrivesForwardUnlessBraking() {
+        val v = vm()
+        v.run(1)
+        assertTrue(v.input.accelerate)
+        assertEquals(GC.START_SPEED + GC.ACC, v.engine!!.player.speed, 0.001f)
+
+        v.input.brake = true
+        v.onFrame(1L + 2 * FRAME)
+        assertFalse(v.input.accelerate)
+        assertEquals(GC.START_SPEED + GC.ACC - GC.ACC * GC.BRAKE_MULT, v.engine!!.player.speed, 0.001f)
+    }
+
+    @Test fun engineSoundFollowsSpeed() {
+        val v = vm()
+        v.run(1)
+        assertEquals(v.engine!!.player.speed, audio.lastEngineSpeed)
+    }
+
+    @Test fun releaseInputClearsAllControls() {
+        val v = vm()
+        v.input.apply { accelerate = true; brake = true; left = true; right = true; nitro = true }
+        assertTrue(v.anyControlHeld)
+        v.releaseInput()
+        assertFalse(v.anyControlHeld)
+        assertFalse(v.input.accelerate)
+    }
+
+    // --- Effects ---
+
+    @Test fun crashShakesFlashesAndGivesFeedback() {
+        val v = vm()
+        v.crashIntoCar()
+        v.run(1)
+        // Effects start on the crash and already decay by one frame in the same update.
+        assertEquals(GC.SHAKE_FRAMES - 1f, v.shakeFrames, 0.001f)
+        assertEquals(GC.FLASH_ALPHA - GC.FLASH_DECAY, v.flashAlpha, 0.001f)
+        assertTrue("crash" in audio.calls)
+        assertTrue(HapticPattern.Crash in haptics.played)
+    }
+
+    @Test fun crashEffectsFadeOut() {
+        val v = vm()
+        v.crashIntoCar()
+        v.run(1)
+        v.engine!!.traffic.clear()
+        v.run(60, start = 1L + 2 * FRAME)
+        assertEquals(0f, v.shakeFrames)
+        assertEquals(0f, v.flashAlpha)
+    }
+
+    @Test fun healShowsPopupThatExpires() {
+        val v = vm()
+        val e = v.engine!!
+        e.player.health = 30f
+        e.packs += HealthPack(e.player.x, e.player.y)
+        v.run(1)
+        val popup = assertNotNull(v.popup)
+        assertEquals(HealKind.Partial, popup.kind)
+        assertEquals(50, popup.amount)
+        assertTrue("heal" in audio.calls)
+        assertTrue(HapticPattern.Heal in haptics.played)
+
+        v.run(GC.POPUP_FRAMES.toInt() + 1, start = 1L + 2 * FRAME)
+        assertNull(v.popup)
+    }
+
+    @Test fun healAtFullHealthIsSilent() {
+        val v = vm()
+        val e = v.engine!!
+        e.packs += HealthPack(e.player.x, e.player.y)
+        v.run(1)
+        assertEquals(HealKind.Full, v.popup!!.kind)
+        assertFalse("heal" in audio.calls)
+        assertFalse(HapticPattern.Heal in haptics.played)
+    }
+
+    @Test fun gameOverNotifiesOnceAndStopsTheLoop() {
+        val v = vm()
+        var gameOvers = 0
+        v.onGameOver = { gameOvers++ }
+        v.engine!!.player.health = 1f
+        v.crashIntoCar()
+        v.run(1)
+        assertTrue(v.engine!!.isGameOver)
+        assertEquals(1, gameOvers)
+        assertTrue("gameOver" in audio.calls)
+        assertTrue(HapticPattern.GameOver in haptics.played)
+
+        val distance = v.engine!!.distance
+        v.run(10, start = 1L + 2 * FRAME)
+        assertEquals(1, gameOvers)
+        assertEquals(distance, v.engine!!.distance)
+    }
+}
