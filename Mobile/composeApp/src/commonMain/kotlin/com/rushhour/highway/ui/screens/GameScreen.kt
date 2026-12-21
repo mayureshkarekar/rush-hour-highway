@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -42,7 +41,6 @@ import com.rushhour.highway.ui.format.formatDistance
 import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
-import com.rushhour.highway.game.Environment
 import com.rushhour.highway.game.GC
 import com.rushhour.highway.game.GameAudio
 import com.rushhour.highway.game.GameInput
@@ -77,6 +75,7 @@ fun GameScreen(
 ) {
     val gameOver by rememberUpdatedState(onGameOver)
     SideEffect {
+        session.setEnvironmentSettings(seasonSetting, timeSetting)
         session.audio = audio
         session.haptics = haptics
         session.onGameOver = { gameOver() }
@@ -88,9 +87,6 @@ fun GameScreen(
         while (true) withFrameNanos(session::onFrame)
     }
 
-    val environment = remember(seasonSetting, timeSetting, session) {
-        Environment(seasonSetting, timeSetting, session.startSeason, session.startTime)
-    }
     val measurer = rememberTextMeasurer()
     val popupFont = pixelFont()
 
@@ -103,9 +99,7 @@ fun GameScreen(
             val shakeY = if (session.shakeFrames > 0) (Random.nextFloat() - 0.5f) * 2 * GC.SHAKE_INTENSITY else 0f
             scale(s, s, pivot = Offset.Zero) {
                 translate(shakeX, shakeY) {
-                    // Season/time follow distance without the near-miss bonus, so bonuses don't cause jumps.
-                    val env = environment.at(engine.distance - engine.stats.nearMissBonus)
-                    drawWorld(engine, env, engine.stats.elapsedSeconds)
+                    drawWorld(engine, session.environment, engine.stats.elapsedSeconds)
                     session.popup?.let { p ->
                         val (text, color) = p.label()
                         val progress = 1 - p.life / GC.POPUP_FRAMES
@@ -143,18 +137,18 @@ fun GameScreen(
 @Composable
 private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit) {
     session.frame
-    val engine = session.engine ?: return
+    val hud = session.hud ?: return
     Row(
         Modifier.fillMaxWidth().safeDrawingPadding().padding(12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            PixelStatusBar("HP", engine.player.health / GC.MAX_HEALTH, Pixel.Health)
-            PixelStatusBar("NOS", engine.player.nitro / GC.MAX_NITRO, Pixel.Nitro)
+            PixelStatusBar("HP", hud.health, Pixel.Health)
+            PixelStatusBar("NOS", hud.nitro, Pixel.Nitro)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(formatDistance(engine.distance.toDouble(), unit), style = MaterialTheme.typography.titleMedium, color = Pixel.Text)
+            Text(formatDistance(hud.distanceMeters.toDouble(), unit), style = MaterialTheme.typography.titleMedium, color = Pixel.Text)
             Box(
                 Modifier.padding(top = 8.dp).size(44.dp).background(Pixel.Panel).border(2.dp, Pixel.Border)
                     .clickable(onClick = onPause),
@@ -168,8 +162,7 @@ private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit)
 @Composable
 private fun NarrowWarning(session: GameViewModel, unit: DistanceUnit) {
     session.frame
-    val engine = session.engine ?: return
-    val meters = engine.narrowAheadMeters
+    val meters = session.hud?.narrowAheadMeters
     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 96.dp), contentAlignment = Alignment.TopCenter) {
         if (meters == null) return@Box
         if ((session.frame / 20) % 4 == 3L) return@Box

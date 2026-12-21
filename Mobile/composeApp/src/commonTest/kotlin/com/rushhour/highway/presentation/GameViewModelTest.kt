@@ -1,12 +1,17 @@
 package com.rushhour.highway.presentation
 
 import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.model.SeasonSetting
+import com.rushhour.highway.domain.model.TimeSetting
+import com.rushhour.highway.game.DayTime
+import com.rushhour.highway.game.EnvConfig
 import com.rushhour.highway.game.GC
 import com.rushhour.highway.game.GameAudio
 import com.rushhour.highway.game.HapticPattern
 import com.rushhour.highway.game.Haptics
 import com.rushhour.highway.game.HealKind
 import com.rushhour.highway.game.HealthPack
+import com.rushhour.highway.game.Season
 import com.rushhour.highway.game.TrafficCar
 import com.rushhour.highway.game.TrafficType
 import kotlin.test.Test
@@ -196,5 +201,53 @@ class GameViewModelTest {
         v.run(10, start = 1L + 2 * FRAME)
         assertEquals(1, gameOvers)
         assertEquals(distance, v.engine!!.distance)
+    }
+
+    // --- HUD ---
+
+    @Test fun noHudBeforeEngine() {
+        assertNull(GameViewModel().hud)
+    }
+
+    @Test fun hudShowsHealthAndNitroAsFractions() {
+        val v = vm()
+        v.engine!!.player.health = 50f
+        v.engine!!.player.nitro = 25f
+        val hud = assertNotNull(v.hud)
+        assertEquals(0.5f, hud.health, 0.001f)
+        assertEquals(0.25f, hud.nitro, 0.001f)
+        assertEquals(0f, hud.distanceMeters)
+        assertNull(hud.narrowAheadMeters)
+    }
+
+    @Test fun hudShowsNarrowingWarning() {
+        val v = vm()
+        v.engine!!.setDistance(1150f) // 150 m before the Jungle
+        val hud = assertNotNull(v.hud)
+        assertEquals(1150f, hud.distanceMeters)
+        assertEquals(150f, hud.narrowAheadMeters!!, 0.01f)
+    }
+
+    // --- Environment (season / time of day) ---
+
+    @Test fun automaticEnvironmentStartsFromDeviceClock() {
+        val v = GameViewModel(startSeason = Season.Winter, startTime = DayTime.Night)
+        assertEquals(Season.Winter, v.environment.season.from)
+        assertEquals(DayTime.Night, v.environment.time.from)
+    }
+
+    @Test fun fixedSettingsOverrideTheClock() {
+        val v = GameViewModel(startSeason = Season.Winter, startTime = DayTime.Night)
+        v.setEnvironmentSettings(SeasonSetting.Summer, TimeSetting.Morning)
+        assertEquals(Season.Summer, v.environment.season.from)
+        assertEquals(DayTime.Morning, v.environment.time.from)
+    }
+
+    @Test fun timeOfDayFollowsDistanceWithoutNearMissBonus() {
+        val v = vm()
+        v.engine!!.setDistance(EnvConfig.TIME_PHASE_M)
+        assertEquals(DayTime.Evening, v.environment.time.from)
+        v.engine!!.stats.nearMissBonus = EnvConfig.TIME_PHASE_M
+        assertEquals(DayTime.Morning, v.environment.time.from, "bonus meters don't advance the clock")
     }
 }

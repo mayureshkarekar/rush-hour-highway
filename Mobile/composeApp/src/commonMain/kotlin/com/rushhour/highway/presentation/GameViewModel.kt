@@ -4,7 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.model.SeasonSetting
+import com.rushhour.highway.domain.model.TimeSetting
 import com.rushhour.highway.game.DayTime
+import com.rushhour.highway.game.EnvState
+import com.rushhour.highway.game.Environment
 import com.rushhour.highway.game.GC
 import com.rushhour.highway.game.GameAudio
 import com.rushhour.highway.game.GameEngine
@@ -24,6 +28,14 @@ private const val FRAME_NANOS = 16_666_667f
 class Popup(val kind: HealKind, val amount: Int, val x: Float, val y: Float) {
     var life = GC.POPUP_FRAMES
 }
+
+/** What the HUD shows. [health] and [nitro] are 0..1; [narrowAheadMeters] is set while the warning shows. */
+data class HudState(
+    val health: Float,
+    val nitro: Float,
+    val distanceMeters: Float,
+    val narrowAheadMeters: Float?,
+)
 
 /**
  * One run: the engine plus presentation-only state (screen effects, popup, input, scale).
@@ -53,6 +65,28 @@ class GameViewModel(
     var onGameOver: () -> Unit = {}
 
     private var lastFrameNanos = 0L
+
+    private var seasonSetting = SeasonSetting.Automatic
+    private var timeSetting = TimeSetting.Automatic
+    private var env = Environment(seasonSetting, timeSetting, startSeason, startTime)
+
+    /** Applies the Season and Time settings; Automatic follows the clock from [startSeason]/[startTime]. */
+    fun setEnvironmentSettings(season: SeasonSetting, time: TimeSetting) {
+        if (season == seasonSetting && time == timeSetting) return
+        seasonSetting = season
+        timeSetting = time
+        env = Environment(season, time, startSeason, startTime)
+    }
+
+    /** Current season and time of day. Follows distance without the near-miss bonus, so bonuses don't cause jumps. */
+    val environment: EnvState
+        get() = env.at((engine?.distance ?: 0f) - (engine?.stats?.nearMissBonus ?: 0f))
+
+    /** HUD values, or null before the engine exists. */
+    val hud: HudState?
+        get() = engine?.let {
+            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters)
+        }
 
     fun ensureEngine(widthPx: Int, heightPx: Int) {
         if (widthPx == 0 || heightPx == 0) return
