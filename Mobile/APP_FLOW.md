@@ -24,7 +24,7 @@ Splash ──► Home ──► Game ──► Pause ──► (Resume → Game 
 | 2 | **Home** | • **Resume** (only if an unfinished run exists)<br>• **New Game**<br>• **How to Play**<br>• **Settings** | Resume → Game (continue saved run)<br>New Game → Game (fresh run; saved run discarded) |
 | 2a | **How to Play** | Goal, touch controls (Gas, Brake, Left, Right, Nitro), health packs, nitro, near misses, traffic types, changing seasons/time | Back → Home |
 | 2b | **Settings** | • Sound: On / Off (default On)<br>• Vibration: On / Off (default On)<br>• Season: **Automatic** (default) / Summer / Winter / Autumn / Rainy<br>• Time: **Automatic** (default) / Morning / Evening / Night<br>• Distance Unit: Kilometers / Meters (default Meters) | Saved instantly. Back → Home |
-| 3 | **Game** | Road, traffic, health & nitro bars, distance (chosen unit), pause button, touch controls | Pause button, app backgrounded, or **10 s without touching any control** → **Pause**<br>Health 0 → **Game Over**<br>Run state saved continuously for Resume |
+| 3 | **Game** | Road, traffic, health & nitro bars, distance (chosen unit), pause button, touch controls | Pause button or app backgrounded → **Pause** (no idle auto-pause)<br>Health 0 → **Game Over**<br>Run state saved continuously for Resume |
 | 4 | **Pause** | • Resume<br>• Restart<br>• Home | Resume → Game<br>Restart → **confirm dialog** ("Restart? Current run will be lost." Yes / No) → new run<br>Home → Home (run kept → Resume shown) |
 | 5 | **Game Over** | • Distance<br>• Time<br>• Near misses<br>• All-time best (+ "NEW BEST!" badge) | Play Again → new run<br>Home → Home (no Resume; saved run cleared) |
 

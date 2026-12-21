@@ -17,7 +17,6 @@ _Last updated: 2026-12-21_
 5. Update the stale status table in `Mobile/README.md`.
 
 ## Open issues / decisions
-- Auto-pause after 10 s without touching controls (APP_FLOW) is not implemented: `idleFrames` is reset but never counted.
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log

@@ -17,9 +17,6 @@ import com.rushhour.highway.game.NoAudio
 import com.rushhour.highway.game.NoHaptics
 import com.rushhour.highway.game.Season
 
-/** 10 seconds at 60fps. */
-const val IDLE_PAUSE_FRAMES = 600f
-
 /** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
 private const val FRAME_NANOS = 16_666_667f
 
@@ -47,9 +44,6 @@ class GameViewModel(
     /** Bumped every frame so Compose redraws. */
     var frame by mutableLongStateOf(0L); private set
 
-    /** Frames (60fps units) with no control held; the game auto-pauses at [IDLE_PAUSE_FRAMES]. */
-    var idleFrames = 0f
-
     /** Screen px per spec px. Road takes ~70% of the width on phones, leaving room for roadside scenery. */
     var scale = 1f; private set
 
@@ -68,15 +62,12 @@ class GameViewModel(
         engine?.resize(w, h) ?: run { engine = GameEngine(w, h, level = level) }
     }
 
-    val anyControlHeld get() = input.brake || input.left || input.right || input.nitro
-
     fun releaseInput() {
         input.accelerate = false; input.brake = false; input.left = false; input.right = false; input.nitro = false
     }
 
     /** Call when driving (re)starts, so the first frame after a pause doesn't jump. */
     fun resume() {
-        idleFrames = 0f
         lastFrameNanos = 0L
     }
 

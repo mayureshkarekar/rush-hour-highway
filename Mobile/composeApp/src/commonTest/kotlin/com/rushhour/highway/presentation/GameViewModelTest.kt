@@ -127,10 +127,8 @@ class GameViewModelTest {
     @Test fun releaseInputClearsAllControls() {
         val v = vm()
         v.input.apply { accelerate = true; brake = true; left = true; right = true; nitro = true }
-        assertTrue(v.anyControlHeld)
         v.releaseInput()
-        assertFalse(v.anyControlHeld)
-        assertFalse(v.input.accelerate)
+        with(v.input) { assertFalse(accelerate || brake || left || right || nitro) }
     }
 
     // --- Effects ---
