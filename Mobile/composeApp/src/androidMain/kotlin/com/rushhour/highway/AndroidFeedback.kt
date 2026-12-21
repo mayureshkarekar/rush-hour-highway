@@ -23,13 +23,21 @@ import kotlin.random.Random
  * sawtooth engine, triangle nitro, and one-shot crash / heal / game-over tones.
  */
 class AndroidSynth : GameAudio {
+    private companion object {
+        // Engine tone. The web values (35 Hz + 8/speed, gain 0.08) were near-silent on phone speakers.
+        const val ENGINE_BASE_HZ = 70.0
+        const val ENGINE_HZ_PER_SPEED = 9.0
+        const val ENGINE_GAIN = 0.22
+        const val ENGINE_OCTAVE_MIX = 0.35
+    }
+
     private val sampleRate = 22_050
     @Volatile private var running = false
     private var thread: Thread? = null
 
     @Volatile private var enabled = true
     @Volatile private var muted = true
-    @Volatile private var engineTargetFreq = 40.0
+    @Volatile private var engineTargetFreq = ENGINE_BASE_HZ
     @Volatile private var nitroOn = false
 
     private class Voice(
@@ -53,7 +61,7 @@ class AndroidSynth : GameAudio {
     }
 
     override fun setEngine(speed: Float, nitro: Boolean) {
-        engineTargetFreq = 35.0 + speed * 8.0
+        engineTargetFreq = ENGINE_BASE_HZ + speed * ENGINE_HZ_PER_SPEED
         nitroOn = nitro
     }
     override fun setMuted(muted: Boolean) { this.muted = muted }
@@ -96,7 +104,7 @@ class AndroidSynth : GameAudio {
         while (running) {
             while (true) voices.add(pending.poll() ?: break)
             val loopOn = enabled && !muted
-            val engineTarget = if (loopOn) 0.08 else 0.0
+            val engineTarget = if (loopOn) ENGINE_GAIN else 0.0
             val nitroTarget = if (loopOn && nitroOn) 0.18 else 0.0
             for (i in 0 until frames) {
                 engineFreq += (engineTargetFreq - engineFreq) * kFreq
@@ -106,7 +114,10 @@ class AndroidSynth : GameAudio {
 
                 enginePhase = (enginePhase + engineFreq * dt) % 1.0
                 nitroPhase = (nitroPhase + nitroFreq * dt) % 1.0
-                var s = (2 * enginePhase - 1) * engineGain
+                // Saw plus a square an octave up: phone speakers can't reproduce the low fundamental,
+                // so the octave keeps the "vroom" audible.
+                val octave = if ((enginePhase * 2) % 1.0 < 0.5) 1.0 else -1.0
+                var s = ((2 * enginePhase - 1) + octave * ENGINE_OCTAVE_MIX) * engineGain
                 s += (if (nitroPhase < 0.5) 4 * nitroPhase - 1 else 3 - 4 * nitroPhase) * nitroGain
 
                 val it = voices.iterator()
