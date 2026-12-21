@@ -1,0 +1,65 @@
+package com.rushhour.highway.game
+
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ZoneTest {
+    @Test fun zonesComeInOrder() {
+        assertEquals(Zone.City, ZoneMap.zoneAt(0f))
+        assertEquals(Zone.Village, ZoneMap.zoneAt(700f))
+        assertEquals(Zone.Jungle, ZoneMap.zoneAt(1400f))
+        assertEquals(Zone.Bridge, ZoneMap.zoneAt(2000f))
+        assertEquals(Zone.Hills, ZoneMap.zoneAt(2300f))
+        assertEquals(Zone.City, ZoneMap.zoneAt(ZoneMap.CYCLE_M + 10f))
+    }
+
+    @Test fun roadNarrowsSmoothlyInJungleAndBridge() {
+        assertEquals(0f, ZoneMap.narrowAt(1000f))
+        val mid = ZoneMap.narrowAt(1315f)
+        assertTrue(mid > 0f && mid < 1f, "ramping: $mid")
+        assertEquals(1f, ZoneMap.narrowAt(1600f))
+        assertEquals(1f, ZoneMap.narrowAt(2000f))
+        assertEquals(0f, ZoneMap.narrowAt(2300f))
+        // No jumps: consecutive samples stay close.
+        var prev = 0f
+        var d = 1200f
+        while (d < 2300f) { val n = ZoneMap.narrowAt(d); assertTrue(kotlin.math.abs(n - prev) < 0.05f); prev = n; d += 0.5f }
+    }
+
+    @Test fun alertBeforeNarrowing() {
+        assertNull(ZoneMap.narrowAheadMeters(1000f))
+        assertNotNull(ZoneMap.narrowAheadMeters(1200f))
+        var fired = 0
+        val e = GameEngine(500f, 900f, Random(1))
+        e.setDistance(1050f)
+        val ev = object : GameEvents { override fun onNarrowAhead() { fired++ } }
+        repeat(600) { e.step(GameInput().apply { accelerate = true }, 1f, ev) }
+        assertEquals(1, fired)
+    }
+
+    @Test fun trafficMergesAndPlayerStaysOnNarrowRoad() {
+        val e = GameEngine(500f, 900f, Random(2))
+        e.addTraffic(TrafficCar(e.laneCenter(2), 100f, 2, TrafficType.Car, GC.P_W, GC.P_H, 3f, 0, 0f))
+        e.setDistance(1600f)
+        repeat(120) { e.step(GameInput().apply { accelerate = true; right = true }, 1f, object : GameEvents {}) }
+        assertEquals(2, e.activeLanes)
+        e.traffic.forEach { assertTrue(it.lane < 2) }
+        assertTrue(e.player.x + e.player.w / 2 <= e.roadRight + 0.01f)
+        assertTrue(e.roadW < GC.ROAD_W)
+    }
+
+}
+
+class DifficultyTest {
+    @Test fun topSpeedFollowsDifficulty() {
+        for (lvl in Difficulty.entries) {
+            val e = GameEngine(500f, 900f, Random(4), lvl)
+            repeat(1200) { e.traffic.clear(); e.step(GameInput().apply { accelerate = true }, 1f, object : GameEvents {}) }
+            assertEquals(lvl.maxSpeed, e.player.speed, 0.3f)
+        }
+    }
+}

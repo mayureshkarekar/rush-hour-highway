@@ -1,0 +1,168 @@
+package com.rushhour.highway
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.os.Build
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import com.rushhour.highway.game.GameAudio
+import com.rushhour.highway.game.HapticPattern
+import com.rushhour.highway.game.Haptics
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.random.Random
+
+/**
+ * Real-time synth that recreates the web AudioSystem (GAME_SPEC §10):
+ * sawtooth engine, triangle nitro, and one-shot crash / heal / game-over tones.
+ */
+class AndroidSynth : GameAudio {
+    private val sampleRate = 22_050
+    @Volatile private var running = false
+    private var thread: Thread? = null
+
+    @Volatile private var enabled = true
+    @Volatile private var muted = true
+    @Volatile private var engineTargetFreq = 40.0
+    @Volatile private var nitroOn = false
+
+    private class Voice(
+        val wave: Int, // 0 saw, 1 sine, 2 square, 3 noise
+        val f0: Double, val f1: Double, val dur: Double,
+        val g0: Double, val g1: Double, var delay: Double,
+    ) { var t = 0.0; var phase = 0.0 }
+
+    private val pending = java.util.concurrent.ConcurrentLinkedQueue<Voice>()
+
+    fun start() {
+        if (running) return
+        running = true
+        thread = Thread({ loop() }, "rush-hour-synth").apply { isDaemon = true; start() }
+    }
+
+    fun stop() {
+        running = false
+        thread?.join(300)
+        thread = null
+    }
+
+    override fun setEngine(speed: Float, nitro: Boolean) {
+        engineTargetFreq = 35.0 + speed * 8.0
+        nitroOn = nitro
+    }
+    override fun setMuted(muted: Boolean) { this.muted = muted }
+    override fun setEnabled(enabled: Boolean) { this.enabled = enabled }
+
+    override fun crash() = play(Voice(0, 120.0, 10.0, 0.45, 0.3, 0.01, 0.0))
+    override fun heal() = play(Voice(1, 400.0, 800.0, 0.3, 0.2, 0.01, 0.0))
+    override fun alert() {
+        play(Voice(2, 880.0, 880.0, 0.08, 0.12, 0.01, 0.0))
+        play(Voice(2, 880.0, 880.0, 0.08, 0.12, 0.01, 0.14))
+    }
+
+    override fun gameOver() {
+        listOf(150.0, 120.0, 90.0, 70.0).forEachIndexed { i, f -> play(Voice(2, f, f, 0.18, 0.15, 0.01, i * 0.2)) }
+    }
+
+    private fun play(v: Voice) { if (enabled) pending.add(v) }
+
+    private fun loop() {
+        val minBuf = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            .setAudioFormat(AudioFormat.Builder().setSampleRate(sampleRate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setBufferSizeInBytes(maxOf(minBuf, 2048))
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+        track.play()
+
+        val frames = 512
+        val buf = ShortArray(frames)
+        val dt = 1.0 / sampleRate
+        var engineFreq = 40.0; var enginePhase = 0.0; var engineGain = 0.0
+        var nitroPhase = 0.0; var nitroGain = 0.0; var nitroFreq = 160.0
+        val voices = ArrayList<Voice>()
+        // One-pole smoothing equivalent to WebAudio setTargetAtTime.
+        val kFreq = 1 - exp(-dt / 0.1)
+        val kGain = 1 - exp(-dt / 0.1)
+        val kNitro = 1 - exp(-dt / 0.05)
+
+        while (running) {
+            while (true) voices.add(pending.poll() ?: break)
+            val loopOn = enabled && !muted
+            val engineTarget = if (loopOn) 0.08 else 0.0
+            val nitroTarget = if (loopOn && nitroOn) 0.18 else 0.0
+            for (i in 0 until frames) {
+                engineFreq += (engineTargetFreq - engineFreq) * kFreq
+                engineGain += (engineTarget - engineGain) * kGain
+                nitroGain += (nitroTarget - nitroGain) * (if (nitroTarget > nitroGain) kNitro else kGain)
+                if (i % 64 == 0 && nitroOn) nitroFreq = 140.0 + Random.nextDouble() * 40.0
+
+                enginePhase = (enginePhase + engineFreq * dt) % 1.0
+                nitroPhase = (nitroPhase + nitroFreq * dt) % 1.0
+                var s = (2 * enginePhase - 1) * engineGain
+                s += (if (nitroPhase < 0.5) 4 * nitroPhase - 1 else 3 - 4 * nitroPhase) * nitroGain
+
+                val it = voices.iterator()
+                while (it.hasNext()) {
+                    val v = it.next()
+                    if (v.delay > 0) { v.delay -= dt; continue }
+                    val p = (v.t / v.dur).coerceIn(0.0, 1.0)
+                    val f = v.f0 * (v.f1 / v.f0).pow(p)
+                    val g = v.g0 * (v.g1 / v.g0).pow(p)
+                    v.phase = (v.phase + f * dt) % 1.0
+                    s += g * when (v.wave) {
+                        0 -> 2 * v.phase - 1
+                        1 -> sin(2 * PI * v.phase)
+                        3 -> Random.nextDouble() * 2 - 1
+                        else -> if (v.phase < 0.5) 1.0 else -1.0
+                    }
+                    v.t += dt
+                    if (v.t >= v.dur) it.remove()
+                }
+                buf[i] = (s.coerceIn(-1.0, 1.0) * Short.MAX_VALUE * 0.9).toInt().toShort()
+            }
+            track.write(buf, 0, frames)
+        }
+        track.stop()
+        track.release()
+    }
+}
+
+class AndroidHaptics(context: Context) : Haptics {
+    private val vibrator: Vibrator? =
+        if (Build.VERSION.SDK_INT >= 31) {
+            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+
+    override fun play(pattern: HapticPattern) {
+        val v = vibrator ?: return
+        if (!v.hasVibrator()) return
+        // Web pattern = on, off, on…; Android waveform = off, on, off, on…
+        val timings = longArrayOf(0L) + pattern.timingsMs
+        try {
+            when {
+                // Media usage: follows the phone's "media vibration" setting instead of ringer/touch settings.
+                Build.VERSION.SDK_INT >= 33 -> v.vibrate(
+                    VibrationEffect.createWaveform(timings, -1),
+                    VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA),
+                )
+                Build.VERSION.SDK_INT >= 26 -> v.vibrate(
+                    VibrationEffect.createWaveform(timings, -1),
+                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build(),
+                )
+                else -> @Suppress("DEPRECATION") v.vibrate(timings, -1)
+            }
+        } catch (_: Exception) {
+        }
+    }
+}

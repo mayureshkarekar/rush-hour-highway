@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.RushHour" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF14101E</item>
+        <item name="android:windowSplashScreenBackground">#FF14101E</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
+    </style>
+</resources>

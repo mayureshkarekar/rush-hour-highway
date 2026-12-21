@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)"
+    ],
+    "deny": [
+      "Read(**/build/**)",
+      "Read(**/.gradle/**)",
+      "Read(**/.kotlin/**)",
+      "Read(**/DerivedData/**)",
+      "Read(**/*.png)",
+      "Read(**/*.ttf)",
+      "Read(**/*.jar)",
+      "Read(**/local.properties)"
+    ]
+  }
+}

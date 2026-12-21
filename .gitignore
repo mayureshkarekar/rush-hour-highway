@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Build output & caches
+build/
+.gradle/
+.kotlin/
+DerivedData/
+node_modules/
+dist/
+
+# IDE / local
+.idea/
+*.iml
+local.properties
+xcuserdata/
+.claude/settings.local.json
