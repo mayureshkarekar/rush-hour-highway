@@ -1,4 +1,4 @@
-package com.rushhour.highway.game
+package com.rushhour.highway.domain.engine
 
 import kotlin.random.Random
 import kotlin.test.Test

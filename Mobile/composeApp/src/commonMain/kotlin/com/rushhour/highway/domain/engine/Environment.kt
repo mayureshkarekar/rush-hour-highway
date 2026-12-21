@@ -1,4 +1,4 @@
-package com.rushhour.highway.game
+package com.rushhour.highway.domain.engine
 
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
@@ -88,15 +88,4 @@ class Environment(
     }
 
     private fun <T> fixed(v: T) = Phase(v, v, 0f)
-}
-
-/** Provides the device date/time for Automatic starting points. */
-interface DeviceClock {
-    fun month(): Int // 1..12
-    fun hour(): Int  // 0..23
-}
-
-object FixedClock : DeviceClock {
-    override fun month() = 7
-    override fun hour() = 12
 }

@@ -45,7 +45,7 @@ private class SharedPrefsStore(private val prefs: android.content.SharedPreferen
     override fun remove(key: String) { prefs.edit().remove(key).apply() }
 }
 
-private object AndroidClock : com.rushhour.highway.game.DeviceClock {
+private object AndroidClock : com.rushhour.highway.domain.port.DeviceClock {
     override fun month() = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
     override fun hour() = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
 }

@@ -1,4 +1,4 @@
-package com.rushhour.highway.game
+package com.rushhour.highway.domain.engine
 
 import com.rushhour.highway.domain.model.Difficulty
 import kotlin.math.abs

@@ -1,4 +1,4 @@
-package com.rushhour.highway.game
+package com.rushhour.highway.domain.engine
 
 interface Box2 { val x: Float; val y: Float; val w: Float; val h: Float }
 

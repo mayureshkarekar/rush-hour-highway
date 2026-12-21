@@ -9,9 +9,9 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import com.rushhour.highway.game.GameAudio
-import com.rushhour.highway.game.HapticPattern
-import com.rushhour.highway.game.Haptics
+import com.rushhour.highway.domain.port.GameAudio
+import com.rushhour.highway.domain.port.HapticPattern
+import com.rushhour.highway.domain.port.Haptics
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.pow

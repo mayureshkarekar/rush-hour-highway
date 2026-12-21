@@ -7,12 +7,12 @@ import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.repository.GameRepository
 import com.rushhour.highway.domain.usecase.FinishRun
 import com.rushhour.highway.domain.usecase.StartRun
-import com.rushhour.highway.game.DeviceClock
-import com.rushhour.highway.game.GameAudio
-import com.rushhour.highway.game.HapticPattern
-import com.rushhour.highway.game.Haptics
-import com.rushhour.highway.game.NoAudio
-import com.rushhour.highway.game.NoHaptics
+import com.rushhour.highway.domain.port.DeviceClock
+import com.rushhour.highway.domain.port.GameAudio
+import com.rushhour.highway.domain.port.HapticPattern
+import com.rushhour.highway.domain.port.Haptics
+import com.rushhour.highway.domain.port.NoAudio
+import com.rushhour.highway.domain.port.NoHaptics
 
 /** Screens from Mobile/APP_FLOW.md. */
 enum class Screen { Splash, Home, HowToPlay, Settings, Game, GameOver }

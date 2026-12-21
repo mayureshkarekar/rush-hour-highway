@@ -6,20 +6,20 @@ import androidx.compose.runtime.setValue
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
-import com.rushhour.highway.game.DayTime
-import com.rushhour.highway.game.EnvState
-import com.rushhour.highway.game.Environment
-import com.rushhour.highway.game.GC
-import com.rushhour.highway.game.GameAudio
-import com.rushhour.highway.game.GameEngine
-import com.rushhour.highway.game.GameEvents
-import com.rushhour.highway.game.GameInput
-import com.rushhour.highway.game.HapticPattern
-import com.rushhour.highway.game.Haptics
-import com.rushhour.highway.game.HealKind
-import com.rushhour.highway.game.NoAudio
-import com.rushhour.highway.game.NoHaptics
-import com.rushhour.highway.game.Season
+import com.rushhour.highway.domain.engine.DayTime
+import com.rushhour.highway.domain.engine.EnvState
+import com.rushhour.highway.domain.engine.Environment
+import com.rushhour.highway.domain.engine.GC
+import com.rushhour.highway.domain.port.GameAudio
+import com.rushhour.highway.domain.engine.GameEngine
+import com.rushhour.highway.domain.engine.GameEvents
+import com.rushhour.highway.domain.engine.GameInput
+import com.rushhour.highway.domain.port.HapticPattern
+import com.rushhour.highway.domain.port.Haptics
+import com.rushhour.highway.domain.engine.HealKind
+import com.rushhour.highway.domain.port.NoAudio
+import com.rushhour.highway.domain.port.NoHaptics
+import com.rushhour.highway.domain.engine.Season
 
 /** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
 private const val FRAME_NANOS = 16_666_667f

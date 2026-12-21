@@ -41,11 +41,11 @@ import com.rushhour.highway.ui.format.formatDistance
 import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
-import com.rushhour.highway.game.GC
-import com.rushhour.highway.game.GameAudio
-import com.rushhour.highway.game.GameInput
-import com.rushhour.highway.game.Haptics
-import com.rushhour.highway.game.HealKind
+import com.rushhour.highway.domain.engine.GC
+import com.rushhour.highway.domain.port.GameAudio
+import com.rushhour.highway.domain.engine.GameInput
+import com.rushhour.highway.domain.port.Haptics
+import com.rushhour.highway.domain.engine.HealKind
 import com.rushhour.highway.presentation.GameViewModel
 import com.rushhour.highway.presentation.Popup
 import com.rushhour.highway.ui.components.PixelStatusBar

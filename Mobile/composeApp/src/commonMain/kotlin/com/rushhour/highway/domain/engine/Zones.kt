@@ -1,4 +1,4 @@
-package com.rushhour.highway.game
+package com.rushhour.highway.domain.engine
 
 /** Stretches of road the run passes through, in this order, then repeats. */
 enum class Zone(val label: String) { City("CITY"), Village("VILLAGE"), Jungle("JUNGLE"), Bridge("BRIDGE"), Hills("HILLS") }

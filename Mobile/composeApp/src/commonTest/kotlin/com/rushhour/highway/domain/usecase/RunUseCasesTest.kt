@@ -4,9 +4,9 @@ import com.rushhour.highway.data.InMemoryKeyValueStore
 import com.rushhour.highway.data.KeyValueGameRepository
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
-import com.rushhour.highway.game.DeviceClock
-import com.rushhour.highway.game.seasonForMonth
-import com.rushhour.highway.game.timeForHour
+import com.rushhour.highway.domain.port.DeviceClock
+import com.rushhour.highway.domain.engine.seasonForMonth
+import com.rushhour.highway.domain.engine.timeForHour
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

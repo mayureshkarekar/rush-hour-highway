@@ -1,4 +1,4 @@
-package com.rushhour.highway.game
+package com.rushhour.highway.domain.port
 
 /** Synth sounds from GAME_SPEC §10. Each platform supplies an implementation. */
 interface GameAudio {

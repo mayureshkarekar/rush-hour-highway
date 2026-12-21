@@ -9,8 +9,8 @@ import platform.UIKit.UIImpactFeedbackGenerator
 import platform.UIKit.UIImpactFeedbackStyle
 import platform.UIKit.UINotificationFeedbackGenerator
 import platform.UIKit.UINotificationFeedbackType
-import com.rushhour.highway.game.HapticPattern
-import com.rushhour.highway.game.Haptics
+import com.rushhour.highway.domain.port.HapticPattern
+import com.rushhour.highway.domain.port.Haptics
 
 fun MainViewController() = ComposeUIViewController {
     val controller = androidx.compose.runtime.remember {
@@ -42,7 +42,7 @@ private object IosHaptics : Haptics {
     }
 }
 
-private object IosClock : com.rushhour.highway.game.DeviceClock {
+private object IosClock : com.rushhour.highway.domain.port.DeviceClock {
     private fun part(unit: platform.Foundation.NSCalendarUnit) =
         platform.Foundation.NSCalendar.currentCalendar.component(unit, platform.Foundation.NSDate()).toInt()
     override fun month() = part(platform.Foundation.NSCalendarUnitMonth)
