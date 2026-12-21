@@ -13,7 +13,8 @@ Splash ──► Home ──► Game ──► Pause ──► (Resume → Game 
             │ │        └──► Game Over ──► (Play Again → Game | Home)
             │ └─────────────────────────────────────┘
             ├──► How to Play ──► Home
-            └──► Settings    ──► Home
+            ├──► Settings    ──► Home
+            └──► Exit (Android) ──► confirm ──► app closes
 ```
 
 ## 2. Screens
@@ -21,10 +22,10 @@ Splash ──► Home ──► Game ──► Pause ──► (Resume → Game 
 | # | Screen | Contents | Behaviour / navigation |
 |---|---|---|---|
 | 1 | **Splash** | • Game logo<br>• Small vintage progress bar: segmented 8-bit blocks filling one at a time | Loads settings, best score and saved run → **Home** automatically |
-| 2 | **Home** | • **Resume** (only if an unfinished run exists)<br>• **New Game**<br>• **How to Play**<br>• **Settings** | Resume → Game (continue saved run)<br>New Game → Game (fresh run; saved run discarded) |
-| 2a | **How to Play** | Goal, touch controls (Gas, Brake, Left, Right, Nitro), health packs, nitro, near misses, traffic types, changing seasons/time | Back → Home |
+| 2 | **Home** | • **Resume** (only if an unfinished run exists)<br>• **New Game**<br>• **How to Play**<br>• **Settings**<br>• **Exit** (Android only) | Resume → Game (continue saved run)<br>New Game → Game (fresh run; saved run discarded)<br>Exit or system Back → **confirm dialog** ("Exit the game?" Yes / No); Yes closes the app |
+| 2a | **How to Play** | Goal, touch controls (Left, Brake, Nitro, Right; the car drives itself), health packs, nitro, near misses, traffic types, changing seasons/time | Back → Home |
 | 2b | **Settings** | • Sound: On / Off (default On)<br>• Vibration: On / Off (default On)<br>• Season: **Automatic** (default) / Summer / Winter / Autumn / Rainy<br>• Time: **Automatic** (default) / Morning / Evening / Night<br>• Distance Unit: Kilometers / Meters (default Meters) | Saved instantly. Back → Home |
-| 3 | **Game** | Road, traffic, health & nitro bars, distance (chosen unit), pause button, touch controls | Pause button or app backgrounded → **Pause** (no idle auto-pause)<br>Health 0 → **Game Over**<br>Run state saved continuously for Resume |
+| 3 | **Game** | Road, traffic, health & nitro bars, distance (chosen unit), pause button (two bars, top right), touch controls: ◀ and BRK bottom-left, NOS and ▶ bottom-right, 20dp apart | Pause button or app backgrounded → **Pause** (no idle auto-pause)<br>Health 0 → **Game Over**<br>Run state saved continuously for Resume |
 | 4 | **Pause** | • Resume<br>• Restart<br>• Home | Resume → Game<br>Restart → **confirm dialog** ("Restart? Current run will be lost." Yes / No) → new run<br>Home → Home (run kept → Resume shown) |
 | 5 | **Game Over** | • Distance<br>• Time<br>• Near misses<br>• All-time best (+ "NEW BEST!" badge) | Play Again → new run<br>Home → Home (no Resume; saved run cleared) |
 
@@ -38,6 +39,14 @@ Splash ──► Home ──► Game ──► Pause ──► (Resume → Game 
 | New Game started | Previous saved run discarded |
 
 Saved run = full simulation state (player, traffic, packs, distance, stats, season/time progress). Resuming continues driving immediately (no pause dialog).
+
+### Back button (Android)
+
+| Screen | Back does |
+|---|---|
+| Home | Asks "Exit the game?" (Back again dismisses) |
+| How to Play, Settings, Game Over | → Home |
+| Game | Pause; Back again resumes |
 
 ## 4. Theme
 
@@ -54,3 +63,13 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 - **Visual only** — no effect on grip, speed, spawns or visibility.
 - **Automatic (default):** starts from the phone's date/clock, then changes **gradually during the run**.
 - **Manual:** the chosen season/time is fixed for the whole run.
+
+## 6. Gameplay rules added on mobile (not in the web GAME_SPEC)
+
+| Rule | Value (in `GameConfig.kt`) |
+|---|---|
+| No traffic at the start of a run | 4 s (`TRAFFIC_START_DELAY_S`) |
+| Cars and weavers overtake slower trucks via a free neighbouring lane (left first), never alongside the player | `OVERTAKE_LOOKAHEAD`, `OVERTAKE_CLEARANCE` |
+| 3 crashes within 5 s move the car to the clearest lane, clear nearby traffic, 1.5 s invulnerability | `CRASH_STREAK_COUNT`, `CRASH_STREAK_WINDOW_S`, `REPOSITION_*` |
+| Car always drives forward unless braking; holding NOS also accelerates | — |
+| Normal max speed 17 (web spec: 25); per difficulty in `Difficulty.kt` | — |

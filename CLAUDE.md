@@ -36,7 +36,7 @@ Mobile/                     Gradle + Xcode project (keep these files together)
 
 ## Rules
 - Never read `build/`, `.gradle/`, `.kotlin/`, images or fonts — they are generated or binary.
-- All gameplay numbers go in `game/GameConfig.kt`; season/time is visual only and never touches physics.
+- All gameplay numbers go in `domain/engine/GameConfig.kt`; mobile-only rules are listed in `Mobile/APP_FLOW.md` §6; season/time is visual only and never touches physics.
 - Shared code goes in `commonMain`; platform code only for audio, haptics and storage.
 - Dependencies point inward: ui → presentation → domain ← data. Logic goes in presentation/domain with tests, never in composables.
 - Keep game logic pure and covered by `commonTest`.

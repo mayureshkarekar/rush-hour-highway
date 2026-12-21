@@ -17,17 +17,26 @@ Kotlin 2.2.20 · Compose Multiplatform 1.9.1 · AGP 8.12.3 · Gradle 8.14.3 · J
 **iOS:** open `iosApp/iosApp.xcodeproj` in Xcode, pick a simulator, Run.
 For a real device set `TEAM_ID` in `iosApp/Configuration/Config.xcconfig`.
 
+## Test
+
+```bash
+./gradlew :composeApp:testDebugUnitTest
+```
+
 ## Layout
+
+Clean architecture; dependencies point inward (ui → presentation → domain ← data). Full map in [../CLAUDE.md](../CLAUDE.md).
 
 ```
 composeApp/src/
   commonMain/  shared code (≈ everything)
-    App.kt                 navigation between screens
-    data/                  settings, best score, saved run, formatting
-    ui/theme/PixelTheme.kt retro palette + font
-    ui/components/         pixel buttons, panels, progress & status bars, dialog
-    ui/screens/            Splash, Home, HowToPlay, Settings, Game, Pause, GameOver
-  androidMain/ MainActivity + SharedPreferences store
+    App.kt          composition root
+    domain/         engine, model, ports (audio/haptics/clock), repository interface, use cases
+    data/           KeyValueGameRepository
+    presentation/   AppViewModel (navigation, APP_FLOW rules), GameViewModel (one run)
+    ui/             screens, components, theme, renderer, formatting
+  commonTest/  unit tests (mirrors commonMain)
+  androidMain/ MainActivity (back button, exit), AndroidSynth + haptics, SharedPreferences store
   iosMain/     MainViewController + NSUserDefaults store
 iosApp/        Xcode wrapper project (SwiftUI)
 ```
@@ -36,9 +45,8 @@ iosApp/        Xcode wrapper project (SwiftUI)
 
 | Done | To do |
 |---|---|
-| All screens & navigation from APP_FLOW | Port game engine (GAME_SPEC §7) into `commonMain/game/` |
-| Pixel theme, segmented progress/status bars | Real renderer: traffic, scenery, packs, effects (§8) |
-| Settings saved (sound, vibration, season, time, unit) | Season/time progression & visuals (§16) |
-| Best score saved; Resume shown only for unfinished runs | Full saved-run snapshot (Resume currently restarts at 0) |
-| Auto-pause on background; Restart confirmation | Sound (§10) & haptics (§11) per platform |
-| Placeholder game: scrolling road, gas/brake, HUD | Bundle pixel font (Press Start 2P) + logo; remove `[END RUN]` debug button |
+| All screens & navigation from APP_FLOW, incl. exit confirmation | Full saved-run snapshot (Resume after app restart starts a fresh run) |
+| Game engine, renderer, zones, season/time visuals | iOS sound (synth) |
+| Settings, best score, Resume for unfinished runs | CI (GitHub Actions) |
+| Android sound and haptics | Play Store release setup (signing, store assets) |
+| Mobile gameplay rules (see APP_FLOW §6) | Restore `GAME_SPEC.md` |
