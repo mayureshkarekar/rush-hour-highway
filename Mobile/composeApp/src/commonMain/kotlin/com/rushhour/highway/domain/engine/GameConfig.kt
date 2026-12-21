@@ -63,6 +63,8 @@ object GC {
     const val BASE_TRAFFIC_CAP = 4
     const val MAX_TRAFFIC_CAP = 7
     const val TRAFFIC_CHANCE = 0.015f
+    /** No traffic spawns until the run has lasted this long, so the start is calm. */
+    const val TRAFFIC_START_DELAY_S = 4f
 
     // Traffic
     const val T_OVERLAP = 220f

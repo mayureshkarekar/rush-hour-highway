@@ -99,7 +99,8 @@ class GameEngine(
         if (z != Zone.Bridge && scenery.size < cap && rng.nextFloat() < GC.SCENERY_CHANCE * dense * dt) spawnScenery(z)
 
         val tCap = min(GC.MAX_TRAFFIC_CAP, GC.BASE_TRAFFIC_CAP + floor(difficulty).toInt())
-        if (traffic.size < tCap && rng.nextFloat() < GC.TRAFFIC_CHANCE * level.trafficMult * difficulty * dt) spawnTraffic()
+        val trafficStarted = stats.elapsedSeconds >= GC.TRAFFIC_START_DELAY_S
+        if (trafficStarted && traffic.size < tCap && rng.nextFloat() < GC.TRAFFIC_CHANCE * level.trafficMult * difficulty * dt) spawnTraffic()
 
         if (narrowAheadMeters != null) {
             if (!narrowWarned) { narrowWarned = true; events.onNarrowAhead() }
