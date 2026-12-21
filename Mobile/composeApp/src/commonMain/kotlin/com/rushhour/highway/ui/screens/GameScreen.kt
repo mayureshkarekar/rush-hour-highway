@@ -51,7 +51,7 @@ import com.rushhour.highway.game.GameAudio
 import com.rushhour.highway.game.GameEngine
 import com.rushhour.highway.game.GameEvents
 import com.rushhour.highway.game.GameInput
-import com.rushhour.highway.game.GameRenderer.drawWorld
+import com.rushhour.highway.ui.game.GameRenderer.drawWorld
 import com.rushhour.highway.game.HapticPattern
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.game.Haptics

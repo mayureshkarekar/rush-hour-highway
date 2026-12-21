@@ -1,10 +1,22 @@
-package com.rushhour.highway.game
+package com.rushhour.highway.ui.game
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import com.rushhour.highway.game.DayTime
+import com.rushhour.highway.game.EnvState
+import com.rushhour.highway.game.GC
+import com.rushhour.highway.game.GameEngine
+import com.rushhour.highway.game.HealthPack
+import com.rushhour.highway.game.Phase
+import com.rushhour.highway.game.SceneryItem
+import com.rushhour.highway.game.SceneryType
+import com.rushhour.highway.game.Season
+import com.rushhour.highway.game.TrafficType
+import com.rushhour.highway.game.Zone
+import com.rushhour.highway.game.ZoneMap
 import kotlin.math.floor
 import kotlin.random.Random
 

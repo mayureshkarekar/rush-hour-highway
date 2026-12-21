@@ -13,13 +13,14 @@ Mobile/                     Gradle + Xcode project (keep these files together)
       App.kt                navigation + saved-run hook
       domain/model/         GameSettings + setting enums, Difficulty (pure Kotlin, depends on nothing)
       data/                 GameRepository (best score, saved run), KeyValueStore, Formatting
-      game/                 GameConfig (all tuning), GameEngine (sim step), GameRenderer (Canvas),
+      game/                 pure Kotlin, no Compose: GameConfig (all tuning), GameEngine (sim step),
                             Model (entities/state), Zones (City/Village/Jungle/Bridge/Hills),
                             Environment (season/time, visual only), Feedback (sound/haptics API)
+      ui/game/              GameRenderer (Compose Canvas drawing of the engine state)
       ui/screens/           Splash, Home, HowToPlay, Settings, Game, Pause, GameOver
       ui/components/        PixelComponents (buttons, panels, bars, dialog)
       ui/theme/             PixelTheme (palette + Press Start 2P font)
-    commonTest/             EnvironmentTest, GameEngineTest, ZoneTest
+    commonTest/             game/ (engine, zones, environment), data/ (repository, formatting)
     androidMain/            MainActivity, AndroidFeedback (synth + vibration)
     iosMain/                MainViewController (iOS feedback; sound TODO)
   iosApp/                   SwiftUI wrapper (Xcode)
