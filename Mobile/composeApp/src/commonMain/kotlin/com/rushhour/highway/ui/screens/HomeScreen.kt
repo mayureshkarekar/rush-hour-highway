@@ -22,6 +22,8 @@ fun HomeScreen(
     onNewGame: () -> Unit,
     onHowToPlay: () -> Unit,
     onSettings: () -> Unit,
+    /** Shown only where the platform can close the app (Android). */
+    onExit: (() -> Unit)? = null,
 ) {
     PixelScreen(title = "Rush Hour Highway") {
         Text("BEST ${formatDistance(bestMeters.toDouble(), unit)}", style = MaterialTheme.typography.bodyLarge, color = Pixel.TextDim)
@@ -35,5 +37,9 @@ fun HomeScreen(
         PixelButton("How to Play", onHowToPlay)
         Spacer(Modifier.height(14.dp))
         PixelButton("Settings", onSettings)
+        if (onExit != null) {
+            Spacer(Modifier.height(14.dp))
+            PixelButton("Exit", onExit)
+        }
     }
 }

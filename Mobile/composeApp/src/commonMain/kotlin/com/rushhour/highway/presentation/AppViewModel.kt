@@ -26,6 +26,8 @@ class AppViewModel(
     clock: DeviceClock,
     private val audio: GameAudio = NoAudio,
     private val deviceHaptics: Haptics = NoHaptics,
+    /** Closes the app. Platforms without an exit (iOS) leave it as a no-op. */
+    private val exitApp: () -> Unit = {},
 ) {
     private val startRun = StartRun(repo, clock)
     private val finishRun = FinishRun(repo)
@@ -37,6 +39,8 @@ class AppViewModel(
     var isNewBest by mutableStateOf(false); private set
     var canResume by mutableStateOf(repo.hasSavedRun()); private set
     var bestScore by mutableStateOf(repo.bestScore()); private set
+    /** "Exit the game?" question on Home. */
+    var showExitConfirm by mutableStateOf(false); private set
 
     /** Device haptics, silenced when Vibration is off in settings. */
     val haptics: Haptics = object : Haptics {
@@ -100,6 +104,26 @@ class AppViewModel(
 
     fun appWentToBackground() {
         if (screen == Screen.Game) paused = true
+    }
+
+    // --- Back button and exit ---
+
+    /** System back: asks before exiting from Home; elsewhere steps back instead of leaving the app. */
+    fun onBack() {
+        when (screen) {
+            Screen.Splash -> Unit
+            Screen.Home -> showExitConfirm = !showExitConfirm
+            Screen.HowToPlay, Screen.Settings, Screen.GameOver -> backToHome()
+            Screen.Game -> if (paused) resumeFromPause() else pause()
+        }
+    }
+
+    fun requestExit() { showExitConfirm = true }
+    fun cancelExit() { showExitConfirm = false }
+
+    fun confirmExit() {
+        showExitConfirm = false
+        exitApp()
     }
 
     // --- Settings ---

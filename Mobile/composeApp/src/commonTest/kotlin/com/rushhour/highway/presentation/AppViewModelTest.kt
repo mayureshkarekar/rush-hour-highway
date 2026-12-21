@@ -41,7 +41,8 @@ class AppViewModelTest {
     private val repo = KeyValueGameRepository(store)
     private val audio = RecordingAudio()
     private val haptics = CountingHaptics()
-    private fun vm() = AppViewModel(repo, MarchNoon, audio, haptics)
+    private var exits = 0
+    private fun vm() = AppViewModel(repo, MarchNoon, audio, haptics, exitApp = { exits++ })
 
     /** Starts a run with an engine, as the game screen would. */
     private fun AppViewModel.playing() = apply {
@@ -184,5 +185,54 @@ class AppViewModelTest {
         v.updateSettings(GameSettings(soundOn = false))
         v.syncAudio()
         assertFalse(audio.soundOn)
+    }
+
+    // --- Back button and exit ---
+
+    @Test fun backOnHomeAsksBeforeExiting() {
+        val v = vm().apply { onSplashFinished() }
+        v.onBack()
+        assertTrue(v.showExitConfirm)
+        assertEquals(0, exits, "nothing exits until confirmed")
+        v.cancelExit()
+        assertFalse(v.showExitConfirm)
+        assertEquals(Screen.Home, v.screen)
+    }
+
+    @Test fun backAgainWhileAskingDismissesTheQuestion() {
+        val v = vm().apply { onSplashFinished() }
+        v.onBack(); v.onBack()
+        assertFalse(v.showExitConfirm)
+        assertEquals(0, exits)
+    }
+
+    @Test fun exitButtonAsksAndYesExits() {
+        val v = vm().apply { onSplashFinished() }
+        v.requestExit()
+        assertTrue(v.showExitConfirm)
+        v.confirmExit()
+        assertFalse(v.showExitConfirm)
+        assertEquals(1, exits)
+    }
+
+    @Test fun backFromMenusGoesHome() {
+        val v = vm().apply { onSplashFinished() }
+        v.openSettings(); v.onBack(); assertEquals(Screen.Home, v.screen)
+        v.openHowToPlay(); v.onBack(); assertEquals(Screen.Home, v.screen)
+        assertFalse(v.showExitConfirm)
+    }
+
+    @Test fun backInGamePausesThenResumes() {
+        val v = vm().playing()
+        v.onBack(); assertTrue(v.paused)
+        v.onBack(); assertFalse(v.paused)
+        assertEquals(Screen.Game, v.screen)
+    }
+
+    @Test fun backOnGameOverGoesHome() {
+        val v = vm().playing()
+        v.onGameOver()
+        v.onBack()
+        assertEquals(Screen.Home, v.screen)
     }
 }

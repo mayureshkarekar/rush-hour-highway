@@ -16,6 +16,7 @@ import com.rushhour.highway.domain.port.NoAudio
 import com.rushhour.highway.domain.port.NoHaptics
 import com.rushhour.highway.presentation.AppViewModel
 import com.rushhour.highway.presentation.Screen
+import com.rushhour.highway.ui.components.PixelConfirmDialog
 import com.rushhour.highway.ui.screens.GameOverScreen
 import com.rushhour.highway.ui.screens.GameScreen
 import com.rushhour.highway.ui.screens.HomeScreen
@@ -25,10 +26,15 @@ import com.rushhour.highway.ui.screens.SettingsScreen
 import com.rushhour.highway.ui.screens.SplashScreen
 import com.rushhour.highway.ui.theme.PixelTheme
 
-/** Lets the platform pause the game when the app goes to the background. */
-class AppController {
+/** Connects platform events (background, back button) and the platform's exit to the app. */
+class AppController(
+    /** Closes the app; null where the platform has no exit (iOS), which also hides the Exit button. */
+    val exitApp: (() -> Unit)? = null,
+) {
     internal var onBackground: () -> Unit = {}
+    internal var onBack: () -> Unit = {}
     fun appWentToBackground() = onBackground()
+    fun backPressed() = onBack()
 }
 
 /** Composition root: wires platform services into [AppViewModel] and shows the current screen. */
@@ -40,9 +46,12 @@ fun App(
     deviceHaptics: Haptics = NoHaptics,
     clock: DeviceClock = FixedClock,
 ) {
-    val vm = remember { AppViewModel(KeyValueGameRepository(store), clock, audio, deviceHaptics) }
+    val vm = remember {
+        AppViewModel(KeyValueGameRepository(store), clock, audio, deviceHaptics, exitApp = { controller.exitApp?.invoke() })
+    }
     SideEffect { vm.syncAudio() }
     controller.onBackground = vm::appWentToBackground
+    controller.onBack = vm::onBack
 
     PixelTheme {
         Box(Modifier.fillMaxSize()) {
@@ -57,6 +66,7 @@ fun App(
                     onNewGame = vm::newGame,
                     onHowToPlay = vm::openHowToPlay,
                     onSettings = vm::openSettings,
+                    onExit = if (controller.exitApp != null) vm::requestExit else null,
                 )
 
                 Screen.HowToPlay -> HowToPlayScreen(onBack = vm::backToHome)
@@ -101,6 +111,13 @@ fun App(
                         onHome = vm::backToHome,
                     )
                 }
+            }
+            if (vm.showExitConfirm) {
+                PixelConfirmDialog(
+                    message = "Exit the game?",
+                    onYes = vm::confirmExit,
+                    onNo = vm::cancelExit,
+                )
             }
         }
     }
