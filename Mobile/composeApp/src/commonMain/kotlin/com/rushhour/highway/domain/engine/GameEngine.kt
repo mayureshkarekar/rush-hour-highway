@@ -313,6 +313,7 @@ class GameEngine(
                     t.laneTimer = GC.WEAVER_TIMER_MIN + rng.nextFloat() * GC.WEAVER_TIMER_RANGE
                 }
             }
+            if (t.type != TrafficType.Truck && t.x == t.targetX) overtakeTruck(t, lanesHere)
             if (t.x != t.targetX) {
                 val dx = t.targetX - t.x
                 if (abs(dx) < GC.T_LANE_SNAP) t.x = t.targetX else t.x += sign(dx) * GC.T_LANE_CHANGE_SPEED * dt
@@ -345,6 +346,28 @@ class GameEngine(
             }
         }
         separateTraffic()
+    }
+
+    /** Cars and weavers pull into a free neighbouring lane (left first) to pass a slower truck ahead. */
+    private fun overtakeTruck(t: TrafficCar, lanes: Int) {
+        traffic.firstOrNull {
+            it !== t && it.type == TrafficType.Truck && it.lane == t.lane && it.y < t.y && it.speed < t.speed &&
+                t.y - it.y < (t.h + it.h) / 2 + GC.OVERTAKE_LOOKAHEAD
+        } ?: return
+        for (lane in intArrayOf(t.lane - 1, t.lane + 1)) {
+            if (lane !in 0 until lanes || !laneClearFor(t, lane)) continue
+            t.lane = lane
+            t.targetX = laneCenter(lane)
+            return
+        }
+    }
+
+    /** True when [lane] has room beside [t]: no traffic there, and the player isn't alongside. */
+    private fun laneClearFor(t: TrafficCar, lane: Int): Boolean {
+        fun alongside(o: Box2) = abs(o.y - t.y) < (o.h + t.h) / 2 + GC.OVERTAKE_CLEARANCE
+        if (traffic.any { it !== t && it.lane == lane && alongside(it) }) return false
+        val playerLane = ((player.x - roadLeft) / GC.LANE_W).toInt()
+        return !(playerLane == lane && alongside(player))
     }
 
     private fun processNearMiss(t: TrafficCar): Boolean {

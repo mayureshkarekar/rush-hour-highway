@@ -164,6 +164,68 @@ class GameEngineBehaviourTest {
         assertEquals(2f, behind.speed, "car behind matches the slower car ahead")
     }
 
+    // --- Overtaking trucks ---
+
+    private fun truck(lane: Int, y: Float, e: GameEngine) =
+        TrafficCar(e.laneCenter(lane), y, lane, TrafficType.Truck, GC.TRUCK_W, GC.TRUCK_H, GC.TRUCK_SPEED, 0, 0f)
+
+    /** A car just behind a truck, close enough that it wants to overtake. */
+    private fun carBehind(t: TrafficCar, e: GameEngine, speed: Float = 5f) =
+        car(e.laneCenter(t.lane), t.y + (GC.TRUCK_H + GC.P_H) / 2 + 40f, speed, lane = t.lane)
+
+    @Test fun carOvertakesTruckOnTheLeft() {
+        val e = engine()
+        val truck = truck(2, 200f, e); val car = carBehind(truck, e)
+        e.addTraffic(truck); e.addTraffic(car)
+        e.step(GameInput(), 1f, none)
+        assertEquals(1, car.lane)
+        assertEquals(5f, car.speed, "keeps its speed instead of queueing behind the truck")
+    }
+
+    @Test fun carOvertakesOnTheRightFromTheLeftLane() {
+        val e = engine()
+        val truck = truck(0, 200f, e); val car = carBehind(truck, e)
+        e.addTraffic(truck); e.addTraffic(car)
+        e.step(GameInput(), 1f, none)
+        assertEquals(1, car.lane)
+    }
+
+    @Test fun carWaitsWhenTheOtherLaneIsBusy() {
+        val e = engine()
+        val truck = truck(2, 200f, e); val car = carBehind(truck, e)
+        val beside = car(e.laneCenter(1), car.y, 5f, lane = 1)
+        e.addTraffic(truck); e.addTraffic(car); e.addTraffic(beside)
+        e.step(GameInput(), 1f, none)
+        assertEquals(2, car.lane)
+    }
+
+    @Test fun carDoesNotCutIntoThePlayersLane() {
+        val e = engine() // player is in lane 1
+        val truck = truck(0, e.player.y - 120f, e)
+        val car = car(e.laneCenter(0), e.player.y, 5f, lane = 0)
+        e.addTraffic(truck); e.addTraffic(car)
+        e.step(GameInput(), 1f, none)
+        assertEquals(0, car.lane)
+    }
+
+    @Test fun carIgnoresDistantTruck() {
+        val e = engine()
+        val truck = truck(2, 100f, e)
+        val car = car(e.laneCenter(2), 500f, 5f, lane = 2)
+        e.addTraffic(truck); e.addTraffic(car)
+        e.step(GameInput(), 1f, none)
+        assertEquals(2, car.lane)
+    }
+
+    @Test fun trucksDoNotOvertake() {
+        val e = engine()
+        val slow = truck(2, 200f, e).apply { speed = 1f }
+        val fast = truck(2, 200f + GC.TRUCK_H + 30f, e)
+        e.addTraffic(slow); e.addTraffic(fast)
+        e.step(GameInput(), 1f, none)
+        assertEquals(2, fast.lane)
+    }
+
     @Test fun trafficLeavingTheScreenIsRemoved() {
         val e = engine()
         val leaving = car(e.laneCenter(0), 900f + GC.T_OFF_BOTTOM - 1f, 3f, lane = 0)

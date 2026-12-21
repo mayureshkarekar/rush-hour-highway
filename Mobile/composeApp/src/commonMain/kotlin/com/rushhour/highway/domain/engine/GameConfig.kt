@@ -88,6 +88,10 @@ object GC {
     const val T_OFF_BOTTOM = 150f
     const val T_OFF_TOP = -400f
     const val MIN_CAR_GAP = 12f
+    /** A car starts overtaking a truck when the gap between them is under this (spec px). */
+    const val OVERTAKE_LOOKAHEAD = 60f
+    /** Free space needed in the target lane, beyond the two vehicles' half-lengths (spec px). */
+    const val OVERTAKE_CLEARANCE = 40f
     const val TRUCK_W = 36f
     const val TRUCK_H = 100f
 
