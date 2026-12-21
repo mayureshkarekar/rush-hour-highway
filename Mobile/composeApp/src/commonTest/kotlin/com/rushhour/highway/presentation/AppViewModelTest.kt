@@ -1,0 +1,188 @@
+package com.rushhour.highway.presentation
+
+import com.rushhour.highway.data.InMemoryKeyValueStore
+import com.rushhour.highway.data.KeyValueGameRepository
+import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.model.GameSettings
+import com.rushhour.highway.game.DeviceClock
+import com.rushhour.highway.game.GameAudio
+import com.rushhour.highway.game.HapticPattern
+import com.rushhour.highway.game.Haptics
+import com.rushhour.highway.game.seasonForMonth
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
+import kotlin.test.assertTrue
+
+private object MarchNoon : DeviceClock {
+    override fun month() = 3
+    override fun hour() = 12
+}
+
+private class RecordingAudio : GameAudio {
+    var soundOn = true
+    var tonesMuted = false
+    override fun setEngine(speed: Float, nitro: Boolean) {}
+    override fun setMuted(muted: Boolean) { tonesMuted = muted }
+    override fun setEnabled(enabled: Boolean) { soundOn = enabled }
+    override fun crash() {}
+    override fun heal() {}
+    override fun gameOver() {}
+}
+
+private class CountingHaptics : Haptics {
+    var count = 0
+    override fun play(pattern: HapticPattern) { count++ }
+}
+
+class AppViewModelTest {
+    private val store = InMemoryKeyValueStore()
+    private val repo = KeyValueGameRepository(store)
+    private val audio = RecordingAudio()
+    private val haptics = CountingHaptics()
+    private fun vm() = AppViewModel(repo, MarchNoon, audio, haptics)
+
+    /** Starts a run with an engine, as the game screen would. */
+    private fun AppViewModel.playing() = apply {
+        onSplashFinished()
+        newGame()
+        run.ensureEngine(700, 1400)
+    }
+
+    // --- Navigation ---
+
+    @Test fun startsOnSplashThenHome() {
+        val v = vm()
+        assertEquals(Screen.Splash, v.screen)
+        v.onSplashFinished()
+        assertEquals(Screen.Home, v.screen)
+    }
+
+    @Test fun howToPlayAndSettingsReturnHome() {
+        val v = vm().apply { onSplashFinished() }
+        v.openHowToPlay(); assertEquals(Screen.HowToPlay, v.screen)
+        v.backToHome(); assertEquals(Screen.Home, v.screen)
+        v.openSettings(); assertEquals(Screen.Settings, v.screen)
+        v.backToHome(); assertEquals(Screen.Home, v.screen)
+    }
+
+    // --- New game and resume ---
+
+    @Test fun newGameStartsFreshRunFromClockAndSettings() {
+        repo.saveSettings(GameSettings(difficulty = Difficulty.Easy))
+        val v = vm().playing()
+        assertEquals(Screen.Game, v.screen)
+        assertFalse(v.paused)
+        assertTrue(v.canResume)
+        assertEquals(seasonForMonth(3), v.run.startSeason)
+        assertEquals(Difficulty.Easy, v.run.level)
+    }
+
+    @Test fun resumeIsOfferedForAnUnfinishedRunFromAnEarlierSession() {
+        repo.saveRun("in-progress")
+        assertTrue(vm().canResume)
+    }
+
+    @Test fun resumeGoesStraightBackToDriving() {
+        val v = vm().playing()
+        v.pause(); v.homeFromPause()
+        assertEquals(Screen.Home, v.screen)
+        assertTrue(v.canResume)
+        v.resumeSavedRun()
+        assertEquals(Screen.Game, v.screen)
+        assertFalse(v.paused)
+    }
+
+    // --- Pause ---
+
+    @Test fun pauseAndResume() {
+        val v = vm().playing()
+        v.pause(); assertTrue(v.paused)
+        v.resumeFromPause(); assertFalse(v.paused)
+    }
+
+    @Test fun restartReplacesTheRun() {
+        val v = vm().playing()
+        val first = v.run
+        v.pause(); v.restart()
+        assertNotSame(first, v.run)
+        assertFalse(v.paused)
+        assertEquals(Screen.Game, v.screen)
+    }
+
+    @Test fun backgroundPausesOnlyDuringAGame() {
+        val v = vm().apply { onSplashFinished() }
+        v.appWentToBackground()
+        assertFalse(v.paused, "no pause on the home screen")
+        v.newGame()
+        v.appWentToBackground()
+        assertTrue(v.paused)
+    }
+
+    // --- Game over ---
+
+    @Test fun gameOverRecordsBestAndClearsResume() {
+        val v = vm().playing()
+        v.run.engine!!.setDistance(321f)
+        v.onGameOver()
+        assertEquals(Screen.GameOver, v.screen)
+        assertTrue(v.isNewBest)
+        assertEquals(321L, v.bestScore)
+        assertFalse(v.canResume)
+        assertFalse(repo.hasSavedRun())
+    }
+
+    @Test fun shorterRunIsNotANewBest() {
+        repo.submitScore(1000)
+        val v = vm().playing()
+        v.run.engine!!.setDistance(10f)
+        v.onGameOver()
+        assertFalse(v.isNewBest)
+        assertEquals(1000L, v.bestScore)
+    }
+
+    @Test fun playAgainStartsANewRun() {
+        val v = vm().playing()
+        val first = v.run
+        v.onGameOver()
+        v.playAgain()
+        assertEquals(Screen.Game, v.screen)
+        assertNotSame(first, v.run)
+    }
+
+    // --- Settings, sound and vibration ---
+
+    @Test fun settingsAreSaved() {
+        val v = vm()
+        val s = GameSettings(soundOn = false, difficulty = Difficulty.Hard)
+        v.updateSettings(s)
+        assertEquals(s, v.settings)
+        assertEquals(s, repo.loadSettings())
+    }
+
+    @Test fun vibrationSettingGatesHaptics() {
+        val v = vm()
+        v.haptics.play(HapticPattern.Crash)
+        assertEquals(1, haptics.count)
+        v.updateSettings(GameSettings(vibrationOn = false))
+        v.haptics.play(HapticPattern.Crash)
+        assertEquals(1, haptics.count)
+    }
+
+    @Test fun engineSoundOnlyWhileDriving() {
+        val v = vm().apply { onSplashFinished() }
+        v.syncAudio(); assertTrue(audio.tonesMuted, "muted on the home screen")
+        v.playing()
+        v.syncAudio(); assertFalse(audio.tonesMuted)
+        v.pause()
+        v.syncAudio(); assertTrue(audio.tonesMuted)
+    }
+
+    @Test fun soundSettingEnablesAudio() {
+        val v = vm()
+        v.updateSettings(GameSettings(soundOn = false))
+        v.syncAudio()
+        assertFalse(audio.soundOn)
+    }
+}

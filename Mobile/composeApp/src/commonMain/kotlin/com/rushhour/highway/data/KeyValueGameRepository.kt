@@ -1,14 +1,12 @@
 package com.rushhour.highway.data
 
 import com.rushhour.highway.domain.model.GameSettings
+import com.rushhour.highway.domain.repository.GameRepository
 
-/**
- * Persists settings, best score and whether an unfinished run exists.
- * The full saved-run snapshot is added once the game engine is ported.
- */
-class GameRepository(private val store: KeyValueStore) {
+/** [GameRepository] backed by the platform key-value store. */
+class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository {
 
-    fun loadSettings(): GameSettings {
+    override fun loadSettings(): GameSettings {
         val d = GameSettings()
         return GameSettings(
             soundOn = store.getString(K_SOUND)?.toBoolean() ?: d.soundOn,
@@ -20,7 +18,7 @@ class GameRepository(private val store: KeyValueStore) {
         )
     }
 
-    fun saveSettings(s: GameSettings) {
+    override fun saveSettings(s: GameSettings) {
         store.putString(K_SOUND, s.soundOn.toString())
         store.putString(K_VIBRATION, s.vibrationOn.toString())
         store.putString(K_SEASON, s.season.name)
@@ -29,20 +27,18 @@ class GameRepository(private val store: KeyValueStore) {
         store.putString(K_DIFFICULTY, s.difficulty.name)
     }
 
-    /** Best distance in meters. */
-    fun bestScore(): Long = store.getString(K_BEST)?.toLongOrNull() ?: 0L
+    override fun bestScore(): Long = store.getString(K_BEST)?.toLongOrNull() ?: 0L
 
-    /** Saves the score if it beats the best. Returns true when it is a new best. */
-    fun submitScore(meters: Long): Boolean {
+    override fun submitScore(meters: Long): Boolean {
         if (meters <= bestScore()) return false
         store.putString(K_BEST, meters.toString())
         return true
     }
 
-    fun hasSavedRun(): Boolean = store.getString(K_SAVED_RUN) != null
-    fun saveRun(snapshot: String) = store.putString(K_SAVED_RUN, snapshot)
-    fun loadRun(): String? = store.getString(K_SAVED_RUN)
-    fun clearRun() = store.remove(K_SAVED_RUN)
+    override fun hasSavedRun(): Boolean = store.getString(K_SAVED_RUN) != null
+    override fun saveRun(snapshot: String) = store.putString(K_SAVED_RUN, snapshot)
+    override fun loadRun(): String? = store.getString(K_SAVED_RUN)
+    override fun clearRun() = store.remove(K_SAVED_RUN)
 
     private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
         enumValues<E>().firstOrNull { it.name == name } ?: default

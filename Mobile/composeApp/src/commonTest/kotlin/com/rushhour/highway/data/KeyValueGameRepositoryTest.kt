@@ -12,9 +12,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Pins current persistence behaviour before the clean-architecture refactor. */
-class GameRepositoryTest {
+class KeyValueGameRepositoryTest {
     private val store = InMemoryKeyValueStore()
-    private val repo = GameRepository(store)
+    private val repo = KeyValueGameRepository(store)
 
     @Test fun emptyStoreGivesDefaultSettings() {
         assertEquals(GameSettings(), repo.loadSettings())
@@ -30,7 +30,7 @@ class GameRepositoryTest {
             difficulty = Difficulty.Hard,
         )
         repo.saveSettings(s)
-        assertEquals(s, GameRepository(store).loadSettings())
+        assertEquals(s, KeyValueGameRepository(store).loadSettings())
     }
 
     @Test fun unknownStoredValuesFallBackToDefaults() {

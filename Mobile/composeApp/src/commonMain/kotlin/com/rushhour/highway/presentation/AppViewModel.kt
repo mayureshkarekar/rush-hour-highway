@@ -1,0 +1,111 @@
+package com.rushhour.highway.presentation
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.rushhour.highway.domain.model.GameSettings
+import com.rushhour.highway.domain.repository.GameRepository
+import com.rushhour.highway.domain.usecase.FinishRun
+import com.rushhour.highway.domain.usecase.StartRun
+import com.rushhour.highway.game.DeviceClock
+import com.rushhour.highway.game.GameAudio
+import com.rushhour.highway.game.HapticPattern
+import com.rushhour.highway.game.Haptics
+import com.rushhour.highway.game.NoAudio
+import com.rushhour.highway.game.NoHaptics
+
+/** Screens from Mobile/APP_FLOW.md. */
+enum class Screen { Splash, Home, HowToPlay, Settings, Game, GameOver }
+
+/**
+ * App-level state and rules from APP_FLOW: navigation, starting and ending runs, pause, resume,
+ * settings, and when sound and vibration apply. The UI only renders this state and calls these actions.
+ */
+class AppViewModel(
+    private val repo: GameRepository,
+    clock: DeviceClock,
+    private val audio: GameAudio = NoAudio,
+    private val deviceHaptics: Haptics = NoHaptics,
+) {
+    private val startRun = StartRun(repo, clock)
+    private val finishRun = FinishRun(repo)
+
+    var screen by mutableStateOf(Screen.Splash); private set
+    var settings by mutableStateOf(repo.loadSettings()); private set
+    var paused by mutableStateOf(false); private set
+    var run by mutableStateOf(GameViewModel()); private set
+    var isNewBest by mutableStateOf(false); private set
+    var canResume by mutableStateOf(repo.hasSavedRun()); private set
+    var bestScore by mutableStateOf(repo.bestScore()); private set
+
+    /** Device haptics, silenced when Vibration is off in settings. */
+    val haptics: Haptics = object : Haptics {
+        override fun play(pattern: HapticPattern) { if (settings.vibrationOn) deviceHaptics.play(pattern) }
+    }
+
+    /** True while the car is actually driving. */
+    val inGame get() = screen == Screen.Game && !paused && run.engine?.isGameOver != true
+
+    /** Applies the Sound setting and mutes continuous tones outside driving. Call after state changes. */
+    fun syncAudio() {
+        audio.setEnabled(settings.soundOn)
+        audio.setMuted(!inGame)
+    }
+
+    // --- Navigation ---
+
+    fun onSplashFinished() { screen = Screen.Home }
+    fun openHowToPlay() { screen = Screen.HowToPlay }
+    fun openSettings() { screen = Screen.Settings }
+    fun backToHome() { screen = Screen.Home }
+
+    // --- Runs ---
+
+    /** New Game, Restart and Play Again: a fresh run; any saved run is replaced. */
+    fun newGame() {
+        val setup = startRun(settings)
+        run = GameViewModel(setup.season, setup.time, setup.difficulty)
+        paused = false
+        canResume = true
+        screen = Screen.Game
+    }
+
+    fun restart() = newGame()
+    fun playAgain() = newGame()
+
+    /** Resume from Home: straight back to driving, no pause dialog. */
+    fun resumeSavedRun() {
+        paused = false
+        screen = Screen.Game
+    }
+
+    fun onGameOver() {
+        isNewBest = finishRun(run.engine?.distance ?: 0f)
+        bestScore = repo.bestScore()
+        canResume = false
+        paused = false
+        screen = Screen.GameOver
+    }
+
+    // --- Pause ---
+
+    fun pause() { paused = true }
+    fun resumeFromPause() { paused = false }
+
+    /** Home from Pause keeps the run, so Home offers Resume. */
+    fun homeFromPause() {
+        paused = false
+        screen = Screen.Home
+    }
+
+    fun appWentToBackground() {
+        if (screen == Screen.Game) paused = true
+    }
+
+    // --- Settings ---
+
+    fun updateSettings(s: GameSettings) {
+        settings = s
+        repo.saveSettings(s)
+    }
+}
