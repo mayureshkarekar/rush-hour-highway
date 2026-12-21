@@ -3,7 +3,8 @@ package com.rushhour.highway
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.rushhour.highway.data.KeyValueGameRepository
@@ -49,7 +50,11 @@ fun App(
     val vm = remember {
         AppViewModel(KeyValueGameRepository(store), clock, audio, deviceHaptics, exitApp = { controller.exitApp?.invoke() })
     }
-    SideEffect { vm.syncAudio() }
+    // Re-sync sound whenever the Sound setting or the driving state changes. snapshotFlow tracks the
+    // state that syncAudio reads; a plain SideEffect here would not rerun when the screen changes.
+    LaunchedEffect(vm) {
+        snapshotFlow { vm.settings.soundOn to vm.inGame }.collect { vm.syncAudio() }
+    }
     controller.onBackground = vm::appWentToBackground
     controller.onBack = vm::onBack
 
