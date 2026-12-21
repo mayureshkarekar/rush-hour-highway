@@ -1,4 +1,4 @@
-package com.rushhour.highway.data
+package com.rushhour.highway.ui.format
 
 import com.rushhour.highway.domain.model.DistanceUnit
 

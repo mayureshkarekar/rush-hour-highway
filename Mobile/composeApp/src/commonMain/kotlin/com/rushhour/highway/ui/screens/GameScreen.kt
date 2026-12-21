@@ -38,7 +38,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rushhour.highway.data.formatDistance
+import com.rushhour.highway.ui.format.formatDistance
 import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting

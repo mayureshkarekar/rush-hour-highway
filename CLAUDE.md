@@ -12,16 +12,17 @@ Mobile/                     Gradle + Xcode project (keep these files together)
     commonMain/kotlin/com/rushhour/highway/
       App.kt                navigation + saved-run hook
       domain/model/         GameSettings + setting enums, Difficulty (pure Kotlin, depends on nothing)
-      data/                 GameRepository (best score, saved run), KeyValueStore, Formatting
+      data/                 GameRepository (best score, saved run), KeyValueStore
       game/                 pure Kotlin, no Compose: GameConfig (all tuning), GameEngine (sim step),
                             Model (entities/state), Zones (City/Village/Jungle/Bridge/Hills),
                             Environment (season/time, visual only), Feedback (sound/haptics API)
       presentation/         GameViewModel (one run: engine, frame loop, effects, feedback; plain Kotlin)
+      ui/format/            formatDistance, formatRunTime (display text)
       ui/game/              GameRenderer (Compose Canvas drawing of the engine state)
       ui/screens/           Splash, Home, HowToPlay, Settings, Game, Pause, GameOver
       ui/components/        PixelComponents (buttons, panels, bars, dialog)
       ui/theme/             PixelTheme (palette + Press Start 2P font)
-    commonTest/             game/ (engine, zones, environment), data/ (repository, formatting), presentation/ (GameViewModel)
+    commonTest/             game/ (engine, zones, environment), data/ (repository), ui/format/, presentation/ (GameViewModel)
     androidMain/            MainActivity, AndroidFeedback (synth + vibration)
     iosMain/                MainViewController (iOS feedback; sound TODO)
   iosApp/                   SwiftUI wrapper (Xcode)
