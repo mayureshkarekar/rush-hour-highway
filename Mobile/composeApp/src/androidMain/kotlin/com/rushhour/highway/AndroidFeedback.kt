@@ -24,11 +24,16 @@ import kotlin.random.Random
  */
 class AndroidSynth : GameAudio {
     private companion object {
-        // Engine tone. The web values (35 Hz + 8/speed, gain 0.08) were near-silent on phone speakers.
+        // Engine: a soft hum (sine + two quieter harmonics) with a gentle pulse, instead of the
+        // buzzy saw/square. Pitch stays high enough for phone speakers.
         const val ENGINE_BASE_HZ = 70.0
         const val ENGINE_HZ_PER_SPEED = 9.0
-        const val ENGINE_GAIN = 0.22
-        const val ENGINE_OCTAVE_MIX = 0.35
+        const val ENGINE_GAIN = 0.07
+        /** How much the tone pulses (0 = steady); the pulse runs at a quarter of the pitch. */
+        const val ENGINE_PULSE_DEPTH = 0.3
+        // Nitro: smooth higher whoosh instead of a randomly jumping triangle (that crackled).
+        const val NITRO_GAIN = 0.05
+        const val NITRO_HZ_OVER_ENGINE = 2.0
     }
 
     private val sampleRate = 22_050
@@ -94,7 +99,7 @@ class AndroidSynth : GameAudio {
         val buf = ShortArray(frames)
         val dt = 1.0 / sampleRate
         var engineFreq = 40.0; var enginePhase = 0.0; var engineGain = 0.0
-        var nitroPhase = 0.0; var nitroGain = 0.0; var nitroFreq = 160.0
+        var nitroPhase = 0.0; var nitroGain = 0.0; var nitroFreq = 160.0; var pulsePhase = 0.0
         val voices = ArrayList<Voice>()
         // One-pole smoothing equivalent to WebAudio setTargetAtTime.
         val kFreq = 1 - exp(-dt / 0.1)
@@ -105,20 +110,21 @@ class AndroidSynth : GameAudio {
             while (true) voices.add(pending.poll() ?: break)
             val loopOn = enabled && !muted
             val engineTarget = if (loopOn) ENGINE_GAIN else 0.0
-            val nitroTarget = if (loopOn && nitroOn) 0.18 else 0.0
+            val nitroTarget = if (loopOn && nitroOn) NITRO_GAIN else 0.0
             for (i in 0 until frames) {
                 engineFreq += (engineTargetFreq - engineFreq) * kFreq
                 engineGain += (engineTarget - engineGain) * kGain
                 nitroGain += (nitroTarget - nitroGain) * (if (nitroTarget > nitroGain) kNitro else kGain)
-                if (i % 64 == 0 && nitroOn) nitroFreq = 140.0 + Random.nextDouble() * 40.0
 
                 enginePhase = (enginePhase + engineFreq * dt) % 1.0
+                pulsePhase = (pulsePhase + engineFreq / 4 * dt) % 1.0
+                nitroFreq = engineFreq * NITRO_HZ_OVER_ENGINE
                 nitroPhase = (nitroPhase + nitroFreq * dt) % 1.0
-                // Saw plus a square an octave up: phone speakers can't reproduce the low fundamental,
-                // so the octave keeps the "vroom" audible.
-                val octave = if ((enginePhase * 2) % 1.0 < 0.5) 1.0 else -1.0
-                var s = ((2 * enginePhase - 1) + octave * ENGINE_OCTAVE_MIX) * engineGain
-                s += (if (nitroPhase < 0.5) 4 * nitroPhase - 1 else 3 - 4 * nitroPhase) * nitroGain
+                val a = 2 * PI * enginePhase
+                val hum = (sin(a) + 0.5 * sin(2 * a) + 0.25 * sin(3 * a)) / 1.75
+                val pulse = 1 - ENGINE_PULSE_DEPTH + ENGINE_PULSE_DEPTH * sin(2 * PI * pulsePhase)
+                var s = hum * pulse * engineGain
+                s += sin(2 * PI * nitroPhase) * nitroGain
 
                 val it = voices.iterator()
                 while (it.hasNext()) {
