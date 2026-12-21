@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -153,7 +155,7 @@ private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit)
                 Modifier.padding(top = 8.dp).size(44.dp).background(Pixel.Panel).border(2.dp, Pixel.Border)
                     .clickable(onClick = onPause),
                 contentAlignment = Alignment.Center,
-            ) { Text("II", style = MaterialTheme.typography.titleMedium, color = Pixel.Text) }
+            ) { PauseIcon() }
         }
     }
 }
@@ -180,6 +182,16 @@ private fun NarrowWarning(session: GameViewModel, unit: DistanceUnit) {
     }
 }
 
+/** Two solid bars, the standard pause symbol (text "II" read like a Roman numeral). */
+@Composable
+private fun PauseIcon() {
+    Canvas(Modifier.size(18.dp)) {
+        val bar = size.width * 0.32f
+        drawRect(Pixel.Text, Offset.Zero, androidx.compose.ui.geometry.Size(bar, size.height))
+        drawRect(Pixel.Text, Offset(size.width - bar, 0f), androidx.compose.ui.geometry.Size(bar, size.height))
+    }
+}
+
 /** Pixel "road narrows" sign: diamond with two lines converging. */
 @Composable
 private fun NarrowSign() {
@@ -193,27 +205,32 @@ private fun NarrowSign() {
     }
 }
 
-/** Left side: steer. Right side: BRK and NOS. The car drives itself forward. */
+/** Bottom row: steer on the outer corners (◀ far left, ▶ far right), BRK and NOS just inside them. */
 @Composable
 private fun TouchControls(input: GameInput) {
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 16.dp, end = 16.dp, bottom = 40.dp)) {
-        Row(Modifier.align(Alignment.BottomStart), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            HoldButton("<") { input.left = it }
-            HoldButton(">") { input.right = it }
-        }
-        Row(
-            Modifier.align(Alignment.BottomEnd),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            HoldButton("BRK") { input.brake = it }
-            HoldButton("NOS", color = Color(0xFF0B5560)) { input.nitro = it }
-        }
+    Row(
+        Modifier.fillMaxSize().safeDrawingPadding().padding(start = 12.dp, end = 12.dp, bottom = 32.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        HoldButton(onHold = { input.left = it }) { ArrowIcon(pointsLeft = true) }
+        Spacer(Modifier.width(ControlGap))
+        HoldButton("BRK") { input.brake = it }
+        Spacer(Modifier.weight(1f))
+        HoldButton("NOS", color = Color(0xFF0B5560)) { input.nitro = it }
+        Spacer(Modifier.width(ControlGap))
+        HoldButton(onHold = { input.right = it }) { ArrowIcon(pointsLeft = false) }
     }
 }
 
+/** Space between neighbouring controls, so a thumb doesn't press two at once. */
+private val ControlGap = 20.dp
+
 @Composable
-private fun HoldButton(label: String, color: Color = Pixel.Panel, onHold: (Boolean) -> Unit) {
+private fun HoldButton(label: String, color: Color = Pixel.Panel, onHold: (Boolean) -> Unit) =
+    HoldButton(color, onHold) { Text(label, style = MaterialTheme.typography.titleLarge, color = Pixel.Text) }
+
+@Composable
+private fun HoldButton(color: Color = Pixel.Panel, onHold: (Boolean) -> Unit, content: @Composable () -> Unit) {
     Box(
         Modifier.size(72.dp).background(color).border(3.dp, Pixel.Border)
             .pointerInput(Unit) {
@@ -225,5 +242,20 @@ private fun HoldButton(label: String, color: Color = Pixel.Panel, onHold: (Boole
                 }
             },
         contentAlignment = Alignment.Center,
-    ) { Text(label, style = MaterialTheme.typography.titleLarge, color = Pixel.Text) }
+    ) { content() }
+}
+
+/** Blocky pixel arrow; the font's ◀ ▶ glyphs are too small. */
+@Composable
+private fun ArrowIcon(pointsLeft: Boolean) {
+    Canvas(Modifier.size(30.dp)) {
+        val u = size.width / 8f // 8x8 pixel grid
+        for (col in 0 until 6) {
+            val half = if (col < 3) col + 1 else 3 // widening head, then the shaft
+            val top = if (col < 3) 4 - half else 3
+            val h = if (col < 3) half * 2 else 2
+            val x = if (pointsLeft) 1 + col else 6 - col
+            drawRect(Pixel.Text, Offset(x * u, top * u), androidx.compose.ui.geometry.Size(u, h * u))
+        }
+    }
 }
