@@ -43,10 +43,6 @@ class GameEngine(
     val narrow get() = ZoneMap.narrowAt(roadPosition)
     /** Road position at screen row [y]: rows above the player are further along the road. */
     fun distanceAtY(y: Float) = roadPosition + (player.y - y) * GC.DIST_MULT
-    /** Screen row of road position [d]; the inverse of [distanceAtY]. */
-    fun yAtDistance(d: Float) = player.y - (d - roadPosition) / GC.DIST_MULT
-    /** Zone at screen row [y]. The road behind the start line counts as the first zone. */
-    fun zoneAtY(y: Float) = ZoneMap.zoneAt(max(0f, distanceAtY(y)))
     /** Narrowing at screen row [y]: the outer lane tapers off along the road, like a real lane drop. */
     fun narrowAtY(y: Float) = ZoneMap.narrowAt(distanceAtY(y))
     /** Which lane is closed at screen row [y], or null on the three-lane road. */
@@ -118,7 +114,7 @@ class GameEngine(
             packs += HealthPack(laneCenter(openLanesAtY(GC.PACK_SPAWN_Y).random(rng)), GC.PACK_SPAWN_Y)
         }
 
-        val z = zoneAtY(GC.S_SPAWN_Y) // zone where new scenery appears
+        val z = ZoneMap.zoneAt(distanceAtY(GC.S_SPAWN_Y)) // zone where new scenery appears
         val dense = if (z == Zone.Jungle) 3f else 1f
         val cap = if (z == Zone.Jungle) GC.MAX_SCENERY * 2 else GC.MAX_SCENERY
         if (z != Zone.Bridge && scenery.size < cap && rng.nextFloat() < GC.SCENERY_CHANCE * dense * dt) spawnScenery(z)
@@ -262,8 +258,6 @@ class GameEngine(
                 SceneryType.Palm -> (40 + rng.nextFloat() * 14) to (48 + rng.nextFloat() * 12)
                 SceneryType.Rock -> (22 + rng.nextFloat() * 22) to (16 + rng.nextFloat() * 14)
             }
-            // Keep items clear of zone borders, e.g. no tree half in the river.
-            if (zoneAtY(GC.S_SPAWN_Y - h) != zone || zoneAtY(GC.S_SPAWN_Y + h) != zone) return@repeat
             val left = rng.nextBoolean()
             val overhang = if (type == SceneryType.Person) 0f else w * 0.35f
             val gap = if (type == SceneryType.Person) 6f else GC.S_SIDE_PADDING_MOBILE

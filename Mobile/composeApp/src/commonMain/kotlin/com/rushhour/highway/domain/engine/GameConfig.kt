@@ -10,8 +10,6 @@ object GC {
     const val LANE_W = ROAD_W / LANES
     const val DASH_PERIOD = 60f
     const val CURB = 8f
-    /** Pavement between the curb and the buildings in the City. */
-    const val SIDEWALK_W = 22f
 
     // Player
     const val P_W = 30f

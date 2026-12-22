@@ -73,23 +73,6 @@ class ZoneTest {
         assertEquals(1290f, e.roadPosition, 0.01f)
     }
 
-    @Test fun zoneBordersScrollDownTheScreen() {
-        val e = GameEngine(500f, 900f, Random(2))
-        e.setDistance(1890f) // 10 m before the bridge
-        val border = ZoneMap.bordersBetween(1890f, 1950f).single()
-        assertEquals(ZoneBorder(1900f, Zone.Jungle, Zone.Bridge), border)
-        val y = e.yAtDistance(border.at)
-        assertTrue(y < e.player.y, "the bridge starts ahead of the player")
-        assertEquals(Zone.Bridge, e.zoneAtY(y - 10)); assertEquals(Zone.Jungle, e.zoneAtY(y + 10))
-        e.setDistance(1895f)
-        assertEquals(y + 5f / GC.DIST_MULT, e.yAtDistance(border.at), 0.1f, "moves with the road")
-    }
-
-    @Test fun bordersContinueIntoTheNextCycle() {
-        assertEquals(listOf(ZoneBorder(ZoneMap.CYCLE_M, Zone.Hills, Zone.City)), ZoneMap.bordersBetween(ZoneMap.CYCLE_M - 5, ZoneMap.CYCLE_M + 5))
-        assertEquals(Zone.City, GameEngine(500f, 900f).zoneAtY(900f), "road behind the start line")
-    }
-
     @Test fun alertBeforeNarrowing() {
         assertNull(ZoneMap.narrowAheadMeters(1000f))
         assertNotNull(ZoneMap.narrowAheadMeters(1200f))

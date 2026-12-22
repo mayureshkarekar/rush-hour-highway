@@ -4,7 +4,7 @@ _Last updated: 2026-12-22_
 
 ## Current state
 - Mobile app (`Mobile/`): all screens and navigation from `APP_FLOW.md` done; pixel theme and font bundled.
-- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 116 unit tests.
+- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 120 unit tests.
 - Gameplay additions: 4 s traffic-free start, cars overtake trucks, reposition after 3 crashes in 5 s (APP_FLOW §6).
 - UI: exit confirmation (Back on Home + Exit button), new control layout (◀ BRK … NOS ▶), drawn pause icon.
 - Android: sound + vibration via `AndroidFeedback.kt`. Engine tone reworked to a soft hum; user to confirm it sounds right.
@@ -23,6 +23,7 @@ _Last updated: 2026-12-22_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-22: lane closures alternate right/left. Scrolling zone borders and continuous city building rows were tried and reverted at the user's request (40b171d, 73aabd9).
 - 2026-12-22: Automatic changes season every 10 km and time of day every 5 km (replaces the 1.8 km cycle).
 - 2026-12-22: Automatic season no longer stuck on snow (season length 13.5 km → 1.8 km; each run starts in a random season).
 - 2026-12-22: balanced truck spawning (spaced out, never back to back).

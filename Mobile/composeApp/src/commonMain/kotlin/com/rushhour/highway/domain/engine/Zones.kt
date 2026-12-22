@@ -3,9 +3,6 @@ package com.rushhour.highway.domain.engine
 /** Stretches of road the run passes through, in this order, then repeats. */
 enum class Zone(val label: String) { City("CITY"), Village("VILLAGE"), Jungle("JUNGLE"), Bridge("BRIDGE"), Hills("HILLS") }
 
-/** Where one zone ends and the next begins, in meters along the road. */
-data class ZoneBorder(val at: Float, val before: Zone, val after: Zone)
-
 /** The side of the road whose outer lane closes. */
 enum class Side { Left, Right }
 
@@ -17,6 +14,8 @@ object ZoneMap {
     val ORDER = listOf(Zone.City to 600f, Zone.Village to 700f, Zone.Jungle to 600f, Zone.Bridge to 250f, Zone.Hills to 700f)
     val CYCLE_M = ORDER.sumOf { it.second.toDouble() }.toFloat()
 
+    /** Colours fade between zones over this many meters. */
+    const val BLEND_M = 60f
     /** The closing lane tapers away (and later reopens) over this many meters, like a real lane drop. */
     const val NARROW_RAMP_M = 30f
     /** The "road narrows" alert shows this far before the narrowing starts. */
@@ -33,15 +32,19 @@ object ZoneMap {
         return ORDER.last().first
     }
 
-    /** Zone borders in ([from], [to]], in driving order, so the renderer can draw each at its place on the road. */
-    fun bordersBetween(from: Float, to: Float): List<ZoneBorder> = buildList {
-        var at = from - local(from) // start of the current cycle
-        while (at <= to) {
-            for ((i, pair) in ORDER.withIndex()) {
-                at += pair.second
-                if (at > from && at <= to) add(ZoneBorder(at, pair.first, ORDER[(i + 1) % ORDER.size].first))
+    /** Zone mix at [d]: the last [BLEND_M] meters of a zone fade into the next one. */
+    fun phaseAt(d: Float): Phase<Zone> {
+        var x = local(d)
+        for ((i, pair) in ORDER.withIndex()) {
+            val (z, len) = pair
+            if (x < len) {
+                val next = ORDER[(i + 1) % ORDER.size].first
+                val t = ((x - (len - BLEND_M)) / BLEND_M).coerceIn(0f, 1f)
+                return Phase(z, next, t)
             }
+            x -= len
         }
+        return Phase(ORDER.last().first, ORDER.first().first, 0f)
     }
 
     private fun startOf(zone: Zone) = ORDER.takeWhile { it.first != zone }.sumOf { it.second.toDouble() }.toFloat()
