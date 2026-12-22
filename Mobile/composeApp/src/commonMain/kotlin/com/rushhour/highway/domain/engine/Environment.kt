@@ -11,7 +11,7 @@ enum class DayTime { Morning, Evening, Night }
 /** Visual-only environment. Physics never reads this (GAME_SPEC §16). */
 object EnvConfig {
     // Short enough that a normal run sees several seasons: a season is 1.8 km (about 35 s at top speed),
-    // a full year 7.2 km. Longer seasons left most runs stuck in the device's current season.
+    // a full year 7.2 km. Longer seasons left most runs stuck in their starting season.
     /** Each time-of-day phase lasts this long; a full day (Morning→Evening→Night) is 3x. */
     const val TIME_PHASE_M = 600f
     const val TIME_BLEND_M = 200f
@@ -28,14 +28,7 @@ data class Phase<T>(val from: T, val to: T, val blend: Float) {
 
 data class EnvState(val season: Phase<Season>, val time: Phase<DayTime>)
 
-/** Starting point for Automatic, taken from the device when a run starts. */
-fun seasonForMonth(month: Int): Season = when (month) { // 1..12
-    3, 4, 5 -> Season.Summer
-    6, 7, 8, 9 -> Season.Rainy
-    10, 11 -> Season.Autumn
-    else -> Season.Winter
-}
-
+/** Starting time of day for Automatic, taken from the device when a run starts. */
 fun timeForHour(hour: Int): DayTime = when (hour) {
     in 5..16 -> DayTime.Morning
     in 17..19 -> DayTime.Evening

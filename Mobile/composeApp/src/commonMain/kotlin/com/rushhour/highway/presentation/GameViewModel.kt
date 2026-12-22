@@ -43,7 +43,7 @@ data class HudState(
  * Plain Kotlin (no Android ViewModel) so it works in commonMain and in tests.
  */
 class GameViewModel(
-    /** Automatic season/time starting points, taken from the device clock when the run starts. */
+    /** Automatic season/time starting points, chosen by StartRun. */
     val startSeason: Season = Season.Summer,
     val startTime: DayTime = DayTime.Morning,
     val level: Difficulty = Difficulty.Normal,
@@ -70,7 +70,7 @@ class GameViewModel(
     private var timeSetting = TimeSetting.Automatic
     private var env = Environment(seasonSetting, timeSetting, startSeason, startTime)
 
-    /** Applies the Season and Time settings; Automatic follows the clock from [startSeason]/[startTime]. */
+    /** Applies the Season and Time settings; Automatic advances with distance from [startSeason]/[startTime]. */
     fun setEnvironmentSettings(season: SeasonSetting, time: TimeSetting) {
         if (season == seasonSetting && time == timeSetting) return
         seasonSetting = season

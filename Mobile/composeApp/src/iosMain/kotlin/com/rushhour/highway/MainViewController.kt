@@ -45,6 +45,5 @@ private object IosHaptics : Haptics {
 private object IosClock : com.rushhour.highway.domain.port.DeviceClock {
     private fun part(unit: platform.Foundation.NSCalendarUnit) =
         platform.Foundation.NSCalendar.currentCalendar.component(unit, platform.Foundation.NSDate()).toInt()
-    override fun month() = part(platform.Foundation.NSCalendarUnitMonth)
     override fun hour() = part(platform.Foundation.NSCalendarUnitHour)
 }

@@ -46,11 +46,11 @@ class EnvironmentTest {
     }
 
     @Test fun automaticLeavesTheStartingSeasonEarlyInARun() {
-        // A December run must not be snow all the way, whatever the time of day it starts at.
+        // A run starting in winter must not be snow all the way, whatever the time of day it starts at.
         for (time in DayTime.entries) {
-            val december = Environment(SeasonSetting.Automatic, TimeSetting.Automatic, seasonForMonth(12), time)
-            assertEquals(Season.Winter, december.at(0f).season.from)
-            assertEquals(0f, december.at(2000f).season.weight(Season.Winter), "still snowing at 2 km, started at $time")
+            val winter = Environment(SeasonSetting.Automatic, TimeSetting.Automatic, Season.Winter, time)
+            assertEquals(Season.Winter, winter.at(0f).season.from)
+            assertEquals(0f, winter.at(2000f).season.weight(Season.Winter), "still snowing at 2 km, started at $time")
         }
     }
 
@@ -69,8 +69,6 @@ class EnvironmentTest {
     }
 
     @Test fun deviceMapping() {
-        assertEquals(Season.Winter, seasonForMonth(1)); assertEquals(Season.Summer, seasonForMonth(4))
-        assertEquals(Season.Rainy, seasonForMonth(7)); assertEquals(Season.Autumn, seasonForMonth(10))
         assertEquals(DayTime.Morning, timeForHour(9)); assertEquals(DayTime.Evening, timeForHour(18))
         assertEquals(DayTime.Night, timeForHour(23)); assertEquals(DayTime.Night, timeForHour(3))
     }

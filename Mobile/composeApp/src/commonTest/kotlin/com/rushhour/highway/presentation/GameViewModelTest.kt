@@ -230,7 +230,7 @@ class GameViewModelTest {
 
     // --- Environment (season / time of day) ---
 
-    @Test fun automaticEnvironmentStartsFromDeviceClock() {
+    @Test fun automaticEnvironmentStartsFromTheGivenValues() {
         val v = GameViewModel(startSeason = Season.Winter, startTime = DayTime.Night)
         assertEquals(Season.Winter, v.environment.season.from)
         assertEquals(DayTime.Night, v.environment.time.from)

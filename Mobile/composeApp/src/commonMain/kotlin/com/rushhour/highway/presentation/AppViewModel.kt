@@ -79,6 +79,8 @@ class AppViewModel(
 
     /** Resume from Home: straight back to driving, no pause dialog. */
     fun resumeSavedRun() {
+        // After an app restart there is no run in memory (no snapshot yet), so set one up properly.
+        if (run.engine == null) return newGame()
         paused = false
         screen = Screen.Game
     }
