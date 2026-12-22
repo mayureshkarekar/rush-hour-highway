@@ -17,16 +17,6 @@ class Player(
     var invuln = 0f
 }
 
-enum class TrafficType { Car, Truck, Weaver }
-
-/** Ordinary cars: the colour tells how fast one drives, from slow blue to fast purple. */
-enum class CarModel(val color: Long, val minSpeed: Float, val maxSpeed: Float) {
-    Blue(0xFF337AB7, 3f, 3.8f),
-    Green(0xFF5CB85C, 4f, 4.8f),
-    Yellow(0xFFF7E04B, 5f, 5.8f), // clearly lighter than the orange weavers
-    Purple(0xFF8E44AD, 6f, 7f),
-}
-
 class TrafficCar(
     override var x: Float,
     override var y: Float,
@@ -41,6 +31,8 @@ class TrafficCar(
     var targetX = x
     /** The speed this driver returns to when nobody is in the way. */
     val cruiseSpeed = speed
+    /** Tractors only: the side of the road they keep to. */
+    var edgeSide: Side? = null
     var nmTracked = false
     var nmAwarded = false
 }

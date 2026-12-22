@@ -20,16 +20,19 @@ class TrafficSpeedTest {
         repeat(seconds * 60) {
             e.player.health = GC.MAX_HEALTH
             e.player.speed = level.maxSpeed // crashes are covered in TrafficMixTest
+            lanesBefore = e.traffic.associateWith { it.lane }
             e.step(gas(), 1f, none)
             each(e, e.traffic.filter { it !in before })
             before = e.traffic.toList()
         }
     }
 
+    /** Lanes just before the latest step; traffic can change lanes in the frame something spawns. */
+    private var lanesBefore = emptyMap<TrafficCar, Int>()
+
     private fun kind(c: TrafficCar) = when (c.type) {
-        TrafficType.Truck -> "Truck"
-        TrafficType.Weaver -> "Weaver"
         TrafficType.Car -> CarModel.entries.first { it.color == c.color }.name
+        else -> c.type.name
     }
 
     @Test fun everyKindHasItsOwnSpeedRangeAtAnyDistance() {
@@ -37,20 +40,25 @@ class TrafficSpeedTest {
             val speeds = mutableMapOf<String, MutableList<Float>>()
             // Growth depends on distance, so hold it still while sampling.
             drive(level, km * 1000f, seconds = 240) { e, new ->
-                new.forEach { speeds.getOrPut(kind(it)) { mutableListOf() } += it.cruiseSpeed }
+                new.filter { !it.type.emergency }.forEach { speeds.getOrPut(kind(it)) { mutableListOf() } += it.cruiseSpeed }
                 e.setDistance(km * 1000f + e.stats.nearMissBonus)
             }
-            val order = listOf("Truck", "Blue", "Green", "Yellow", "Purple").map { speeds.getValue(it) }
+            val order = listOf("Tractor", "Bus", "Blue", "Green", "Yellow", "Purple").map { speeds.getValue(it) }
             for ((slow, fast) in order.zipWithNext()) assertTrue(slow.max() < fast.min(), "$level at $km km: $speeds")
+            assertTrue(speeds.getValue("Truck").max() < speeds.getValue("Blue").min() && speeds.getValue("Truck").min() > speeds.getValue("Tractor").max())
             assertTrue(speeds.getValue("Truck").toSet().size > 1, "trucks vary too")
             assertTrue(speeds.values.flatten().max() <= level.maxSpeed * GC.TRAFFIC_MAX_SPEED_RATIO + 0.01f)
         }
     }
 
+    /** Where a vehicle is, even if it has just chosen another lane. */
+    private fun GameEngine.nearestLane(c: TrafficCar) = (0..2).minBy { abs(laneCenter(it) - c.x) }
+
     @Test fun vehiclesSpawnWithVerticalSpaceInEveryLane() {
         for (level in Difficulty.entries) drive(level, 5000f) { e, new ->
-            for (n in new) for (o in e.traffic) if (o !== n) {
-                val min = if (o.lane == n.lane) GC.SPAWN_GAP_SAME_LANE else GC.SPAWN_GAP_OTHER_LANE
+            for (n in new) for (o in e.traffic) if (o !== n && !n.type.emergency && !o.type.emergency) {
+                val sameLane = (lanesBefore[o] ?: o.lane) == e.nearestLane(n)
+                val min = if (sameLane) GC.SPAWN_GAP_SAME_LANE else GC.SPAWN_GAP_OTHER_LANE
                 assertTrue(abs(o.y - n.y) > min - 15f, "$level: only ${abs(o.y - n.y)} apart") // they move in the spawn frame
             }
         }

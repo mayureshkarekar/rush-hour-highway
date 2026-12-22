@@ -34,6 +34,11 @@ class AndroidSynth : GameAudio {
         // Nitro: smooth higher whoosh instead of a randomly jumping triangle (that crackled).
         const val NITRO_GAIN = 0.05
         const val NITRO_HZ_OVER_ENGINE = 2.0
+        // Siren: two soft alternating tones ("nee-naw"), quiet enough to sit under the other sounds.
+        const val SIREN_GAIN = 0.05
+        const val SIREN_LOW_HZ = 620.0
+        const val SIREN_HIGH_HZ = 830.0
+        const val SIREN_TONE_S = 0.45
     }
 
     private val sampleRate = 22_050
@@ -44,6 +49,7 @@ class AndroidSynth : GameAudio {
     @Volatile private var muted = true
     @Volatile private var engineTargetFreq = ENGINE_BASE_HZ
     @Volatile private var nitroOn = false
+    @Volatile private var sirenOn = false
 
     private class Voice(
         val wave: Int, // 0 saw, 1 sine, 2 square, 3 noise
@@ -69,6 +75,7 @@ class AndroidSynth : GameAudio {
         engineTargetFreq = ENGINE_BASE_HZ + speed * ENGINE_HZ_PER_SPEED
         nitroOn = nitro
     }
+    override fun setSiren(on: Boolean) { sirenOn = on }
     override fun setMuted(muted: Boolean) { this.muted = muted }
     override fun setEnabled(enabled: Boolean) { this.enabled = enabled }
 
@@ -100,6 +107,7 @@ class AndroidSynth : GameAudio {
         val dt = 1.0 / sampleRate
         var engineFreq = 40.0; var enginePhase = 0.0; var engineGain = 0.0
         var nitroPhase = 0.0; var nitroGain = 0.0; var nitroFreq = 160.0; var pulsePhase = 0.0
+        var sirenPhase = 0.0; var sirenGain = 0.0; var sirenFreq = SIREN_LOW_HZ; var sirenTime = 0.0
         val voices = ArrayList<Voice>()
         // One-pole smoothing equivalent to WebAudio setTargetAtTime.
         val kFreq = 1 - exp(-dt / 0.1)
@@ -111,6 +119,7 @@ class AndroidSynth : GameAudio {
             val loopOn = enabled && !muted
             val engineTarget = if (loopOn) ENGINE_GAIN else 0.0
             val nitroTarget = if (loopOn && nitroOn) NITRO_GAIN else 0.0
+            val sirenTarget = if (loopOn && sirenOn) SIREN_GAIN else 0.0
             for (i in 0 until frames) {
                 engineFreq += (engineTargetFreq - engineFreq) * kFreq
                 engineGain += (engineTarget - engineGain) * kGain
@@ -125,6 +134,13 @@ class AndroidSynth : GameAudio {
                 val pulse = 1 - ENGINE_PULSE_DEPTH + ENGINE_PULSE_DEPTH * sin(2 * PI * pulsePhase)
                 var s = hum * pulse * engineGain
                 s += sin(2 * PI * nitroPhase) * nitroGain
+
+                sirenTime = (sirenTime + dt) % (2 * SIREN_TONE_S)
+                val sirenTone = if (sirenTime < SIREN_TONE_S) SIREN_LOW_HZ else SIREN_HIGH_HZ
+                sirenFreq += (sirenTone - sirenFreq) * kNitro * 4 // glide, so the change doesn't click
+                sirenGain += (sirenTarget - sirenGain) * kGain
+                sirenPhase = (sirenPhase + sirenFreq * dt) % 1.0
+                s += (sin(2 * PI * sirenPhase) + 0.3 * sin(6 * PI * sirenPhase)) / 1.3 * sirenGain
 
                 val it = voices.iterator()
                 while (it.hasNext()) {

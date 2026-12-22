@@ -119,6 +119,7 @@ class GameViewModel(
             if (flashAlpha > 0) flashAlpha = maxOf(0f, flashAlpha - GC.FLASH_DECAY * dt)
             popup?.let { it.life -= dt; if (it.life <= 0) popup = null }
             if (!engine.isGameOver) audio.setEngine(engine.player.speed, engine.player.usingNitro)
+            audio.setSiren(engine.sirenOn && !engine.isGameOver)
         }
         lastFrameNanos = nowNanos
         frame++

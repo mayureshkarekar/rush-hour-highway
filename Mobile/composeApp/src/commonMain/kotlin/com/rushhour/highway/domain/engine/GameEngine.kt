@@ -75,6 +75,13 @@ class GameEngine(
     /** Cars and weavers spawned since the last truck; starts high enough to allow one straight away. */
     private var spawnsSinceTruck = GC.TRUCK_MIN_VEHICLES_BETWEEN
 
+    /** When the next ambulance or fire truck may come (run time in seconds). */
+    private var nextEmergencyAt = GC.EMERGENCY_FIRST_S
+    /** They take turns, starting with either. */
+    private var nextEmergency = if (rng.nextBoolean()) TrafficType.Ambulance else TrafficType.FireTruck
+    /** True while an ambulance or fire truck is around. */
+    val sirenOn get() = traffic.any { it.type.emergency }
+
     fun laneCenter(lane: Int) = laneOrigin + lane * GC.LANE_W + GC.LANE_W / 2
 
     private fun laneOf(x: Float) = ((x - laneOrigin) / GC.LANE_W).toInt().coerceIn(0, GC.LANES - 1)
@@ -121,7 +128,8 @@ class GameEngine(
 
         val tCap = min(GC.MAX_TRAFFIC_CAP, GC.BASE_TRAFFIC_CAP + floor(difficulty).toInt())
         val trafficStarted = stats.elapsedSeconds >= GC.TRAFFIC_START_DELAY_S
-        if (trafficStarted && traffic.size < tCap && rng.nextFloat() < GC.TRAFFIC_CHANCE * level.trafficMult * difficulty * dt) spawnTraffic()
+        if (trafficStarted && traffic.count { !it.type.emergency } < tCap && rng.nextFloat() < GC.TRAFFIC_CHANCE * level.trafficMult * difficulty * dt) spawnTraffic()
+        updateEmergency()
 
         if (narrowAheadMeters != null) {
             if (!narrowWarned) { narrowWarned = true; events.onNarrowAhead() }
@@ -167,37 +175,61 @@ class GameEngine(
 
     private fun spawnTraffic() {
         val y = GC.T_SPAWN_Y
-        val lane = openLanesAtY(y).random(rng)
+        val type = pickType(y)
+        val open = openLanesAtY(y)
+        val edge = if (type == TrafficType.Tractor) Side.entries.random(rng) else null
+        val lane = when (edge) { Side.Left -> open.first; Side.Right -> open.last; null -> open.random(rng) }
         if (traffic.any { abs(it.y - y) < if (it.lane == lane) GC.SPAWN_GAP_SAME_LANE else GC.SPAWN_GAP_OTHER_LANE }) return
-        // When a truck isn't allowed yet, roll only among cars and weavers so the spawn isn't wasted.
-        val roll = if (truckAllowed(y)) rng.nextFloat() else GC.TRUCK_CHANCE + rng.nextFloat() * (1 - GC.TRUCK_CHANCE)
-        val x = laneCenter(lane)
-        val car = when {
-            roll < GC.TRUCK_CHANCE -> TrafficCar(
-                x, y, lane, TrafficType.Truck, GC.TRUCK_W, GC.TRUCK_H, trafficSpeed(GC.TRUCK_SPEED_MIN, GC.TRUCK_SPEED_MAX), GC.TRUCK_COLOR, 0f,
-            )
-            roll > GC.WEAVER_CHANCE -> TrafficCar(
-                x, y, lane, TrafficType.Weaver, GC.P_W, GC.P_H, trafficSpeed(GC.WEAVER_SPEED_MIN, GC.WEAVER_SPEED_MAX), GC.WEAVER_COLOR,
-                GC.WEAVER_INIT_MIN + rng.nextFloat() * GC.WEAVER_INIT_RANGE,
-            )
-            else -> CarModel.entries.random(rng).let {
-                TrafficCar(x, y, lane, TrafficType.Car, GC.P_W, GC.P_H, trafficSpeed(it.minSpeed, it.maxSpeed), it.color, 0f)
-            }
-        }
+        val model = if (type == TrafficType.Car) CarModel.entries.random(rng) else null
+        val speed = trafficSpeed(model?.minSpeed ?: type.minSpeed, model?.maxSpeed ?: type.maxSpeed)
+        val timer = if (type == TrafficType.Weaver) GC.WEAVER_INIT_MIN + rng.nextFloat() * GC.WEAVER_INIT_RANGE else 0f
+        val car = TrafficCar(laneCenter(lane), y, lane, type, type.w, type.h, speed, model?.color ?: type.color, timer)
+        car.edgeSide = edge
+        car.x = laneX(car)
+        car.targetX = car.x
         traffic += car
-        if (car.type == TrafficType.Truck) spawnsSinceTruck = 0 else spawnsSinceTruck++
+        if (type.heavy) spawnsSinceTruck = 0 else spawnsSinceTruck++
     }
 
-    /** Trucks come one at a time: other vehicles in between, and no truck close by in any lane. */
-    private fun truckAllowed(y: Float) = spawnsSinceTruck >= GC.TRUCK_MIN_VEHICLES_BETWEEN &&
-        traffic.none { it.type == TrafficType.Truck && abs(it.y - y) < GC.TRUCK_SPACING }
+    /** Weighted random type. When a truck or bus isn't allowed yet, another vehicle takes its place. */
+    private fun pickType(y: Float): TrafficType {
+        val types = TrafficType.entries.filter { it.weight > 0f && (!it.heavy || heavyAllowed(y)) }
+        var roll = rng.nextFloat() * types.sumOf { it.weight.toDouble() }.toFloat()
+        return types.firstOrNull { roll -= it.weight; roll < 0f } ?: types.last()
+    }
+
+    /** Trucks and buses come one at a time: other vehicles in between, and none close by in any lane. */
+    private fun heavyAllowed(y: Float) = spawnsSinceTruck >= GC.TRUCK_MIN_VEHICLES_BETWEEN &&
+        traffic.none { it.type.heavy && abs(it.y - y) < GC.TRUCK_SPACING }
+
+    /** Where [t] drives within its lane: the middle, or along the road edge for tractors. */
+    private fun laneX(t: TrafficCar): Float {
+        val offset = (GC.LANE_W - t.w) / 2 - GC.TRACTOR_EDGE_GAP
+        return laneCenter(t.lane) + when (t.edgeSide) { Side.Left -> -offset; Side.Right -> offset; null -> 0f }
+    }
+
+    /** Sends an ambulance or fire truck from behind now and then, in a lane the player isn't using. */
+    private fun updateEmergency() {
+        if (stats.elapsedSeconds < nextEmergencyAt || traffic.any { it.type.emergency }) return
+        val type = nextEmergency
+        val y = worldH + type.h / 2 + 20f
+        val lane = openLanes(roadPosition).filter { l ->
+            !inLane(player, l) && traffic.none { inLane(it, l) && abs(it.y - y) < GC.SPAWN_GAP_SAME_LANE }
+        }.randomOrNull(rng) ?: return // try again next frame
+        val speed = level.maxSpeed * GC.EMERGENCY_SPEED_RATIO
+        // Only the player's own overtaking counts as a near miss.
+        traffic += TrafficCar(laneCenter(lane), y, lane, type, type.w, type.h, speed, type.color, 0f).apply { nmAwarded = true }
+        nextEmergency = if (type == TrafficType.Ambulance) TrafficType.FireTruck else TrafficType.Ambulance
+        nextEmergencyAt = stats.elapsedSeconds + GC.EMERGENCY_EVERY_MIN_S +
+            rng.nextFloat() * (GC.EMERGENCY_EVERY_MAX_S - GC.EMERGENCY_EVERY_MIN_S)
+    }
 
     /**
      * Random speed for a new vehicle within its range. All ranges are scaled by the same factor, so the
      * order (trucks, blue, green, yellow, purple) holds at any distance and difficulty.
      */
     private fun trafficSpeed(min: Float, max: Float): Float {
-        val maxGrowth = level.maxSpeed * GC.TRAFFIC_MAX_SPEED_RATIO / GC.WEAVER_SPEED_MAX
+        val maxGrowth = level.maxSpeed * GC.TRAFFIC_MAX_SPEED_RATIO / TrafficType.Weaver.maxSpeed
         val growth = min(1 + (difficulty - 1) * GC.TRAFFIC_GROWTH, maxGrowth)
         val pace = (player.speed / level.maxSpeed).coerceIn(GC.TRAFFIC_MIN_PACE, 1f)
         return (min + rng.nextFloat() * (max - min)) * growth * pace
@@ -335,6 +367,7 @@ class GameEngine(
     /** Drivers keep [GC.FOLLOW_GAP] to the vehicle ahead in their lane and speed up again when it's clear. */
     private fun keepDistance(dt: Float) {
         for (t in traffic) {
+            if (t.type.emergency) { driveEmergency(t, dt); continue }
             val ahead = traffic.filter { it !== t && it.lane == t.lane && it.y < t.y }.maxByOrNull { it.y }
             val gap = ahead?.let { t.y - it.y - (t.h + it.h) / 2 }
             if (gap != null && gap < GC.FOLLOW_GAP) {
@@ -352,8 +385,13 @@ class GameEngine(
             val t = it.next()
             // Outer lane closing: merge into the next one.
             val lanesHere = openLanesAtY(t.y - t.h)
-            t.lane = t.lane.coerceIn(lanesHere)
-            t.targetX = laneCenter(t.lane)
+            val merged = t.lane.coerceIn(lanesHere)
+            // An emergency vehicle waits for room (see driveEmergency) rather than merge into the player.
+            if (!t.type.emergency || hasRoom(t, merged)) t.lane = merged
+            // Tractors go back to the edge once a closed lane has reopened.
+            val edgeLane = when (t.edgeSide) { Side.Left -> lanesHere.first; Side.Right -> lanesHere.last; null -> t.lane }
+            if (edgeLane != t.lane && laneClearFor(t, edgeLane)) t.lane = edgeLane
+            t.targetX = laneX(t)
             t.y += (player.speed - t.speed) * dt
 
             if (t.type == TrafficType.Weaver) {
@@ -367,13 +405,21 @@ class GameEngine(
                     t.laneTimer = GC.WEAVER_TIMER_MIN + rng.nextFloat() * GC.WEAVER_TIMER_RANGE
                 }
             }
-            if (t.type != TrafficType.Truck && t.x == t.targetX) overtakeTruck(t, lanesHere)
+            when {
+                t.type.emergency -> if (t.x == t.targetX) dodge(t, lanesHere)
+                t.edgeSide != null -> {}
+                t.x == t.targetX -> if (!yieldToEmergency(t, lanesHere) && !t.type.heavy) overtakeSlow(t, lanesHere)
+            }
             if (t.x != t.targetX) {
                 val dx = t.targetX - t.x
-                if (abs(dx) < GC.T_LANE_SNAP) t.x = t.targetX else t.x += sign(dx) * GC.T_LANE_CHANGE_SPEED * dt
+                if (abs(dx) < GC.T_LANE_SNAP) t.x = t.targetX else {
+                    val step = (if (t.type.emergency) GC.EMERGENCY_LANE_CHANGE_SPEED else GC.T_LANE_CHANGE_SPEED) * dt
+                    t.x += sign(dx) * min(step, abs(dx))
+                }
             }
 
-            if (t.y > worldH + GC.T_OFF_BOTTOM || t.y < GC.T_OFF_TOP) { it.remove(); continue }
+            val offBottom = if (t.type.emergency) GC.EMERGENCY_OFF_BOTTOM else GC.T_OFF_BOTTOM
+            if (t.y > worldH + offBottom || t.y < GC.T_OFF_TOP) { it.remove(); continue }
 
             if (processNearMiss(t)) {
                 stats.nearMisses++
@@ -387,7 +433,8 @@ class GameEngine(
                     val damage = max(GC.MIN_DAMAGE, floor(abs(player.speed - t.speed) * GC.DAMAGE_SPEED_FACTOR)) * level.damageMult
                     player.health -= damage
                     player.invuln = GC.INVULN_FRAMES
-                    player.speed = max(GC.POST_CRASH_MIN_SPEED, t.speed - GC.CRASH_SPEED_REDUCTION)
+                    // Never faster than before, e.g. after touching a speeding ambulance.
+                    player.speed = max(GC.POST_CRASH_MIN_SPEED, min(player.speed, t.speed - GC.CRASH_SPEED_REDUCTION))
                     stats.crashes++
                     events.onCrash()
                     recordCrash()
@@ -428,18 +475,77 @@ class GameEngine(
         events.onReposition()
     }
 
-    /** Cars and weavers pull into a free neighbouring lane (left first) to pass a slower truck ahead. */
-    private fun overtakeTruck(t: TrafficCar, lanes: IntRange) {
-        traffic.firstOrNull {
-            it !== t && it.type == TrafficType.Truck && it.lane == t.lane && it.y < t.y && it.speed < t.cruiseSpeed &&
+    /** Moves [t] into a free neighbouring lane, left first. Returns false when both are taken. */
+    private fun changeLane(t: TrafficCar, lanes: IntRange): Boolean {
+        val lane = intArrayOf(t.lane - 1, t.lane + 1).firstOrNull { it in lanes && laneClearFor(t, it) } ?: return false
+        t.lane = lane
+        t.targetX = laneX(t)
+        return true
+    }
+
+    /** Lighter vehicles pull out to pass a slower truck, bus or tractor ahead. */
+    private fun overtakeSlow(t: TrafficCar, lanes: IntRange) {
+        val blocked = traffic.any {
+            it !== t && it.type.slow && it.lane == t.lane && it.y < t.y && it.speed < t.cruiseSpeed &&
                 t.y - it.y < (t.h + it.h) / 2 + GC.OVERTAKE_LOOKAHEAD
-        } ?: return
-        for (lane in intArrayOf(t.lane - 1, t.lane + 1)) {
-            if (lane !in lanes || !laneClearFor(t, lane)) continue
-            t.lane = lane
-            t.targetX = laneCenter(lane)
-            return
         }
+        if (blocked) changeLane(t, lanes)
+    }
+
+    /** Makes way when an ambulance or fire truck comes up behind in the same lane. */
+    private fun yieldToEmergency(t: TrafficCar, lanes: IntRange): Boolean {
+        val chased = traffic.any { it.type.emergency && it.lane == t.lane && it.y > t.y && it.y - t.y < GC.YIELD_DISTANCE }
+        return chased && changeLane(t, lanes)
+    }
+
+    /** True when [o] takes up part of [lane], e.g. while changing lanes. */
+    private fun inLane(o: Box2, lane: Int) = abs(o.x - laneCenter(lane)) < (GC.LANE_W + o.w) / 2 - 12f
+
+    /** Everything an emergency vehicle has to steer around, the player included. */
+    private fun obstacles(t: TrafficCar): List<Box2> = traffic.filter { it !== t } + player
+
+    private fun aheadIn(t: TrafficCar, lane: Int) = obstacles(t).filter { it.y <= t.y && inLane(it, lane) }.maxByOrNull { it.y }
+
+    private fun gapTo(t: TrafficCar, ahead: Box2) = t.y - ahead.y - (t.h + ahead.h) / 2
+
+    /** Free road ahead of [t] in [lane], bumper to bumper. */
+    private fun freeAhead(t: TrafficCar, lane: Int) = aheadIn(t, lane)?.let { gapTo(t, it) } ?: Float.MAX_VALUE
+
+    /** The speed emergency vehicle [t] can keep behind [ahead]: full speed on a free road, less as it gets close. */
+    private fun speedBehind(t: TrafficCar, ahead: Box2?): Float {
+        val gap = ahead?.let { gapTo(t, it) } ?: return t.cruiseSpeed
+        if (gap >= GC.EMERGENCY_BRAKE_GAP) return t.cruiseSpeed
+        val aheadSpeed = if (ahead is TrafficCar) ahead.speed else player.speed
+        return min(t.cruiseSpeed, max(0f, aheadSpeed + (gap - GC.FOLLOW_GAP) * GC.EMERGENCY_BRAKE_RATE))
+    }
+
+    /** True when emergency vehicle [t] can move into [lane] without touching or cutting off anyone. */
+    private fun hasRoom(t: TrafficCar, lane: Int) = obstacles(t).none {
+        val room = if (it === player && t.y < it.y) {
+            GC.EMERGENCY_CUT_IN_GAP + max(0f, player.speed - speedBehind(t, aheadIn(t, lane))) * GC.EMERGENCY_CUT_IN_FRAMES
+        } else GC.EMERGENCY_SIDE_GAP
+        inLane(it, lane) && abs(it.y - t.y) < (it.h + t.h) / 2 + room
+    }
+
+    /** Emergency vehicles weave into whichever neighbouring lane has clearly more room ahead. */
+    private fun dodge(t: TrafficCar, lanes: IntRange) {
+        val here = freeAhead(t, t.lane)
+        if (here > GC.EMERGENCY_LOOKAHEAD) return
+        val best = listOf(t.lane - 1, t.lane + 1).filter { l ->
+            l in lanes && hasRoom(t, l)
+        }.maxByOrNull { freeAhead(t, it) } ?: return
+        if (freeAhead(t, best) < here + 80f) return
+        t.lane = best
+        t.targetX = laneX(t)
+    }
+
+    /** Brakes early and smoothly for traffic and the player, so it never runs into anyone. */
+    private fun driveEmergency(t: TrafficCar, dt: Float) {
+        val ahead = obstacles(t).filter { it.y < t.y && (inLane(it, t.lane) || abs(it.x - t.x) < (it.w + t.w) / 2 + 6f) }.maxByOrNull { it.y }
+        var speed = min(speedBehind(t, ahead), t.speed + GC.EMERGENCY_ACC * dt)
+        // Its lane is ending but the next one is taken: drop back, then merge behind.
+        if (t.lane !in openLanesAtY(t.y - t.h)) speed = min(speed, max(0f, player.speed - GC.EMERGENCY_DROP_BACK))
+        t.speed = speed
     }
 
     private fun alongside(t: TrafficCar, o: Box2) = abs(o.y - t.y) < (o.h + t.h) / 2 + GC.OVERTAKE_CLEARANCE

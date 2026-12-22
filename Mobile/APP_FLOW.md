@@ -70,11 +70,13 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | Rule | Value (in `GameConfig.kt`) |
 |---|---|
 | No traffic at the start of a run | 4 s (`TRAFFIC_START_DELAY_S`) |
-| Cars and weavers overtake slower trucks via a free neighbouring lane (left first), never alongside the player | `OVERTAKE_LOOKAHEAD`, `OVERTAKE_CLEARANCE` |
+| Cars, taxis and weavers overtake slower trucks, buses and tractors via a free neighbouring lane (left first), never alongside the player | `OVERTAKE_LOOKAHEAD`, `OVERTAKE_CLEARANCE` |
 | 3 crashes within 5 s move the car to the clearest lane, clear nearby traffic, 1.5 s invulnerability | `CRASH_STREAK_COUNT`, `CRASH_STREAK_WINDOW_S`, `REPOSITION_*` |
-| Speed by vehicle, slowest first: truck 1.8-2.8, blue car 3-3.8, green 4-4.8, yellow 5-5.8, purple 6-7; orange weaver 5.5-8. All grow together with distance, up to 70% of the player's top speed, so the order holds and every type keeps appearing | `CarModel`, `TRUCK_SPEED_*`, `WEAVER_SPEED_*`, `TRAFFIC_GROWTH`, `TRAFFIC_MAX_SPEED_RATIO` |
+| Speed by vehicle, slowest first: tractor 1-1.5, truck 1.8-2.8, bus 2-2.9, blue car 3-3.8, green 4-4.8, taxi 4.2-5.6, yellow 5-5.8, purple 6-7; orange weaver 5.5-8. All grow together with distance, up to 70% of the player's top speed, so the order holds and every type keeps appearing | `TrafficType`, `CarModel`, `TRAFFIC_GROWTH`, `TRAFFIC_MAX_SPEED_RATIO` |
 | Vehicles keep a 70 px gap to the one ahead in their lane (slowing down, then speeding up again when it's clear) and spawn at least 150 px apart along the road, 220 px in the same lane | `FOLLOW_GAP`, `SPAWN_GAP_*` |
-| Trucks come one at a time: at least 2 other vehicles between them, and none within 500 px of another truck in any lane | `TRUCK_MIN_VEHICLES_BETWEEN`, `TRUCK_SPACING` |
+| Trucks and buses come one at a time: at least 2 other vehicles between them, and none within 500 px of another in any lane | `TRUCK_MIN_VEHICLES_BETWEEN`, `TRUCK_SPACING` |
+| Tractors keep to the left or right road edge, merge in at a lane closure and return to the edge after it | `TRACTOR_EDGE_GAP` |
+| An ambulance or fire truck (in turns) comes from behind after 20 s, then every 30-55 s, with siren and flashing lights. It weaves past traffic, brakes for the player and never cuts in close; others pull over. No near-miss bonus. The siren is Android only for now | `EMERGENCY_*`, `YIELD_DISTANCE` |
 | Scene changes every 3.5 km: City → Village → Jungle → Bridge → Hills, then repeats | `ZoneMap.ZONE_M` |
 | Lane closures come in every scene: the first at 1.3 km, then every 1.75 km, each 350 m long, closing the right and left lane in turn; the warning names the lane that ends | `ZoneMap.NARROWINGS` |
 | Car always drives forward unless braking; holding NOS also accelerates | — |

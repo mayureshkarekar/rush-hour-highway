@@ -31,9 +31,10 @@ class TrafficMixTest {
         val total = seen.values.sum()
         fun share(t: TrafficType) = (seen[t] ?: 0) / total.toFloat()
         assertTrue(total >= 30, "$case: too little traffic: $seen")
-        assertTrue(share(TrafficType.Truck) < 0.45f, "$case: too many trucks: $seen")
+        assertTrue(share(TrafficType.Truck) + share(TrafficType.Bus) < 0.45f, "$case: too many trucks: $seen")
         assertTrue(share(TrafficType.Car) > 0.3f, "$case: too few cars: $seen")
         assertTrue(share(TrafficType.Weaver) > 0.08f, "$case: too few weavers: $seen")
+        for (type in TrafficType.entries) assertTrue(share(type) > 0f, "$case: no $type: $seen")
     }
 
     @Test fun allTypesAppearAtEveryDistanceAndDifficulty() {
@@ -74,7 +75,8 @@ class TrafficMixTest {
     @Test fun otherVehiclesSpawnBetweenTrucks() = forEachCase { level, startAt, crashing ->
         var sinceTruck = GC.TRUCK_MIN_VEHICLES_BETWEEN
         watchSpawns(level, startAt, crashing) { new, _ ->
-            if (new.type == TrafficType.Truck) {
+            if (new.type.emergency) return@watchSpawns
+            if (new.type.heavy) {
                 assertTrue(sinceTruck >= GC.TRUCK_MIN_VEHICLES_BETWEEN, "$level at $startAt m: only $sinceTruck vehicles between trucks")
                 sinceTruck = 0
             } else sinceTruck++
@@ -83,8 +85,8 @@ class TrafficMixTest {
 
     @Test fun trucksKeepTheirDistanceInEveryLane() = forEachCase { level, startAt, crashing ->
         watchSpawns(level, startAt, crashing) { new, others ->
-            if (new.type != TrafficType.Truck) return@watchSpawns
-            val nearest = others.filter { it.type == TrafficType.Truck }.minOfOrNull { abs(it.y - new.y) } ?: return@watchSpawns
+            if (!new.type.heavy) return@watchSpawns
+            val nearest = others.filter { it.type.heavy }.minOfOrNull { abs(it.y - new.y) } ?: return@watchSpawns
             // Vehicles move a little in the frame they spawn, hence the small tolerance.
             assertTrue(nearest >= GC.TRUCK_SPACING - 1f, "$level at $startAt m: trucks only $nearest apart")
         }
@@ -92,7 +94,7 @@ class TrafficMixTest {
 
     @Test fun trucksStillAppearRegularly() = forEachCase { level, startAt, crashing ->
         var trucks = 0; var total = 0
-        watchSpawns(level, startAt, crashing) { new, _ -> total++; if (new.type == TrafficType.Truck) trucks++ }
+        watchSpawns(level, startAt, crashing) { new, _ -> total++; if (new.type.heavy) trucks++ }
         assertTrue(trucks / total.toFloat() in 0.08f..0.3f, "$level at $startAt m (crashing=$crashing): $trucks trucks of $total")
     }
 }

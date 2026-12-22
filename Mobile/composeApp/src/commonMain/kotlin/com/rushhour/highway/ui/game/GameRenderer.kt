@@ -43,6 +43,7 @@ object GameRenderer {
 
         drawWeather(e, env.season, timeSec)
         drawLighting(e, env.time, blinkHidden)
+        e.traffic.forEach { if (it.type.emergency) drawSirenLights(it.x, it.y, it.type, timeSec) }
     }
 
     // --- Seasons (GAME_SPEC §16.3) ---
@@ -381,21 +382,74 @@ object GameRenderer {
         }
     }
 
+    /** Flashing red and blue light bar with a glow, drawn above the night overlay. */
+    private fun DrawScope.drawSirenLights(cx: Float, cy: Float, type: TrafficType, timeSec: Float) {
+        val redOn = (timeSec * 6).toInt() % 2 == 0
+        val y = cy - type.h / 2 + 18
+        val red = Color(0xFFFF2A2A); val blue = Color(0xFF2A6BFF)
+        drawCircle((if (redOn) red else blue).copy(alpha = 0.22f), 44f, Offset(cx + if (redOn) -9f else 9f, y + 2))
+        r(if (redOn) red else darken(red, 0.6f), cx - 13, y, 12f, 5f)
+        r(if (redOn) darken(blue, 0.6f) else blue, cx + 1, y, 12f, 5f)
+    }
+
     fun DrawScope.drawVehicle(cx: Float, cy: Float, w: Float, h: Float, body: Color, type: TrafficType, nitro: Boolean) {
         val l = cx - w / 2; val t = cy - h / 2
-        if (type == TrafficType.Truck) {
-            r(Color(0xFF333333), l, t, w, 30f)
-            r(body, l + 2, t + 25, w - 4, h - 28)
-            var ly = t + 35
-            while (ly < cy + h / 2 - 10) { r(Color(0xFFBBBBBB), l + 4, ly - 1, w - 8, 2f); ly += 15 }
-            r(Glass, l + 4, t + 5, w - 8, 6f)
-        } else {
-            r(body, l, t, w, h)
-            r(Glass, l + 3, cy - h / 4, w - 6, 8f)
-            r(Glass, l + 3, cy + h / 4, w - 6, 5f)
-            if (type == TrafficType.Weaver) {
-                r(Color.White, cx - 4, t, 2f, h)
-                r(Color.White, cx + 2, t, 2f, h)
+        when (type) {
+            TrafficType.Truck -> {
+                r(Color(0xFF333333), l, t, w, 30f)
+                r(body, l + 2, t + 25, w - 4, h - 28)
+                var ly = t + 35
+                while (ly < cy + h / 2 - 10) { r(Color(0xFFBBBBBB), l + 4, ly - 1, w - 8, 2f); ly += 15 }
+                r(Glass, l + 4, t + 5, w - 8, 6f)
+            }
+            TrafficType.Bus -> {
+                r(body, l, t, w, h)
+                r(Glass, l + 3, t + 4, w - 6, 9f)                                  // windscreen
+                r(Glass, l + 5, t + h - 9, w - 10, 4f)
+                var wy = t + 18
+                while (wy < t + h - 18) { r(Glass, l + 1, wy, 4f, 9f); r(Glass, l + w - 5, wy, 4f, 9f); wy += 13 } // side windows
+                r(lighten(body, 0.25f), l + 8, t + 18, w - 16, h - 32)             // roof
+                r(Color(0xFFEDE6D6), l + 11, t + 28, w - 22, 12f); r(Color(0xFFEDE6D6), l + 11, t + h - 42, w - 22, 12f) // vents
+            }
+            TrafficType.Taxi -> { // black body, yellow roof
+                r(body, l, t, w, h)
+                r(Color(0xFFFFC60A), l + 2, t + 16, w - 4, h - 28)
+                r(Glass, l + 3, cy - h / 4, w - 6, 8f)
+                r(Glass, l + 3, cy + h / 4, w - 6, 5f)
+                r(Color.White, cx - 7, cy - 1, 14f, 6f); r(Color(0xFF1C1C1C), cx - 5, cy + 1, 10f, 2f) // roof sign
+            }
+            TrafficType.Tractor -> {
+                val tyre = Color(0xFF1B1B1B)
+                r(tyre, l, t + h - 25, 9f, 24f); r(tyre, l + w - 9, t + h - 25, 9f, 24f) // big rear wheels
+                r(tyre, l + 4, t + 5, 6f, 12f); r(tyre, l + w - 10, t + 5, 6f, 12f)
+                r(body, l + 10, t, w - 20, h - 18)                                 // bonnet
+                r(darken(body, 0.35f), cx - 1, t + 6, 2f, 14f)
+                r(darken(body, 0.2f), l + 7, t + h - 26, w - 14, 22f)              // cab
+                r(Color(0xFFE8D9A0), l + 9, t + h - 23, w - 18, 14f)
+                r(Color(0xFF555555), l + w - 12, t + 16, 3f, 6f)                    // exhaust
+            }
+            TrafficType.Ambulance -> {
+                r(body, l, t, w, h)
+                r(Glass, l + 3, t + 8, w - 6, 8f)
+                r(PackRed, l, cy - 6, 3f, h / 2 - 2); r(PackRed, l + w - 3, cy - 6, 3f, h / 2 - 2) // side stripes
+                r(PackRed, cx - 2.5f, cy + 2, 5f, 18f); r(PackRed, cx - 9, cy + 8.5f, 18f, 5f)     // cross
+            }
+            TrafficType.FireTruck -> {
+                r(body, l, t, w, h)
+                r(Glass, l + 3, t + 5, w - 6, 8f)
+                r(Color.White, l, t + 26, w, 3f)
+                r(Color(0xFFC9CCD1), cx - 8, t + 34, 3f, h - 42); r(Color(0xFFC9CCD1), cx + 5, t + 34, 3f, h - 42) // ladder
+                var ry = t + 38
+                while (ry < t + h - 10) { r(Color(0xFFC9CCD1), cx - 8, ry, 16f, 2f); ry += 8 }
+            }
+            TrafficType.Car, TrafficType.Weaver -> {
+                r(body, l, t, w, h)
+                r(Glass, l + 3, cy - h / 4, w - 6, 8f)
+                r(Glass, l + 3, cy + h / 4, w - 6, 5f)
+                if (type == TrafficType.Weaver) {
+                    r(Color.White, cx - 4, t, 2f, h)
+                    r(Color.White, cx + 2, t, 2f, h)
+                }
             }
         }
         if (nitro) {

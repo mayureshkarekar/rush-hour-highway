@@ -216,11 +216,11 @@ class GameEngineBehaviourTest {
     // --- Overtaking trucks ---
 
     private fun truck(lane: Int, y: Float, e: GameEngine) =
-        TrafficCar(e.laneCenter(lane), y, lane, TrafficType.Truck, GC.TRUCK_W, GC.TRUCK_H, 2f, 0, 0f)
+        TrafficCar(e.laneCenter(lane), y, lane, TrafficType.Truck, TrafficType.Truck.w, TrafficType.Truck.h, 2f, 0, 0f)
 
     /** A car just behind a truck, close enough that it wants to overtake. */
     private fun carBehind(t: TrafficCar, e: GameEngine, speed: Float = 5f) =
-        car(e.laneCenter(t.lane), t.y + (GC.TRUCK_H + GC.P_H) / 2 + 40f, speed, lane = t.lane)
+        car(e.laneCenter(t.lane), t.y + (TrafficType.Truck.h + GC.P_H) / 2 + 40f, speed, lane = t.lane)
 
     @Test fun carOvertakesTruckOnTheLeft() {
         val e = engine()
@@ -269,7 +269,7 @@ class GameEngineBehaviourTest {
     @Test fun trucksDoNotOvertake() {
         val e = engine()
         val slow = truck(2, 200f, e).apply { speed = 1f }
-        val fast = truck(2, 200f + GC.TRUCK_H + 30f, e)
+        val fast = truck(2, 200f + TrafficType.Truck.h + 30f, e)
         e.addTraffic(slow); e.addTraffic(fast)
         e.step(GameInput(), 1f, none)
         assertEquals(2, fast.lane)

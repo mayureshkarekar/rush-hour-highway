@@ -4,7 +4,7 @@ _Last updated: 2026-12-22_
 
 ## Current state
 - Mobile app (`Mobile/`): all screens and navigation from `APP_FLOW.md` done; pixel theme and font bundled.
-- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 125 unit tests.
+- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 132 unit tests.
 - Gameplay additions: 4 s traffic-free start, cars overtake trucks, reposition after 3 crashes in 5 s (APP_FLOW §6).
 - UI: exit confirmation (Back on Home + Exit button), new control layout (◀ BRK … NOS ▶), drawn pause icon.
 - Android: sound + vibration via `AndroidFeedback.kt`. Engine tone reworked to a soft hum; user to confirm it sounds right.
@@ -16,13 +16,14 @@ _Last updated: 2026-12-22_
 1. Restore `GAME_SPEC.md` (deleted with the web files) and put it at the root; `Mobile/README.md` and `Mobile/APP_FLOW.md` link to `../GAME_SPEC.md`.
 2. Add GitHub Actions CI (tests + Android build).
 3. Full saved-run snapshot, test-first (Resume currently only records that a run exists — `domain/usecase/StartRun.kt`). Today Resume after an app restart starts a fresh run.
-4. iOS sound (AVAudioEngine) — `MainViewController.kt`.
+4. iOS sound (AVAudioEngine), siren included — `MainViewController.kt`.
 5. Play Store prep: release signing, R8, versionCode/versionName, store assets, privacy policy.
 
 ## Open issues / decisions
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-22: tractors (road edge), buses, taxis, ambulance and fire truck (siren, lights, overtake everyone). Vehicle sizes, speeds and frequency are one table: `TrafficType` in `GameConfig.kt`.
 - 2026-12-22: speed range per vehicle type and car colour; vehicles keep a safe gap.
 - 2026-12-22: scenes change every 3.5 km (was 250-700 m); lane closures come every 1.75 km in any scene.
 - 2026-12-22: lane closures alternate right/left. Scrolling zone borders and continuous city building rows were tried and reverted at the user's request (40b171d, 73aabd9).
