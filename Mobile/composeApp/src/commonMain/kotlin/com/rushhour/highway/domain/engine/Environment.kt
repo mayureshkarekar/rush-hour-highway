@@ -10,11 +10,13 @@ enum class DayTime { Morning, Evening, Night }
 
 /** Visual-only environment. Physics never reads this (GAME_SPEC §16). */
 object EnvConfig {
+    // Short enough that a normal run sees several seasons: a season is 1.8 km (about 35 s at top speed),
+    // a full year 7.2 km. Longer seasons left most runs stuck in the device's current season.
     /** Each time-of-day phase lasts this long; a full day (Morning→Evening→Night) is 3x. */
-    const val TIME_PHASE_M = 1500f
-    const val TIME_BLEND_M = 300f
+    const val TIME_PHASE_M = 600f
+    const val TIME_BLEND_M = 200f
     /** A season lasts this many full in-game days and only changes overnight (Night → Morning). */
-    const val DAYS_PER_SEASON = 3
+    const val DAYS_PER_SEASON = 1
 }
 
 /** Current state, possibly half-way between two phases ([blend] 0 = all [from], 1 = all [to]). */

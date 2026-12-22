@@ -62,6 +62,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 
 - **Visual only** — no effect on grip, speed, spawns or visibility.
 - **Automatic (default):** starts from the phone's date/clock, then changes **gradually during the run**.
+- **Automatic pace:** time of day changes every 600 m, season every 1.8 km at dawn (Summer → Rainy → Autumn → Winter); values in `EnvConfig`.
 - **Manual:** the chosen season/time is fixed for the whole run.
 
 ## 6. Gameplay rules added on mobile (not in the web GAME_SPEC)

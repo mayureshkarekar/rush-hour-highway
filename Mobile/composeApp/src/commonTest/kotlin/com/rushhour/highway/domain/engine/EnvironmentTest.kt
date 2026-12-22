@@ -14,33 +14,52 @@ class EnvironmentTest {
         assertEquals(DayTime.Morning, s.time.from); assertEquals(0f, s.time.blend)
     }
 
+    private val phase = EnvConfig.TIME_PHASE_M
+    private val day = phase * 3
+    private val season = day * EnvConfig.DAYS_PER_SEASON
+    private val halfBlend = EnvConfig.TIME_BLEND_M / 2
+
     @Test fun timeBlendsThenAdvances() {
-        val mid = auto.at(1350f) // half-way through the 300 m blend before 1500 m
+        val mid = auto.at(phase - halfBlend)
         assertEquals(DayTime.Morning, mid.time.from); assertEquals(DayTime.Evening, mid.time.to)
         assertEquals(0.5f, mid.time.blend, 0.001f)
-        assertEquals(DayTime.Evening, auto.at(1600f).time.from)
-        assertEquals(DayTime.Night, auto.at(3100f).time.from)
-        assertEquals(DayTime.Morning, auto.at(4600f).time.from) // wraps
+        assertEquals(DayTime.Evening, auto.at(phase + 1).time.from)
+        assertEquals(DayTime.Night, auto.at(phase * 2 + 1).time.from)
+        assertEquals(DayTime.Morning, auto.at(day + 1).time.from) // wraps
     }
 
-    @Test fun seasonFollowsRealYearAndChangesEveryThreeDays() {
-        // Day = 3 phases x 1500 m = 4500 m; season = 3 days = 13500 m.
-        assertEquals(Season.Summer, auto.at(13000f).season.from)
-        assertEquals(Season.Rainy, auto.at(13600f).season.from)
-        assertEquals(Season.Autumn, auto.at(27100f).season.from)
-        assertEquals(Season.Winter, auto.at(40600f).season.from)
-        assertEquals(Season.Summer, auto.at(54100f).season.from)
+    @Test fun seasonsFollowTheRealYearInOrder() {
+        assertEquals(Season.Summer, auto.at(season - EnvConfig.TIME_BLEND_M - 1).season.from)
+        assertEquals(Season.Rainy, auto.at(season + 1).season.from)
+        assertEquals(Season.Autumn, auto.at(season * 2 + 1).season.from)
+        assertEquals(Season.Winter, auto.at(season * 3 + 1).season.from)
+        assertEquals(Season.Summer, auto.at(season * 4 + 1).season.from)
     }
 
     @Test fun seasonOnlyChangesOvernight() {
-        val dawn = auto.at(13350f) // night of day 3, half-way through the dawn blend
+        val dawn = auto.at(season - halfBlend) // last night of the season, half-way through the dawn blend
         assertEquals(DayTime.Night, dawn.time.from); assertEquals(DayTime.Morning, dawn.time.to)
         assertEquals(Season.Summer, dawn.season.from); assertEquals(Season.Rainy, dawn.season.to)
         assertEquals(0.5f, dawn.season.blend, 0.001f)
-        // The first night's dawn (day 1) is not a season boundary.
-        assertEquals(0f, auto.at(4350f).season.blend)
         // Evening blends never touch the season.
-        assertEquals(0f, auto.at(1350f).season.blend)
+        assertEquals(0f, auto.at(phase - halfBlend).season.blend)
+    }
+
+    @Test fun automaticLeavesTheStartingSeasonEarlyInARun() {
+        // A December run must not be snow all the way, whatever the time of day it starts at.
+        for (time in DayTime.entries) {
+            val december = Environment(SeasonSetting.Automatic, TimeSetting.Automatic, seasonForMonth(12), time)
+            assertEquals(Season.Winter, december.at(0f).season.from)
+            assertEquals(0f, december.at(2000f).season.weight(Season.Winter), "still snowing at 2 km, started at $time")
+        }
+    }
+
+    @Test fun automaticShowsEverySeasonWithinTenKilometres() {
+        for (start in Season.entries) {
+            val env = Environment(SeasonSetting.Automatic, TimeSetting.Automatic, start, DayTime.Morning)
+            val seen = (0..10_000 step 50).map { env.at(it.toFloat()).season.from }.toSet()
+            assertEquals(Season.entries.toSet(), seen, "started in $start")
+        }
     }
 
     @Test fun manualSettingsAreFixed() {
