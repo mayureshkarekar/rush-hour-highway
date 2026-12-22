@@ -78,9 +78,9 @@ class GameViewModel(
         env = Environment(season, time, startSeason, startTime)
     }
 
-    /** Current season and time of day. Follows distance without the near-miss bonus, so bonuses don't cause jumps. */
+    /** Current season and time of day. Follows the distance shown in the HUD, so changes land on its 5 and 10 km marks. */
     val environment: EnvState
-        get() = env.at((engine?.distance ?: 0f) - (engine?.stats?.nearMissBonus ?: 0f))
+        get() = env.at(engine?.distance ?: 0f)
 
     /** HUD values, or null before the engine exists. */
     val hud: HudState?

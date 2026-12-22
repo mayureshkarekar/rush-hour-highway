@@ -4,7 +4,6 @@ import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
 import com.rushhour.highway.domain.engine.DayTime
-import com.rushhour.highway.domain.engine.EnvConfig
 import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.port.HapticPattern
@@ -243,11 +242,12 @@ class GameViewModelTest {
         assertEquals(DayTime.Morning, v.environment.time.from)
     }
 
-    @Test fun timeOfDayFollowsDistanceWithoutNearMissBonus() {
-        val v = vm()
-        v.engine!!.setDistance(EnvConfig.TIME_PHASE_M)
-        assertEquals(DayTime.Evening, v.environment.time.from)
-        v.engine!!.stats.nearMissBonus = EnvConfig.TIME_PHASE_M
-        assertEquals(DayTime.Morning, v.environment.time.from, "bonus meters don't advance the clock")
+    @Test fun seasonAndTimeChangeOnTheDistanceShownInTheHud() {
+        val v = GameViewModel(startSeason = Season.Summer, startTime = DayTime.Morning).apply { ensureEngine(700, 1400) }
+        v.engine!!.stats.nearMissBonus = 900f // already part of the shown distance
+        v.engine!!.setDistance(10_000f)
+        assertEquals(10_000f, v.hud!!.distanceMeters)
+        assertEquals(Season.Rainy, v.environment.season.from)
+        assertEquals(DayTime.Night, v.environment.time.from)
     }
 }

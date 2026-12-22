@@ -10,13 +10,12 @@ enum class DayTime { Morning, Evening, Night }
 
 /** Visual-only environment. Physics never reads this (GAME_SPEC §16). */
 object EnvConfig {
-    // Short enough that a normal run sees several seasons: a season is 1.8 km (about 35 s at top speed),
-    // a full year 7.2 km. Longer seasons left most runs stuck in their starting season.
-    /** Each time-of-day phase lasts this long; a full day (Morning→Evening→Night) is 3x. */
-    const val TIME_PHASE_M = 600f
-    const val TIME_BLEND_M = 200f
-    /** A season lasts this many full in-game days and only changes overnight (Night → Morning). */
-    const val DAYS_PER_SEASON = 1
+    /** Automatic: the time of day changes this often (Morning → Evening → Night). */
+    const val TIME_PHASE_M = 5_000f
+    /** Automatic: the season changes this often (Summer → Rainy → Autumn → Winter). */
+    const val SEASON_M = 10_000f
+    /** Each change fades in over this distance, finishing exactly at the boundary. */
+    const val BLEND_M = 500f
 }
 
 /** Current state, possibly half-way between two phases ([blend] 0 = all [from], 1 = all [to]). */
@@ -43,43 +42,28 @@ class Environment(
 ) {
     fun at(distanceMeters: Float): EnvState {
         val d = distanceMeters.coerceAtLeast(0f)
-        val phaseStep = floor(d / EnvConfig.TIME_PHASE_M).toInt()
-        val into = d - phaseStep * EnvConfig.TIME_PHASE_M
-        val blendStart = EnvConfig.TIME_PHASE_M - EnvConfig.TIME_BLEND_M
-        val timeBlend = if (into > blendStart) ((into - blendStart) / EnvConfig.TIME_BLEND_M).coerceIn(0f, 1f) else 0f
-
-        // Absolute phase index counted from the start time; every 3 phases is one day.
-        val k = startTime.ordinal + phaseStep
-        val timeFrom = DayTime.entries[k % 3]
-        val timeTo = DayTime.entries[(k + 1) % 3]
-        val day = k / 3 // days completed since the start day's morning
-
         val time = when (timeSetting) {
-            TimeSetting.Automatic -> Phase(timeFrom, timeTo, timeBlend)
+            TimeSetting.Automatic -> cycle(DayTime.entries, startTime.ordinal, d, EnvConfig.TIME_PHASE_M)
             TimeSetting.Morning -> fixed(DayTime.Morning)
             TimeSetting.Evening -> fixed(DayTime.Evening)
             TimeSetting.Night -> fixed(DayTime.Night)
         }
-
         val season = when (seasonSetting) {
-            SeasonSetting.Automatic -> {
-                val seasonStep = day / EnvConfig.DAYS_PER_SEASON
-                val from = Season.entries[(startSeason.ordinal + seasonStep) % 4]
-                // The season turns over during the dawn blend (Night → Morning) on a season-boundary day.
-                val nextDay = day + 1
-                val changesAtDawn = timeFrom == DayTime.Night && nextDay % EnvConfig.DAYS_PER_SEASON == 0
-                if (changesAtDawn && timeBlend > 0f) {
-                    Phase(from, Season.entries[(startSeason.ordinal + seasonStep + 1) % 4], timeBlend)
-                } else {
-                    fixed(from)
-                }
-            }
+            SeasonSetting.Automatic -> cycle(Season.entries, startSeason.ordinal, d, EnvConfig.SEASON_M)
             SeasonSetting.Summer -> fixed(Season.Summer)
             SeasonSetting.Autumn -> fixed(Season.Autumn)
             SeasonSetting.Winter -> fixed(Season.Winter)
             SeasonSetting.Rainy -> fixed(Season.Rainy)
         }
         return EnvState(season, time)
+    }
+
+    /** Steps through [values] in order, one every [length] metres, fading into the next one at the end of each. */
+    private fun <T> cycle(values: List<T>, start: Int, d: Float, length: Float): Phase<T> {
+        val step = floor(d / length).toInt()
+        val from = values[(start + step) % values.size]
+        val blend = (d - step * length - (length - EnvConfig.BLEND_M)) / EnvConfig.BLEND_M
+        return if (blend > 0f) Phase(from, values[(start + step + 1) % values.size], blend.coerceAtMost(1f)) else fixed(from)
     }
 
     private fun <T> fixed(v: T) = Phase(v, v, 0f)
