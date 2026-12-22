@@ -24,7 +24,7 @@ enum class TrafficType(
     Taxi(30f, 55f, 4.2f, 5.6f, 0.13f, 0xFF1C1C1C),
     Truck(36f, 100f, 1.8f, 2.8f, 0.14f, 0xFFDDDDDD, heavy = true),
     Bus(36f, 112f, 2f, 2.9f, 0.11f, 0xFFD6402B, heavy = true),
-    Tractor(32f, 50f, 1f, 1.5f, 0.07f, 0xFF2E8B3D);
+    Tractor(32f, 50f, 1f, 1.5f, 0.07f, 0xFFC62828);
 
     /** Vehicles others overtake. */
     val slow get() = heavy || this == Tractor

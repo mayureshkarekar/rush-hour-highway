@@ -23,6 +23,7 @@ _Last updated: 2026-12-22_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-22: tractors are red.
 - 2026-12-22: emergency vehicles and siren removed at the user's request (added in 5f69af8, tuned in 7198418). New runs start on a summer day about 65% of the time, otherwise random season and time; device clock port removed.
 - 2026-12-22: only one tractor on the road at a time.
 - 2026-12-22: ambulance and fire truck slowed to just above the player's speed; tractors have an amber blinking light.
