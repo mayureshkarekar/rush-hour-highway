@@ -121,10 +121,7 @@ class GameEngine(
         val z = zoneAtY(GC.S_SPAWN_Y) // zone where new scenery appears
         val dense = if (z == Zone.Jungle) 3f else 1f
         val cap = if (z == Zone.Jungle) GC.MAX_SCENERY * 2 else GC.MAX_SCENERY
-        if (z == Zone.City) {
-            spawnBuildings()
-            if (rng.nextFloat() < GC.CITY_PERSON_CHANCE * dt) spawnScenery(z)
-        } else if (z != Zone.Bridge && scenery.size < cap && rng.nextFloat() < GC.SCENERY_CHANCE * dense * dt) spawnScenery(z)
+        if (z != Zone.Bridge && scenery.size < cap && rng.nextFloat() < GC.SCENERY_CHANCE * dense * dt) spawnScenery(z)
 
         val tCap = min(GC.MAX_TRAFFIC_CAP, GC.BASE_TRAFFIC_CAP + floor(difficulty).toInt())
         val trafficStarted = stats.elapsedSeconds >= GC.TRAFFIC_START_DELAY_S
@@ -223,7 +220,11 @@ class GameEngine(
     private fun pickScenery(zone: Zone): SceneryType {
         val roll = rng.nextFloat()
         return when (zone) {
-            Zone.City -> SceneryType.Person // buildings come from spawnBuildings()
+            Zone.City -> when {
+                roll < 0.55f -> SceneryType.Building
+                roll < 0.70f -> SceneryType.Bush
+                else -> SceneryType.Person
+            }
             Zone.Village -> when {
                 roll < 0.28f -> SceneryType.Tree
                 roll < 0.40f -> SceneryType.Pine
@@ -247,25 +248,6 @@ class GameEngine(
         }
     }
 
-    /** Keeps an unbroken row of buildings coming on both sides, each right behind the last one. */
-    private fun spawnBuildings() {
-        for (left in listOf(true, false)) {
-            val last = scenery.lastOrNull { it.type == SceneryType.Building && (it.x < worldW / 2) == left }
-            val lastTop = last?.let { it.y - it.h / 2 } ?: Float.MAX_VALUE
-            if (lastTop < GC.BUILDING_SPAWN_Y * 2) continue // the row still reaches far enough off screen
-            val w = 60 + rng.nextFloat() * 20
-            val h = 90 + rng.nextFloat() * 60
-            val y = min(lastTop - GC.BUILDING_GAP, GC.BUILDING_SPAWN_Y) - h / 2
-            if (zoneAtY(y - h / 2) != Zone.City || zoneAtY(y + h / 2) != Zone.City) continue
-            // Fronts line up along the sidewalk; on phones the backs run off the screen edge.
-            val fromRoad = GC.CURB + GC.SIDEWALK_W + w / 2
-            val x = if (left) roadLeftAt(y) - fromRoad else roadRightAt(y) + fromRoad
-            // Neighbours never share a colour, so the row still reads as separate buildings.
-            val color = GC.BUILDING_COLORS.filter { it != last?.color }.random(rng)
-            scenery += SceneryItem(x, y, SceneryType.Building, w, h, color, GC.ROOF_COLORS[rng.nextInt(GC.ROOF_COLORS.size)])
-        }
-    }
-
     private fun spawnScenery(zone: Zone) {
         repeat(GC.S_RETRIES) {
             val type = pickScenery(zone)
@@ -276,7 +258,7 @@ class GameEngine(
                 SceneryType.House -> (56 + rng.nextFloat() * 14) to (46 + rng.nextFloat() * 12)
                 SceneryType.Cottage -> (46 + rng.nextFloat() * 10) to (40 + rng.nextFloat() * 8)
                 SceneryType.Person -> 10f to 18f
-                SceneryType.Building -> return // see spawnBuildings()
+                SceneryType.Building -> (60 + rng.nextFloat() * 20) to (90 + rng.nextFloat() * 60)
                 SceneryType.Palm -> (40 + rng.nextFloat() * 14) to (48 + rng.nextFloat() * 12)
                 SceneryType.Rock -> (22 + rng.nextFloat() * 22) to (16 + rng.nextFloat() * 14)
             }
@@ -299,12 +281,12 @@ class GameEngine(
             // People walk on the verge right next to the curb.
             val x = if (type == SceneryType.Person) (if (left) maxX else minX) else minX + rng.nextFloat() * (maxX - minX)
             val y = GC.S_SPAWN_Y
-            // City pedestrians use the sidewalk, right in front of the buildings.
-            val clash = zone != Zone.City && scenery.any {
+            val clash = scenery.any {
                 abs(it.x - x) < (it.w + w) / 2 + GC.S_MIN_SPACING_X && abs(it.y - y) < (it.h + h) / 2 + GC.S_MIN_SPACING_Y
             }
             if (clash) return@repeat
             val color = when (type) {
+                SceneryType.Building -> GC.BUILDING_COLORS[rng.nextInt(GC.BUILDING_COLORS.size)]
                 SceneryType.House, SceneryType.Cottage -> GC.HOUSE_COLORS[rng.nextInt(GC.HOUSE_COLORS.size)]
                 SceneryType.Person -> GC.SHIRT_COLORS[rng.nextInt(GC.SHIRT_COLORS.size)]
                 else -> 0L
