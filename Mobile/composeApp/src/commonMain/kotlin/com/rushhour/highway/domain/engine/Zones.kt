@@ -10,8 +10,10 @@ enum class Side { Left, Right }
 data class Narrowing(val start: Float, val end: Float, val side: Side)
 
 object ZoneMap {
-    /** Length of each zone in meters, in driving order. */
-    val ORDER = listOf(Zone.City to 600f, Zone.Village to 700f, Zone.Jungle to 600f, Zone.Bridge to 250f, Zone.Hills to 700f)
+    /** Every scene lasts this long. */
+    const val ZONE_M = 3_500f
+    /** Zones in driving order, with their lengths in meters. */
+    val ORDER = Zone.entries.map { it to ZONE_M }
     val CYCLE_M = ORDER.sumOf { it.second.toDouble() }.toFloat()
 
     /** Colours fade between zones over this many meters. */
@@ -21,8 +23,11 @@ object ZoneMap {
     /** The "road narrows" alert shows this far before the narrowing starts. */
     const val NARROW_WARN_M = 200f
 
-    /** The Jungle's two-lane stretch covers only its first part, so the road is wide again before the bridge. */
-    const val JUNGLE_NARROW_M = 350f
+    /** Two-lane stretches: the first one starts here, then one every [NARROW_EVERY_M], each [NARROW_LENGTH_M] long. */
+    const val FIRST_NARROW_M = 1_300f
+    /** Divides the zone cycle into an even number of stretches, so the sides keep alternating when it repeats. */
+    const val NARROW_EVERY_M = 1_750f
+    const val NARROW_LENGTH_M = 350f
 
     private fun local(d: Float): Float = ((d % CYCLE_M) + CYCLE_M) % CYCLE_M
 
@@ -47,16 +52,10 @@ object ZoneMap {
         return Phase(ORDER.last().first, ORDER.first().first, 0f)
     }
 
-    private fun startOf(zone: Zone) = ORDER.takeWhile { it.first != zone }.sumOf { it.second.toDouble() }.toFloat()
-
-    /** Two-lane stretches in driving order. Sides alternate: right in the Jungle, left on the Bridge. */
-    val NARROWINGS: List<Narrowing> = run {
-        val jungle = startOf(Zone.Jungle)
-        val bridge = startOf(Zone.Bridge)
-        listOf(
-            Narrowing(jungle, jungle + JUNGLE_NARROW_M, Side.Right),
-            Narrowing(bridge, bridge + ORDER.first { it.first == Zone.Bridge }.second, Side.Left),
-        )
+    /** Two-lane stretches of one zone cycle in driving order, closing the right and left lane in turn. */
+    val NARROWINGS: List<Narrowing> = List((CYCLE_M / NARROW_EVERY_M).toInt()) { i ->
+        val start = FIRST_NARROW_M + i * NARROW_EVERY_M
+        Narrowing(start, start + NARROW_LENGTH_M, if (i % 2 == 0) Side.Right else Side.Left)
     }
 
     /** The two-lane stretch at [d], or null on the three-lane road. */

@@ -138,6 +138,8 @@ object GC {
     const val S_MIN_SPACING_X = 24f
     const val S_MIN_SPACING_Y = 80f
     const val S_RETRIES = 10
+    /** Pedestrians keep this far from the curb. */
+    const val PERSON_CURB_GAP = 6f
 
     const val MAX_DT = 3f
 

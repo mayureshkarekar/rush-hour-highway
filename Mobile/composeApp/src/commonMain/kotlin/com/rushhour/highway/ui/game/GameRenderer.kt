@@ -163,11 +163,6 @@ object GameRenderer {
             }
         }
         val city = zp.weight(Zone.City)
-        if (city > 0.01f) {
-            // Sidewalk slabs beside the road.
-            val slab = Color(0xFFB4B7BB).copy(alpha = city)
-            r(slab, e.roadLeft - GC.CURB - 22, 0f, 22f, h); r(slab, e.roadRight + GC.CURB, 0f, 22f, h)
-        }
 
         val hills = zp.weight(Zone.Hills)
         val edge = mix(Color.White, Color(0xFF5A3E22), hills)
@@ -177,6 +172,10 @@ object GameRenderer {
         var sy = 0f
         while (sy < h) {
             val l = e.roadLeftAt(sy + strip / 2); val rt = e.roadRightAt(sy + strip / 2)
+            if (city > 0.01f) { // sidewalk slabs beside the road
+                val slab = Color(0xFFB4B7BB).copy(alpha = city)
+                r(slab, l - GC.CURB - 22, sy, 22f, strip); r(slab, rt + GC.CURB, sy, 22f, strip)
+            }
             r(edge, l - GC.CURB, sy, GC.CURB, strip + 0.5f)
             r(road, l, sy, rt - l, strip + 0.5f)
             r(edge, rt, sy, GC.CURB, strip + 0.5f)

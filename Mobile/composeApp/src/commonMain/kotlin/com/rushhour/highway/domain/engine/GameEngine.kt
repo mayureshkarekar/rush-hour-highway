@@ -260,7 +260,7 @@ class GameEngine(
             }
             val left = rng.nextBoolean()
             val overhang = if (type == SceneryType.Person) 0f else w * 0.35f
-            val gap = if (type == SceneryType.Person) 6f else GC.S_SIDE_PADDING_MOBILE
+            val gap = if (type == SceneryType.Person) GC.PERSON_CURB_GAP else GC.S_SIDE_PADDING_MOBILE
             val minX: Float
             val maxX: Float
             if (left) {
@@ -302,7 +302,12 @@ class GameEngine(
         while (it.hasNext()) {
             val s = it.next()
             s.y += (player.speed + s.walkSpeed) * dt
-            if (s.type == SceneryType.Person) s.anim += dt
+            if (s.type == SceneryType.Person) {
+                s.anim += dt
+                // Walk along the curb, also where a lane closes and the road edge slants.
+                val fromEdge = GC.CURB + GC.PERSON_CURB_GAP + s.w / 2
+                s.x = if (s.x < worldW / 2) roadLeftAt(s.y) - fromEdge else roadRightAt(s.y) + fromEdge
+            }
             if (s.y > worldH + GC.S_OFF_BOTTOM) it.remove()
         }
     }

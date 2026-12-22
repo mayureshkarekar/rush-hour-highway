@@ -304,7 +304,7 @@ class GameEngineBehaviourTest {
         val e = engine()
         var alerts = 0
         val ev = object : GameEvents { override fun onNarrowAhead() { alerts++ } }
-        e.setDistance(1150f) // 150 m before the Jungle
+        e.setDistance(1150f) // 150 m before the first narrow stretch
         e.step(gas(), 1f, ev)
         e.step(gas(), 1f, ev)
         assertEquals(1, alerts)

@@ -222,12 +222,12 @@ class GameViewModelTest {
 
     @Test fun hudShowsNarrowingWarning() {
         val v = vm()
-        v.engine!!.setDistance(1150f) // 150 m before the Jungle
+        v.engine!!.setDistance(1150f) // 150 m before the first narrow stretch
         val hud = assertNotNull(v.hud)
         assertEquals(1150f, hud.distanceMeters)
         assertEquals(150f, hud.narrowAheadMeters!!, 0.01f)
         assertEquals(Side.Right, hud.narrowAheadSide)
-        v.engine!!.setDistance(1800f) // before the Bridge
+        v.engine!!.setDistance(2900f) // 150 m before the next one
         assertEquals(Side.Left, v.hud!!.narrowAheadSide)
     }
 

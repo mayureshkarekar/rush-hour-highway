@@ -74,6 +74,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | 3 crashes within 5 s move the car to the clearest lane, clear nearby traffic, 1.5 s invulnerability | `CRASH_STREAK_COUNT`, `CRASH_STREAK_WINDOW_S`, `REPOSITION_*` |
 | Cars and weavers never spawn faster than 70% of the player's speed, so every vehicle type keeps appearing late in a run and after crashes | `TRAFFIC_MAX_SPEED_RATIO` |
 | Trucks come one at a time: at least 2 other vehicles between them, and none within 500 px of another truck in any lane | `TRUCK_MIN_VEHICLES_BETWEEN`, `TRUCK_SPACING` |
-| Lane closures alternate: right lane in the Jungle, left lane on the Bridge, three lanes in between; the warning names the lane that ends | `ZoneMap.NARROWINGS` |
+| Scene changes every 3.5 km: City → Village → Jungle → Bridge → Hills, then repeats | `ZoneMap.ZONE_M` |
+| Lane closures come in every scene: the first at 1.3 km, then every 1.75 km, each 350 m long, closing the right and left lane in turn; the warning names the lane that ends | `ZoneMap.NARROWINGS` |
 | Car always drives forward unless braking; holding NOS also accelerates | — |
 | Normal max speed 17 (web spec: 25); per difficulty in `Difficulty.kt` | — |

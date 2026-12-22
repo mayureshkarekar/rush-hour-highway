@@ -90,8 +90,10 @@ class ScenerySpawnTest {
         // Phone-like world: road is 70% of the width.
         val e = GameEngine(GC.ROAD_W / 0.70f, 900f, Random(7))
         val seen = mutableSetOf<SceneryType>()
-        // Drive a full zone cycle (City, Village, Jungle, Bridge, Hills).
-        repeat(9000) {
+        val framesPerZone = 1200
+        repeat(framesPerZone * ZoneMap.ORDER.size) { frame ->
+            // Drive about 1 km of each scene, through the lane closure 1.3 km into it.
+            if (frame % framesPerZone == 0) { e.scenery.clear(); e.setDistance(frame / framesPerZone * ZoneMap.ZONE_M + 900f) }
             e.player.health = GC.MAX_HEALTH
             e.traffic.clear() // no crashes slowing the drive
             e.step(GameInput().apply { accelerate = true }, 1f, object : GameEvents {})
