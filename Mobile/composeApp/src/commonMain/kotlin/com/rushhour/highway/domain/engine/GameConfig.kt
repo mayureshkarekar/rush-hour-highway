@@ -30,6 +30,60 @@ enum class TrafficType(
     val slow get() = heavy || this == Tractor
 }
 
+/** Roadside items: smallest size (spec px) and how much bigger they can randomly get. */
+enum class SceneryType(val minW: Float, val extraW: Float, val minH: Float, val extraH: Float) {
+    Tree(40f, 16f, 40f, 16f), // always as wide as it is tall
+    Pine(26f, 8f, 44f, 12f),
+    Bush(25f, 15f, 20f, 10f),
+    House(56f, 14f, 46f, 12f),
+    Cottage(46f, 10f, 40f, 8f),
+    Person(10f, 0f, 18f, 0f),
+    Building(60f, 20f, 90f, 60f),
+    Palm(40f, 14f, 48f, 12f),
+    Rock(22f, 22f, 16f, 14f),
+}
+
+/** What grows or stands beside the road in each zone, and how often (shares add up to 1). Nothing on the bridge. */
+val SCENERY_MIX: Map<Zone, List<Pair<SceneryType, Float>>> = mapOf(
+    Zone.City to listOf(SceneryType.Building to 0.55f, SceneryType.Bush to 0.15f, SceneryType.Person to 0.30f),
+    Zone.Village to listOf(
+        SceneryType.Tree to 0.28f, SceneryType.Pine to 0.12f, SceneryType.Bush to 0.12f,
+        SceneryType.House to 0.16f, SceneryType.Cottage to 0.16f, SceneryType.Person to 0.16f,
+    ),
+    Zone.Jungle to listOf(SceneryType.Tree to 0.35f, SceneryType.Palm to 0.25f, SceneryType.Bush to 0.20f, SceneryType.Pine to 0.20f),
+    Zone.Hills to listOf(SceneryType.Rock to 0.40f, SceneryType.Pine to 0.35f, SceneryType.Bush to 0.25f),
+)
+
+/** Scenes and lane closures along the road, in meters. */
+object ZoneConfig {
+    /** Every scene lasts this long. */
+    const val ZONE_M = 3_500f
+    /** Colours fade between zones over this many meters. */
+    const val BLEND_M = 60f
+    /** The closing lane tapers away (and later reopens) over this many meters, like a real lane drop. */
+    const val NARROW_RAMP_M = 30f
+    /** The "road narrows" alert shows this far before the narrowing starts. */
+    const val NARROW_WARN_M = 200f
+
+    /** Two-lane stretches: the first one starts here, then one every [NARROW_EVERY_M], each [NARROW_LENGTH_M] long. */
+    const val FIRST_NARROW_M = 1_300f
+    /** Divides the zone cycle into an even number of stretches, so the sides keep alternating when it repeats. */
+    const val NARROW_EVERY_M = 1_750f
+    const val NARROW_LENGTH_M = 350f
+}
+
+/** Season and time of day. Visual only: physics never reads this (GAME_SPEC §16). */
+object EnvConfig {
+    /** Automatic: the time of day changes this often (Morning → Evening → Night). */
+    const val TIME_PHASE_M = 5_000f
+    /** Automatic: the season changes this often (Summer → Rainy → Autumn → Winter). */
+    const val SEASON_M = 10_000f
+    /** Each change fades in over this distance, finishing exactly at the boundary. */
+    const val BLEND_M = 500f
+    /** Automatic: this share of runs starts on a summer day; the rest start in any other season and time. */
+    const val SUMMER_DAY_CHANCE = 0.65f
+}
+
 /** Tuning values, 1:1 with GAME_SPEC §4 (web src/game/gameConfig.ts). Units: spec px, 60fps frames. */
 object GC {
     // Road
@@ -38,6 +92,12 @@ object GC {
     const val LANE_W = ROAD_W / LANES
     const val DASH_PERIOD = 60f
     const val CURB = 8f
+
+    // View
+    /** Share of the screen width the road takes, leaving room for scenery beside it ... */
+    const val ROAD_SCREEN_SHARE = 0.70f
+    /** ... unless that would show less road than this from top to bottom (spec px), e.g. on tablets. */
+    const val MIN_VIEW_H = 700f
 
     // Player
     const val P_W = 30f
@@ -171,6 +231,14 @@ object GC {
     const val S_MIN_SPACING_X = 24f
     const val S_MIN_SPACING_Y = 80f
     const val S_RETRIES = 10
+    /** Big items may hang off the screen edge by this share of their width, so they fit beside the road on phones. */
+    const val S_OVERHANG = 0.35f
+    /** The jungle grows this much faster, up to this many times the usual number of items. */
+    const val JUNGLE_DENSITY = 3f
+    const val JUNGLE_CAP_MULT = 2
+    /** Walking speed of pedestrians (spec px per frame), up or down the road. */
+    const val PERSON_WALK_MIN = 0.4f
+    const val PERSON_WALK_RANGE = 0.5f
     /** Pedestrians keep this far from the curb. */
     const val PERSON_CURB_GAP = 6f
 

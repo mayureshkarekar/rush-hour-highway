@@ -8,18 +8,6 @@ import kotlin.math.floor
 enum class Season { Summer, Rainy, Autumn, Winter }
 enum class DayTime { Morning, Evening, Night }
 
-/** Visual-only environment. Physics never reads this (GAME_SPEC §16). */
-object EnvConfig {
-    /** Automatic: the time of day changes this often (Morning → Evening → Night). */
-    const val TIME_PHASE_M = 5_000f
-    /** Automatic: the season changes this often (Summer → Rainy → Autumn → Winter). */
-    const val SEASON_M = 10_000f
-    /** Each change fades in over this distance, finishing exactly at the boundary. */
-    const val BLEND_M = 500f
-    /** Automatic: this share of runs starts on a summer day; the rest start in any other season and time. */
-    const val SUMMER_DAY_CHANCE = 0.65f
-}
-
 /** Current state, possibly half-way between two phases ([blend] 0 = all [from], 1 = all [to]). */
 data class Phase<T>(val from: T, val to: T, val blend: Float) {
     /** Weight of [value] in the current mix, 0..1. */

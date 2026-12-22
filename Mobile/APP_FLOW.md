@@ -62,7 +62,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 
 - **Visual only** — no effect on grip, speed, spawns or visibility.
 - **Automatic (default):** about 65% of runs start on a summer day, the rest in any other random season and time of day (`SUMMER_DAY_CHANCE`), then changes **gradually during the run**.
-- **Automatic pace:** time of day changes every 5 km (Morning → Evening → Night), season every 10 km (Summer → Rainy → Autumn → Winter), measured on the distance shown in the HUD; each fades in over the last 500 m; values in `EnvConfig`.
+- **Automatic pace:** time of day changes every 5 km (Morning → Evening → Night), season every 10 km (Summer → Rainy → Autumn → Winter), measured on the distance shown in the HUD; each fades in over the last 500 m; values in `EnvConfig` (`GameConfig.kt`).
 - **Manual:** the chosen season/time is fixed for the whole run.
 
 ## 6. Gameplay rules added on mobile (not in the web GAME_SPEC)
@@ -76,7 +76,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | Vehicles keep a 70 px gap to the one ahead in their lane (slowing down, then speeding up again when it's clear) and spawn at least 150 px apart along the road, 220 px in the same lane | `FOLLOW_GAP`, `SPAWN_GAP_*` |
 | Trucks and buses come one at a time: at least 2 other vehicles between them, and none within 500 px of another in any lane | `TRUCK_MIN_VEHICLES_BETWEEN`, `TRUCK_SPACING` |
 | One tractor at a time. Tractors keep to the left or right road edge, merge in at a lane closure and return to the edge after it; amber blinking light | `TRACTOR_EDGE_GAP` |
-| Scene changes every 3.5 km: City → Village → Jungle → Bridge → Hills, then repeats | `ZoneMap.ZONE_M` |
-| Lane closures come in every scene: the first at 1.3 km, then every 1.75 km, each 350 m long, closing the right and left lane in turn; the warning names the lane that ends | `ZoneMap.NARROWINGS` |
+| Scene changes every 3.5 km: City → Village → Jungle → Bridge → Hills, then repeats | `ZoneConfig.ZONE_M` |
+| Lane closures come in every scene: the first at 1.3 km, then every 1.75 km, each 350 m long, closing the right and left lane in turn; the warning names the lane that ends | `ZoneConfig.FIRST_NARROW_M`, `NARROW_*` |
 | Car always drives forward unless braking; holding NOS also accelerates | — |
 | Normal max speed 17 (web spec: 25); per difficulty in `Difficulty.kt` | — |

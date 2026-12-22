@@ -92,7 +92,7 @@ class GameViewModel(
 
     fun ensureEngine(widthPx: Int, heightPx: Int) {
         if (widthPx == 0 || heightPx == 0) return
-        scale = minOf(widthPx * 0.70f / GC.ROAD_W, heightPx / 700f)
+        scale = minOf(widthPx * GC.ROAD_SCREEN_SHARE / GC.ROAD_W, heightPx / GC.MIN_VIEW_H)
         val w = widthPx / scale
         val h = heightPx / scale
         engine?.resize(w, h) ?: run { engine = GameEngine(w, h, level = level) }

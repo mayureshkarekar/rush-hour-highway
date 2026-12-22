@@ -72,7 +72,7 @@ class GameEngine(
     /** Run times (s) of recent crashes, for the reposition rule. */
     private val recentCrashes = ArrayDeque<Float>()
     private var repositionDue = false
-    /** Cars and weavers spawned since the last truck; starts high enough to allow one straight away. */
+    /** Other vehicles spawned since the last truck or bus; starts high enough to allow one straight away. */
     private var spawnsSinceTruck = GC.TRUCK_MIN_VEHICLES_BETWEEN
 
     fun laneCenter(lane: Int) = laneOrigin + lane * GC.LANE_W + GC.LANE_W / 2
@@ -115,8 +115,8 @@ class GameEngine(
         }
 
         val z = ZoneMap.zoneAt(distanceAtY(GC.S_SPAWN_Y)) // zone where new scenery appears
-        val dense = if (z == Zone.Jungle) 3f else 1f
-        val cap = if (z == Zone.Jungle) GC.MAX_SCENERY * 2 else GC.MAX_SCENERY
+        val dense = if (z == Zone.Jungle) GC.JUNGLE_DENSITY else 1f
+        val cap = if (z == Zone.Jungle) GC.MAX_SCENERY * GC.JUNGLE_CAP_MULT else GC.MAX_SCENERY
         if (z != Zone.Bridge && scenery.size < cap && rng.nextFloat() < GC.SCENERY_CHANCE * dense * dt) spawnScenery(z)
 
         val tCap = min(GC.MAX_TRAFFIC_CAP, GC.BASE_TRAFFIC_CAP + floor(difficulty).toInt())
@@ -214,57 +214,22 @@ class GameEngine(
         return (min + rng.nextFloat() * (max - min)) * growth * pace
     }
 
-    /**
-     * Roadside scenery. Weights: round tree 28%, pine 20%, bush 18%, house 12%, cottage 10%, person 12%.
-     * Big items may hang up to ~35% off the screen edge so they fit beside the road on phones.
-     */
-    private fun pickScenery(zone: Zone): SceneryType {
+    private fun pickScenery(zone: Zone): SceneryType? {
+        val mix = SCENERY_MIX[zone] ?: return null
         val roll = rng.nextFloat()
-        return when (zone) {
-            Zone.City -> when {
-                roll < 0.55f -> SceneryType.Building
-                roll < 0.70f -> SceneryType.Bush
-                else -> SceneryType.Person
-            }
-            Zone.Village -> when {
-                roll < 0.28f -> SceneryType.Tree
-                roll < 0.40f -> SceneryType.Pine
-                roll < 0.52f -> SceneryType.Bush
-                roll < 0.68f -> SceneryType.House
-                roll < 0.84f -> SceneryType.Cottage
-                else -> SceneryType.Person
-            }
-            Zone.Jungle -> when {
-                roll < 0.35f -> SceneryType.Tree
-                roll < 0.60f -> SceneryType.Palm
-                roll < 0.80f -> SceneryType.Bush
-                else -> SceneryType.Pine
-            }
-            Zone.Hills -> when {
-                roll < 0.40f -> SceneryType.Rock
-                roll < 0.75f -> SceneryType.Pine
-                else -> SceneryType.Bush
-            }
-            Zone.Bridge -> SceneryType.Bush
-        }
+        var upTo = 0f
+        return mix.firstOrNull { upTo += it.second; roll < upTo }?.first ?: mix.last().first
     }
+
+    private fun randomSize(min: Float, extra: Float) = if (extra > 0f) min + rng.nextFloat() * extra else min
 
     private fun spawnScenery(zone: Zone) {
         repeat(GC.S_RETRIES) {
-            val type = pickScenery(zone)
-            val (w, h) = when (type) {
-                SceneryType.Tree -> (40 + rng.nextFloat() * 16).let { it to it }
-                SceneryType.Pine -> (26 + rng.nextFloat() * 8) to (44 + rng.nextFloat() * 12)
-                SceneryType.Bush -> (25 + rng.nextFloat() * 15) to (20 + rng.nextFloat() * 10)
-                SceneryType.House -> (56 + rng.nextFloat() * 14) to (46 + rng.nextFloat() * 12)
-                SceneryType.Cottage -> (46 + rng.nextFloat() * 10) to (40 + rng.nextFloat() * 8)
-                SceneryType.Person -> 10f to 18f
-                SceneryType.Building -> (60 + rng.nextFloat() * 20) to (90 + rng.nextFloat() * 60)
-                SceneryType.Palm -> (40 + rng.nextFloat() * 14) to (48 + rng.nextFloat() * 12)
-                SceneryType.Rock -> (22 + rng.nextFloat() * 22) to (16 + rng.nextFloat() * 14)
-            }
+            val type = pickScenery(zone) ?: return
+            val w = randomSize(type.minW, type.extraW)
+            val h = if (type == SceneryType.Tree) w else randomSize(type.minH, type.extraH)
             val left = rng.nextBoolean()
-            val overhang = if (type == SceneryType.Person) 0f else w * 0.35f
+            val overhang = if (type == SceneryType.Person) 0f else w * GC.S_OVERHANG
             val gap = if (type == SceneryType.Person) GC.PERSON_CURB_GAP else GC.S_SIDE_PADDING_MOBILE
             val minX: Float
             val maxX: Float
@@ -292,7 +257,7 @@ class GameEngine(
             }
             scenery += SceneryItem(x, y, type, w, h, color, GC.ROOF_COLORS[rng.nextInt(GC.ROOF_COLORS.size)]).apply {
                 if (type == SceneryType.Person) {
-                    walkSpeed = (0.4f + rng.nextFloat() * 0.5f) * (if (rng.nextBoolean()) 1 else -1)
+                    walkSpeed = (GC.PERSON_WALK_MIN + rng.nextFloat() * GC.PERSON_WALK_RANGE) * (if (rng.nextBoolean()) 1 else -1)
                     anim = rng.nextFloat() * 20
                 }
             }

@@ -93,7 +93,7 @@ class ScenerySpawnTest {
         val framesPerZone = 1200
         repeat(framesPerZone * ZoneMap.ORDER.size) { frame ->
             // Drive about 1 km of each scene, through the lane closure 1.3 km into it.
-            if (frame % framesPerZone == 0) { e.scenery.clear(); e.setDistance(frame / framesPerZone * ZoneMap.ZONE_M + 900f) }
+            if (frame % framesPerZone == 0) { e.scenery.clear(); e.setDistance(frame / framesPerZone * ZoneConfig.ZONE_M + 900f) }
             e.player.health = GC.MAX_HEALTH
             e.traffic.clear() // no crashes slowing the drive
             e.step(GameInput().apply { accelerate = true }, 1f, object : GameEvents {})

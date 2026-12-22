@@ -43,8 +43,6 @@ class HealthPack(override var x: Float, override var y: Float) : Box2 {
     var rotation = 0f
 }
 
-enum class SceneryType { Tree, Pine, Bush, House, Cottage, Person, Building, Palm, Rock }
-
 class SceneryItem(
     override var x: Float,
     override var y: Float,
@@ -84,7 +82,7 @@ interface GameEvents {
     fun onHeal(amount: Int, kind: HealKind) {}
     fun onNearMiss(bonus: Float) {}
     fun onGameOver() {}
-    /** Fired once, [ZoneMap.NARROW_WARN_M] before the road narrows to two lanes. */
+    /** Fired once, [ZoneConfig.NARROW_WARN_M] before the road narrows to two lanes. */
     fun onNarrowAhead() {}
     /** Fired when [GC.CRASH_STREAK_COUNT] quick crashes move the car to a clear lane. */
     fun onReposition() {}
