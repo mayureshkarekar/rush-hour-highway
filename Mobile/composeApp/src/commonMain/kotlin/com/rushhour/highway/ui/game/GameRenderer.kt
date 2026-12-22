@@ -43,7 +43,10 @@ object GameRenderer {
 
         drawWeather(e, env.season, timeSec)
         drawLighting(e, env.time, blinkHidden)
-        e.traffic.forEach { if (it.type.emergency) drawSirenLights(it.x, it.y, it.type, timeSec) }
+        e.traffic.forEach {
+            if (it.type.emergency) drawSirenLights(it.x, it.y, it.type, timeSec)
+            if (it.type == TrafficType.Tractor) drawBeacon(it.x, it.y + it.h / 2 - 16, timeSec)
+        }
     }
 
     // --- Seasons (GAME_SPEC §16.3) ---
@@ -380,6 +383,14 @@ object GameRenderer {
             r(PackRed, p.x - 3, p.y - p.h / 3, 6f, p.h / 3 * 2)
             r(PackRed, p.x - p.w / 3, p.y - 3, p.w / 3 * 2, 6f)
         }
+    }
+
+    /** Small amber warning light on a tractor's roof: a short blink about once a second. */
+    private fun DrawScope.drawBeacon(cx: Float, cy: Float, timeSec: Float) {
+        val amber = Color(0xFFFFA51F)
+        val on = timeSec % 0.9f < 0.4f
+        if (on) drawCircle(amber.copy(alpha = 0.3f), 16f, Offset(cx, cy))
+        r(if (on) amber else darken(amber, 0.55f), cx - 3, cy - 3, 6f, 6f)
     }
 
     /** Flashing red and blue light bar with a glow, drawn above the night overlay. */

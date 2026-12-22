@@ -77,6 +77,7 @@ class GameEngine(
 
     /** When the next ambulance or fire truck may come (run time in seconds). */
     private var nextEmergencyAt = GC.EMERGENCY_FIRST_S
+    private var emergencyGivesUpAt = Float.MAX_VALUE
     /** They take turns, starting with either. */
     private var nextEmergency = if (rng.nextBoolean()) TrafficType.Ambulance else TrafficType.FireTruck
     /** True while an ambulance or fire truck is around. */
@@ -216,9 +217,10 @@ class GameEngine(
         val lane = openLanes(roadPosition).filter { l ->
             !inLane(player, l) && traffic.none { inLane(it, l) && abs(it.y - y) < GC.SPAWN_GAP_SAME_LANE }
         }.randomOrNull(rng) ?: return // try again next frame
-        val speed = level.maxSpeed * GC.EMERGENCY_SPEED_RATIO
+        val speed = emergencyPace(y - type.h / 2)
         // Only the player's own overtaking counts as a near miss.
         traffic += TrafficCar(laneCenter(lane), y, lane, type, type.w, type.h, speed, type.color, 0f).apply { nmAwarded = true }
+        emergencyGivesUpAt = stats.elapsedSeconds + GC.EMERGENCY_GIVE_UP_S
         nextEmergency = if (type == TrafficType.Ambulance) TrafficType.FireTruck else TrafficType.Ambulance
         nextEmergencyAt = stats.elapsedSeconds + GC.EMERGENCY_EVERY_MIN_S +
             rng.nextFloat() * (GC.EMERGENCY_EVERY_MAX_S - GC.EMERGENCY_EVERY_MIN_S)
@@ -418,7 +420,11 @@ class GameEngine(
                 }
             }
 
-            val offBottom = if (t.type.emergency) GC.EMERGENCY_OFF_BOTTOM else GC.T_OFF_BOTTOM
+            val offBottom = when {
+                !t.type.emergency -> GC.T_OFF_BOTTOM
+                stats.elapsedSeconds > emergencyGivesUpAt -> t.h / 2
+                else -> GC.EMERGENCY_OFF_BOTTOM
+            }
             if (t.y > worldH + offBottom || t.y < GC.T_OFF_TOP) { it.remove(); continue }
 
             if (processNearMiss(t)) {
@@ -511,18 +517,31 @@ class GameEngine(
     /** Free road ahead of [t] in [lane], bumper to bumper. */
     private fun freeAhead(t: TrafficCar, lane: Int) = aheadIn(t, lane)?.let { gapTo(t, it) } ?: Float.MAX_VALUE
 
+    /** Free-road speed of an emergency vehicle at [top] (its front): a bit faster than the player once in sight. */
+    private fun emergencyPace(top: Float) =
+        if (top > worldH) player.speed + GC.EMERGENCY_CATCH_UP_SPEED
+        else (player.speed + GC.EMERGENCY_OVERTAKE_SPEED)
+            .coerceIn(level.maxSpeed * GC.EMERGENCY_MIN_SPEED_RATIO, level.maxSpeed * GC.EMERGENCY_SPEED_RATIO)
+
     /** The speed emergency vehicle [t] can keep behind [ahead]: full speed on a free road, less as it gets close. */
     private fun speedBehind(t: TrafficCar, ahead: Box2?): Float {
-        val gap = ahead?.let { gapTo(t, it) } ?: return t.cruiseSpeed
-        if (gap >= GC.EMERGENCY_BRAKE_GAP) return t.cruiseSpeed
+        val gap = ahead?.let { gapTo(t, it) } ?: return emergencyPace(t.y - t.h / 2)
+        if (gap >= GC.EMERGENCY_BRAKE_GAP) return emergencyPace(t.y - t.h / 2)
         val aheadSpeed = if (ahead is TrafficCar) ahead.speed else player.speed
-        return min(t.cruiseSpeed, max(0f, aheadSpeed + (gap - GC.FOLLOW_GAP) * GC.EMERGENCY_BRAKE_RATE))
+        return min(emergencyPace(t.y - t.h / 2), max(0f, aheadSpeed + (gap - GC.FOLLOW_GAP) * GC.EMERGENCY_BRAKE_RATE))
+    }
+
+    /** How fast [t] will be going shortly after moving into [lane]: no faster than traffic it is about to reach there. */
+    private fun speedSoon(t: TrafficCar, lane: Int): Float {
+        val ahead = aheadIn(t, lane) as? TrafficCar
+        val now = speedBehind(t, ahead)
+        return if (ahead != null && gapTo(t, ahead) < GC.EMERGENCY_LOOKAHEAD) min(now, ahead.speed) else now
     }
 
     /** True when emergency vehicle [t] can move into [lane] without touching or cutting off anyone. */
     private fun hasRoom(t: TrafficCar, lane: Int) = obstacles(t).none {
         val room = if (it === player && t.y < it.y) {
-            GC.EMERGENCY_CUT_IN_GAP + max(0f, player.speed - speedBehind(t, aheadIn(t, lane))) * GC.EMERGENCY_CUT_IN_FRAMES
+            GC.EMERGENCY_CUT_IN_GAP + max(0f, player.speed - speedSoon(t, lane)) * GC.EMERGENCY_CUT_IN_FRAMES
         } else GC.EMERGENCY_SIDE_GAP
         inLane(it, lane) && abs(it.y - t.y) < (it.h + t.h) / 2 + room
     }

@@ -34,22 +34,38 @@ class SpecialVehiclesTest {
         assertEquals(setOf(Side.Left, Side.Right), edgeSides)
     }
 
+    /** Even for a player who never steers and crashes all the time; a few may turn off before getting past. */
     @Test fun emergencyVehiclesComeFromBehindAndPassThePlayer() {
-        for (level in Difficulty.entries) for (seed in 1..4) {
-            val e = engine(seed, level)
-            val passed = mutableSetOf<TrafficCar>()
-            val seen = mutableSetOf<TrafficCar>()
-            repeat(60 * 180) {
-                e.player.health = GC.MAX_HEALTH
-                e.step(gas(), 1f, none)
-                for (t in e.traffic.filter { it.type.emergency }) {
-                    if (seen.add(t)) assertTrue(t.y > e.worldH - 60, "$level: appears behind the player, not ahead")
-                    if (t.y < e.player.y - 200) passed += t
+        for (level in Difficulty.entries) {
+            var seen = 0
+            var passed = 0
+            for (seed in 1..20) {
+                val e = engine(seed, level)
+                var current: TrafficCar? = null
+                var isPast = false
+                var frames = 0
+                var count = 0
+                repeat(60 * 180) {
+                    e.player.health = GC.MAX_HEALTH
+                    e.step(gas(), 1f, none)
+                    val around = e.traffic.filter { it.type.emergency }
+                    assertTrue(around.size <= 1, "one at a time")
+                    val t = around.firstOrNull()
+                    if (t != null && t !== current) {
+                        assertTrue(t.y > e.worldH - 60, "$level: appears behind the player, not ahead")
+                        count++; isPast = false; frames = 0
+                    }
+                    current = t ?: current
+                    if (t == null) return@repeat
+                    frames++
+                    assertTrue(frames < 60 * 60, "$level seed $seed: siren for over a minute")
+                    if (!isPast && t.y < e.player.y - 200) { isPast = true; passed++ }
                 }
-                assertTrue(e.traffic.count { it.type.emergency } <= 1, "one at a time")
+                assertTrue(count in 3..6, "$level seed $seed: $count in 3 minutes")
+                seen += count
             }
-            assertTrue(seen.size in 3..6, "$level seed $seed: ${seen.size} in 3 minutes")
-            assertTrue(passed.size >= seen.size - 1, "$level seed $seed: ${passed.size} of ${seen.size} got past")
+            println("EMERGENCY $level: $passed of $seen passed")
+            assertTrue(passed > seen * 0.75f, "$level: only $passed of $seen got past")
         }
     }
 
@@ -84,6 +100,19 @@ class SpecialVehiclesTest {
         val ambulance = vehicle(e, TrafficType.Ambulance, 0, 900f, 21f)
         repeat(90) { e.step(gas(), 1f, none); assertFalse(overlaps(tractor, ambulance)) }
         assertTrue(ambulance.y < tractor.y, "ambulance is past it")
+    }
+
+    @Test fun emergencyVehiclesGlidePastRatherThanShootPast() {
+        for (level in Difficulty.entries) for (share in listOf(0.7f, 1f)) {
+            val e = engine(level = level)
+            val ambulance = vehicle(e, TrafficType.Ambulance, 2, 1200f, level.maxSpeed)
+            repeat(60) {
+                e.player.speed = level.maxSpeed * share
+                e.step(gas(), 1f, none)
+            }
+            val faster = ambulance.speed - e.player.speed
+            assertTrue(faster in 1f..GC.EMERGENCY_OVERTAKE_SPEED + 0.01f, "$level at $share: $faster faster than the player")
+        }
     }
 
     @Test fun trafficMakesWayForTheSiren() {

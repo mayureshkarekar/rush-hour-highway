@@ -146,8 +146,15 @@ object GC {
     const val EMERGENCY_FIRST_S = 20f
     const val EMERGENCY_EVERY_MIN_S = 30f
     const val EMERGENCY_EVERY_MAX_S = 55f
-    /** Their speed as a share of the player's top speed. */
-    const val EMERGENCY_SPEED_RATIO = 1.25f
+    /** They drive this much faster than the player, so they glide past at any speed ... */
+    const val EMERGENCY_OVERTAKE_SPEED = 3f
+    /** ... within these shares of the player's top speed (the lower one keeps them faster than most traffic). */
+    const val EMERGENCY_MIN_SPEED_RATIO = 0.6f
+    const val EMERGENCY_SPEED_RATIO = 1.12f
+    /** Out of sight behind the player they catch up this much faster, or traffic would hold them back for minutes. */
+    const val EMERGENCY_CATCH_UP_SPEED = 9f
+    /** After this long, one that is out of sight behind the player turns off, so the siren doesn't drag on. */
+    const val EMERGENCY_GIVE_UP_S = 15f
     const val EMERGENCY_LANE_CHANGE_SPEED = 9f
     const val EMERGENCY_ACC = 0.4f
     /** They look for a freer lane when something is this close ahead (spec px). */
