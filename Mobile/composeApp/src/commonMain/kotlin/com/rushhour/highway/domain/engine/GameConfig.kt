@@ -141,6 +141,13 @@ object GC {
     const val S_MIN_SPACING_Y = 80f
     const val S_RETRIES = 10
 
+    // City buildings: one continuous row on each side of the road
+    const val BUILDING_GAP = 6f
+    /** Buildings are placed so their front edge is above this row, i.e. still off screen. */
+    const val BUILDING_SPAWN_Y = -60f
+    /** Chance of a pedestrian per frame in the City. */
+    const val CITY_PERSON_CHANCE = 0.03f
+
     const val MAX_DT = 3f
 
     val TRAFFIC_COLORS = longArrayOf(0xFF337AB7, 0xFF5CB85C, 0xFFF0AD4E, 0xFF8E44AD)

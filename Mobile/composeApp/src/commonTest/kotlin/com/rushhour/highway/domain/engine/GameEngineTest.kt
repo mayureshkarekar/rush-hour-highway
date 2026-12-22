@@ -1,5 +1,6 @@
 package com.rushhour.highway.domain.engine
 
+import com.rushhour.highway.domain.model.Difficulty
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -86,6 +87,24 @@ class NitroFromLowSpeedTest {
 }
 
 class ScenerySpawnTest {
+    @Test fun cityBuildingsStandCloseTogetherWithoutOverlapping() {
+        for (level in Difficulty.entries) {
+            val e = GameEngine(GC.ROAD_W / 0.70f, 900f, Random(3), level)
+            var checked = 0
+            repeat(1500) { // stays inside or just past the first city
+                e.traffic.clear()
+                e.step(GameInput().apply { accelerate = true; nitro = true }, 1f, object : GameEvents {})
+                val (left, right) = e.scenery.filter { it.type == SceneryType.Building }.partition { it.x < e.worldW / 2 }
+                for (row in listOf(left, right)) for ((near, far) in row.zipWithNext()) {
+                    val gap = (near.y - near.h / 2) - (far.y + far.h / 2)
+                    assertTrue(gap >= GC.BUILDING_GAP - 0.01f && gap <= GC.BUILDING_GAP + 1f, "$level: gap $gap")
+                    checked++
+                }
+            }
+            assertTrue(checked > 1000, "$level: rows of buildings on screen")
+        }
+    }
+
     @Test fun spawnsVarietyBesideTheRoad() {
         // Phone-like world: road is 70% of the width.
         val e = GameEngine(GC.ROAD_W / 0.70f, 900f, Random(7))

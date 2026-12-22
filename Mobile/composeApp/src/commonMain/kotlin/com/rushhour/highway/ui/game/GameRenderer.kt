@@ -240,8 +240,9 @@ object GameRenderer {
     private fun DrawScope.drawRoadBorder(e: GameEngine, b: ZoneBorder, pal: Palette) {
         val y = e.yAtDistance(b.at)
         val l = e.roadLeftAt(y); val rt = e.roadRightAt(y)
+        val bridge = b.before == Zone.Bridge || b.after == Zone.Bridge
         val dirt = b.before == Zone.Hills || b.after == Zone.Hills
-        if (dirt) {
+        if (dirt && !bridge) {
             val before = roadFor(b.before, pal); val after = roadFor(b.after, pal)
             val col = 8f
             var x = l; var c = 0
@@ -252,7 +253,7 @@ object GameRenderer {
                 x += col
             }
         }
-        if (b.before == Zone.Bridge || b.after == Zone.Bridge) {
+        if (bridge) {
             r(Color(0xFF26282C), l, y - 3, rt - l, 6f)
             r(Color(0xFF9A9EA5), l, y - 5, rt - l, 2f); r(Color(0xFF9A9EA5), l, y + 3, rt - l, 2f)
             for (px in floatArrayOf(l - GC.CURB - 16, rt + GC.CURB)) {
