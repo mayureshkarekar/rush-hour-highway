@@ -56,9 +56,4 @@ class EnvironmentTest {
         val s = e.at(9999f)
         assertEquals(1f, s.season.weight(Season.Winter)); assertEquals(1f, s.time.weight(DayTime.Night))
     }
-
-    @Test fun deviceMapping() {
-        assertEquals(DayTime.Morning, timeForHour(9)); assertEquals(DayTime.Evening, timeForHour(18))
-        assertEquals(DayTime.Night, timeForHour(23)); assertEquals(DayTime.Night, timeForHour(3))
-    }
 }

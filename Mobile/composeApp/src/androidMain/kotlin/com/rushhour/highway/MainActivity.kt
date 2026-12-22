@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = controller.backPressed()
         })
-        setContent { App(store, controller, synth, haptics, AndroidClock) }
+        setContent { App(store, controller, synth, haptics) }
     }
 
     override fun onStart() {
@@ -48,8 +48,4 @@ private class SharedPrefsStore(private val prefs: android.content.SharedPreferen
     override fun getString(key: String): String? = prefs.getString(key, null)
     override fun putString(key: String, value: String) { prefs.edit().putString(key, value).apply() }
     override fun remove(key: String) { prefs.edit().remove(key).apply() }
-}
-
-private object AndroidClock : com.rushhour.highway.domain.port.DeviceClock {
-    override fun hour() = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
 }

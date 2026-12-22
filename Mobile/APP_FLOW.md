@@ -61,7 +61,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 ## 5. Season & time (summary — details in GAME_SPEC §16)
 
 - **Visual only** — no effect on grip, speed, spawns or visibility.
-- **Automatic (default):** each run starts in a random season (never the same as the previous run) and at the phone's time of day, then changes **gradually during the run**.
+- **Automatic (default):** about 65% of runs start on a summer day, the rest in any other random season and time of day (`SUMMER_DAY_CHANCE`), then changes **gradually during the run**.
 - **Automatic pace:** time of day changes every 5 km (Morning → Evening → Night), season every 10 km (Summer → Rainy → Autumn → Winter), measured on the distance shown in the HUD; each fades in over the last 500 m; values in `EnvConfig`.
 - **Manual:** the chosen season/time is fixed for the whole run.
 
@@ -76,7 +76,6 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | Vehicles keep a 70 px gap to the one ahead in their lane (slowing down, then speeding up again when it's clear) and spawn at least 150 px apart along the road, 220 px in the same lane | `FOLLOW_GAP`, `SPAWN_GAP_*` |
 | Trucks and buses come one at a time: at least 2 other vehicles between them, and none within 500 px of another in any lane | `TRUCK_MIN_VEHICLES_BETWEEN`, `TRUCK_SPACING` |
 | One tractor at a time. Tractors keep to the left or right road edge, merge in at a lane closure and return to the edge after it; amber blinking light | `TRACTOR_EDGE_GAP` |
-| An ambulance or fire truck (in turns) comes from behind after 20 s, then every 30-55 s, with siren and flashing lights. It drives slightly faster than the player (+3, at most 112% of top speed; it catches up faster while out of sight behind, and turns off there after 15 s), weaves past traffic, brakes for the player and never cuts in close; others pull over. No near-miss bonus. The siren is Android only for now | `EMERGENCY_*`, `YIELD_DISTANCE` |
 | Scene changes every 3.5 km: City → Village → Jungle → Bridge → Hills, then repeats | `ZoneMap.ZONE_M` |
 | Lane closures come in every scene: the first at 1.3 km, then every 1.75 km, each 350 m long, closing the right and left lane in turn; the warning names the lane that ends | `ZoneMap.NARROWINGS` |
 | Car always drives forward unless braking; holding NOS also accelerates | — |

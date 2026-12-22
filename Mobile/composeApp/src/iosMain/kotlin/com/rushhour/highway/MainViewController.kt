@@ -21,7 +21,7 @@ fun MainViewController() = ComposeUIViewController {
         }
     }
     // TODO: iOS synth (AVAudioEngine) — sound is silent on iOS for now.
-    App(UserDefaultsStore(), controller, deviceHaptics = IosHaptics, clock = IosClock)
+    App(UserDefaultsStore(), controller, deviceHaptics = IosHaptics)
 }
 
 private class UserDefaultsStore : KeyValueStore {
@@ -40,10 +40,4 @@ private object IosHaptics : Haptics {
             HapticPattern.GameOver -> UINotificationFeedbackGenerator().notificationOccurred(UINotificationFeedbackType.UINotificationFeedbackTypeError)
         }
     }
-}
-
-private object IosClock : com.rushhour.highway.domain.port.DeviceClock {
-    private fun part(unit: platform.Foundation.NSCalendarUnit) =
-        platform.Foundation.NSCalendar.currentCalendar.component(unit, platform.Foundation.NSDate()).toInt()
-    override fun hour() = part(platform.Foundation.NSCalendarUnitHour)
 }

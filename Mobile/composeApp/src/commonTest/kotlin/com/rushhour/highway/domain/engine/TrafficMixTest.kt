@@ -75,7 +75,6 @@ class TrafficMixTest {
     @Test fun otherVehiclesSpawnBetweenTrucks() = forEachCase { level, startAt, crashing ->
         var sinceTruck = GC.TRUCK_MIN_VEHICLES_BETWEEN
         watchSpawns(level, startAt, crashing) { new, _ ->
-            if (new.type.emergency) return@watchSpawns
             if (new.type.heavy) {
                 assertTrue(sinceTruck >= GC.TRUCK_MIN_VEHICLES_BETWEEN, "$level at $startAt m: only $sinceTruck vehicles between trucks")
                 sinceTruck = 0

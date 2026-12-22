@@ -6,8 +6,6 @@ interface GameAudio {
     fun setEngine(speed: Float, nitro: Boolean)
     /** Silences the continuous tones (pause, menus, sound off). One-shots still respect [setEnabled]. */
     fun setMuted(muted: Boolean)
-    /** Continuous two-tone siren while an ambulance or fire truck is near. Call every frame while playing. */
-    fun setSiren(on: Boolean) {}
     fun setEnabled(enabled: Boolean)
     fun crash()
     fun heal()

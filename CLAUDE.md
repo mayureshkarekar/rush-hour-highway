@@ -15,7 +15,7 @@ Mobile/                     Gradle + Xcode project (keep these files together)
         model/              GameSettings + setting enums, Difficulty
         engine/             GameConfig (all tuning), GameEngine (sim step), Model (entities/state),
                             Zones (City/Village/Jungle/Bridge/Hills), Environment (season/time, visual only)
-        port/               platform interfaces: GameAudio, Haptics, DeviceClock (+ No-op/Fixed versions)
+        port/               platform interfaces: GameAudio, Haptics (+ No-op versions)
         repository/         GameRepository interface (settings, best score, saved run)
         usecase/            StartRun, FinishRun
       data/                 KeyValueGameRepository, KeyValueStore (platform storage)

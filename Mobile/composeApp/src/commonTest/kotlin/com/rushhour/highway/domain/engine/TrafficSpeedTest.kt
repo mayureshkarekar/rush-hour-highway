@@ -40,7 +40,7 @@ class TrafficSpeedTest {
             val speeds = mutableMapOf<String, MutableList<Float>>()
             // Growth depends on distance, so hold it still while sampling.
             drive(level, km * 1000f, seconds = 240) { e, new ->
-                new.filter { !it.type.emergency }.forEach { speeds.getOrPut(kind(it)) { mutableListOf() } += it.cruiseSpeed }
+                new.forEach { speeds.getOrPut(kind(it)) { mutableListOf() } += it.cruiseSpeed }
                 e.setDistance(km * 1000f + e.stats.nearMissBonus)
             }
             val order = listOf("Tractor", "Bus", "Blue", "Green", "Yellow", "Purple").map { speeds.getValue(it) }
@@ -56,7 +56,7 @@ class TrafficSpeedTest {
 
     @Test fun vehiclesSpawnWithVerticalSpaceInEveryLane() {
         for (level in Difficulty.entries) drive(level, 5000f) { e, new ->
-            for (n in new) for (o in e.traffic) if (o !== n && !n.type.emergency && !o.type.emergency) {
+            for (n in new) for (o in e.traffic) if (o !== n) {
                 val sameLane = (lanesBefore[o] ?: o.lane) == e.nearestLane(n)
                 val min = if (sameLane) GC.SPAWN_GAP_SAME_LANE else GC.SPAWN_GAP_OTHER_LANE
                 assertTrue(abs(o.y - n.y) > min - 15f, "$level: only ${abs(o.y - n.y)} apart") // they move in the spawn frame

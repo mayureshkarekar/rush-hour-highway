@@ -12,23 +12,19 @@ enum class CarModel(val color: Long, val minSpeed: Float, val maxSpeed: Float) {
 
 /**
  * Every vehicle: size (spec px), speed range before growth with distance, how often it spawns ([weight],
- * relative to the others) and colour. Cars take speed and colour from [CarModel]; emergency vehicles
- * have their own timer and speed, so their weight is 0.
+ * relative to the others) and colour. Cars take speed and colour from [CarModel].
  */
 enum class TrafficType(
     val w: Float, val h: Float, val minSpeed: Float, val maxSpeed: Float, val weight: Float, val color: Long,
     /** Trucks and buses: long, slow and spaced out. */
     val heavy: Boolean = false,
-    val emergency: Boolean = false,
 ) {
     Car(30f, 55f, CarModel.Blue.minSpeed, CarModel.Purple.maxSpeed, 0.38f, 0xFF337AB7),
     Weaver(30f, 55f, 5.5f, 8f, 0.17f, 0xFFF39C12),
     Taxi(30f, 55f, 4.2f, 5.6f, 0.13f, 0xFF1C1C1C),
     Truck(36f, 100f, 1.8f, 2.8f, 0.14f, 0xFFDDDDDD, heavy = true),
     Bus(36f, 112f, 2f, 2.9f, 0.11f, 0xFFD6402B, heavy = true),
-    Tractor(32f, 50f, 1f, 1.5f, 0.07f, 0xFF2E8B3D),
-    Ambulance(34f, 66f, 0f, 0f, 0f, 0xFFF5F5F5, emergency = true),
-    FireTruck(36f, 96f, 0f, 0f, 0f, 0xFFD32F2F, emergency = true);
+    Tractor(32f, 50f, 1f, 1.5f, 0.07f, 0xFF2E8B3D);
 
     /** Vehicles others overtake. */
     val slow get() = heavy || this == Tractor
@@ -118,7 +114,7 @@ object GC {
     /** Traffic gets faster with difficulty, by this share per level ... */
     const val TRAFFIC_GROWTH = 0.2f
     /**
-     * ... until the fastest ordinary vehicle does this share of the player's top speed. Traffic spawns ahead, so
+     * ... until the fastest vehicle does this share of the player's top speed. Traffic spawns ahead, so
      * anything faster than the player drives off the top unseen and only slow vehicles are left.
      */
     const val TRAFFIC_MAX_SPEED_RATIO = 0.7f
@@ -140,39 +136,6 @@ object GC {
     const val OVERTAKE_CLEARANCE = 70f
     /** Tractors leave this much room between them and the road edge. */
     const val TRACTOR_EDGE_GAP = 4f
-
-    // Ambulances and fire trucks: they come from behind, pass everyone and never ram the player.
-    /** Seconds until the first one, and between two of them (random within the range). */
-    const val EMERGENCY_FIRST_S = 20f
-    const val EMERGENCY_EVERY_MIN_S = 30f
-    const val EMERGENCY_EVERY_MAX_S = 55f
-    /** They drive this much faster than the player, so they glide past at any speed ... */
-    const val EMERGENCY_OVERTAKE_SPEED = 3f
-    /** ... within these shares of the player's top speed (the lower one keeps them faster than most traffic). */
-    const val EMERGENCY_MIN_SPEED_RATIO = 0.6f
-    const val EMERGENCY_SPEED_RATIO = 1.12f
-    /** Out of sight behind the player they catch up this much faster, or traffic would hold them back for minutes. */
-    const val EMERGENCY_CATCH_UP_SPEED = 9f
-    /** After this long, one that is out of sight behind the player turns off, so the siren doesn't drag on. */
-    const val EMERGENCY_GIVE_UP_S = 15f
-    const val EMERGENCY_LANE_CHANGE_SPEED = 9f
-    const val EMERGENCY_ACC = 0.4f
-    /** They look for a freer lane when something is this close ahead (spec px). */
-    const val EMERGENCY_LOOKAHEAD = 450f
-    /** From this gap on they brake smoothly for what is ahead, this much speed per px. */
-    const val EMERGENCY_BRAKE_GAP = 260f
-    const val EMERGENCY_BRAKE_RATE = 0.07f
-    /** How much slower than the player they go to merge behind when their lane ends. */
-    const val EMERGENCY_DROP_BACK = 5f
-    const val EMERGENCY_SIDE_GAP = 30f
-    /** They only cut in ahead of the player with at least this much room. */
-    const val EMERGENCY_CUT_IN_GAP = 220f
-    /** ... plus the distance the player gains on them in this many frames, so there is time to react. */
-    const val EMERGENCY_CUT_IN_FRAMES = 60f
-    /** When held up they may drop this far behind the screen and still catch up again. */
-    const val EMERGENCY_OFF_BOTTOM = 700f
-    /** Vehicles this close ahead of one pull over when a neighbouring lane is free. */
-    const val YIELD_DISTANCE = 500f
 
     // Collision
     const val MIN_DAMAGE = 6f

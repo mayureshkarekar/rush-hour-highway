@@ -4,7 +4,7 @@ _Last updated: 2026-12-22_
 
 ## Current state
 - Mobile app (`Mobile/`): all screens and navigation from `APP_FLOW.md` done; pixel theme and font bundled.
-- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 134 unit tests.
+- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 127 unit tests.
 - Gameplay additions: 4 s traffic-free start, cars overtake trucks, reposition after 3 crashes in 5 s (APP_FLOW §6).
 - UI: exit confirmation (Back on Home + Exit button), new control layout (◀ BRK … NOS ▶), drawn pause icon.
 - Android: sound + vibration via `AndroidFeedback.kt`. Engine tone reworked to a soft hum; user to confirm it sounds right.
@@ -16,13 +16,14 @@ _Last updated: 2026-12-22_
 1. Restore `GAME_SPEC.md` (deleted with the web files) and put it at the root; `Mobile/README.md` and `Mobile/APP_FLOW.md` link to `../GAME_SPEC.md`.
 2. Add GitHub Actions CI (tests + Android build).
 3. Full saved-run snapshot, test-first (Resume currently only records that a run exists — `domain/usecase/StartRun.kt`). Today Resume after an app restart starts a fresh run.
-4. iOS sound (AVAudioEngine), siren included — `MainViewController.kt`.
+4. iOS sound (AVAudioEngine) — `MainViewController.kt`.
 5. Play Store prep: release signing, R8, versionCode/versionName, store assets, privacy policy.
 
 ## Open issues / decisions
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-22: emergency vehicles and siren removed at the user's request (added in 5f69af8, tuned in 7198418). New runs start on a summer day about 65% of the time, otherwise random season and time; device clock port removed.
 - 2026-12-22: only one tractor on the road at a time.
 - 2026-12-22: ambulance and fire truck slowed to just above the player's speed; tractors have an amber blinking light.
 - 2026-12-22: tractors (road edge), buses, taxis, ambulance and fire truck (siren, lights, overtake everyone). Vehicle sizes, speeds and frequency are one table: `TrafficType` in `GameConfig.kt`.

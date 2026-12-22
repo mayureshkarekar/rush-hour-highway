@@ -2,10 +2,8 @@ package com.rushhour.highway.presentation
 
 import com.rushhour.highway.data.InMemoryKeyValueStore
 import com.rushhour.highway.data.KeyValueGameRepository
-import com.rushhour.highway.domain.engine.timeForHour
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
-import com.rushhour.highway.domain.port.DeviceClock
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.port.HapticPattern
 import com.rushhour.highway.domain.port.Haptics
@@ -14,10 +12,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
-
-private object Noon : DeviceClock {
-    override fun hour() = 12
-}
 
 private class RecordingAudio : GameAudio {
     var soundOn = true
@@ -41,7 +35,7 @@ class AppViewModelTest {
     private val audio = RecordingAudio()
     private val haptics = CountingHaptics()
     private var exits = 0
-    private fun vm() = AppViewModel(repo, Noon, audio, haptics, exitApp = { exits++ })
+    private fun vm() = AppViewModel(repo, audio, haptics, exitApp = { exits++ })
 
     /** Starts a run with an engine, as the game screen would. */
     private fun AppViewModel.playing() = apply {
@@ -78,14 +72,13 @@ class AppViewModelTest {
         assertEquals(Difficulty.Easy, v.run.level)
     }
 
-    @Test fun resumeAfterAppRestartUsesTheSettingsAndDeviceTime() {
+    @Test fun resumeAfterAppRestartUsesTheSettings() {
         repo.saveSettings(GameSettings(difficulty = Difficulty.Hard))
         repo.saveRun("in-progress")
-        val v = AppViewModel(repo, object : DeviceClock { override fun hour() = 22 }, audio, haptics)
+        val v = AppViewModel(repo, audio, haptics)
         v.resumeSavedRun()
         assertEquals(Screen.Game, v.screen)
         assertEquals(Difficulty.Hard, v.run.level)
-        assertEquals(timeForHour(22), v.run.startTime)
     }
 
     @Test fun resumeIsOfferedForAnUnfinishedRunFromAnEarlierSession() {

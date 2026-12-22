@@ -9,8 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.rushhour.highway.data.KeyValueGameRepository
 import com.rushhour.highway.data.KeyValueStore
-import com.rushhour.highway.domain.port.DeviceClock
-import com.rushhour.highway.domain.port.FixedClock
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.port.Haptics
 import com.rushhour.highway.domain.port.NoAudio
@@ -45,10 +43,9 @@ fun App(
     controller: AppController = remember { AppController() },
     audio: GameAudio = NoAudio,
     deviceHaptics: Haptics = NoHaptics,
-    clock: DeviceClock = FixedClock,
 ) {
     val vm = remember {
-        AppViewModel(KeyValueGameRepository(store), clock, audio, deviceHaptics, exitApp = { controller.exitApp?.invoke() })
+        AppViewModel(KeyValueGameRepository(store), audio, deviceHaptics, exitApp = { controller.exitApp?.invoke() })
     }
     // Re-sync sound whenever the Sound setting or the driving state changes. snapshotFlow tracks the
     // state that syncAudio reads; a plain SideEffect here would not rerun when the screen changes.

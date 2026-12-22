@@ -34,7 +34,6 @@ private val SECTIONS = listOf(
         "Orange cars change lanes without warning.",
         "Trucks and buses are slow and long; cars overtake them.",
         "Tractors crawl along the road edge.",
-        "Siren? An ambulance or fire truck is coming from behind.",
         "The road is clear for the first few seconds.",
         "3 crashes in 5 s moves you to a clear lane.",
         "Pass close to cars for bonus distance.",

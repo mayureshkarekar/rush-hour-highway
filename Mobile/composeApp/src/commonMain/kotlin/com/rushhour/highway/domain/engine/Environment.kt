@@ -16,6 +16,8 @@ object EnvConfig {
     const val SEASON_M = 10_000f
     /** Each change fades in over this distance, finishing exactly at the boundary. */
     const val BLEND_M = 500f
+    /** Automatic: this share of runs starts on a summer day; the rest start in any other season and time. */
+    const val SUMMER_DAY_CHANCE = 0.65f
 }
 
 /** Current state, possibly half-way between two phases ([blend] 0 = all [from], 1 = all [to]). */
@@ -26,13 +28,6 @@ data class Phase<T>(val from: T, val to: T, val blend: Float) {
 }
 
 data class EnvState(val season: Phase<Season>, val time: Phase<DayTime>)
-
-/** Starting time of day for Automatic, taken from the device when a run starts. */
-fun timeForHour(hour: Int): DayTime = when (hour) {
-    in 5..16 -> DayTime.Morning
-    in 17..19 -> DayTime.Evening
-    else -> DayTime.Night
-}
 
 class Environment(
     private val seasonSetting: SeasonSetting,

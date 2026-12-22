@@ -4,31 +4,27 @@ import com.rushhour.highway.data.InMemoryKeyValueStore
 import com.rushhour.highway.data.KeyValueGameRepository
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
-import com.rushhour.highway.domain.port.DeviceClock
 import com.rushhour.highway.domain.engine.Season
-import com.rushhour.highway.domain.engine.timeForHour
+import com.rushhour.highway.domain.engine.DayTime
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-private object AtNight : DeviceClock {
-    override fun hour() = 22
-}
-
 class StartRunTest {
     private val repo = KeyValueGameRepository(InMemoryKeyValueStore())
-    private val startRun = StartRun(repo, AtNight, Random(1))
+    private val startRun = StartRun(repo, Random(1))
 
-    @Test fun takesStartingTimeFromTheClock() {
-        assertEquals(timeForHour(22), startRun(GameSettings()).time)
+    private val starts = List(1000) { startRun(GameSettings()) }
+
+    @Test fun mostRunsStartOnASummerDay() {
+        val share = starts.count { it.season == Season.Summer && it.time == DayTime.Morning } / 1000f
+        assertTrue(share in 0.6f..0.7f, "summer day: $share")
     }
 
-    @Test fun startsInARandomSeasonThatDiffersFromTheLastRun() {
-        val seasons = List(100) { startRun(GameSettings()).season }
-        assertEquals(Season.entries.toSet(), seasons.toSet())
-        assertTrue(seasons.zipWithNext().all { (a, b) -> a != b }, "two runs in a row started in the same season")
+    @Test fun otherRunsStartInEveryOtherSeasonAndTime() {
+        assertEquals(Season.entries.size * DayTime.entries.size, starts.map { it.season to it.time }.toSet().size)
     }
 
     @Test fun usesChosenDifficulty() {

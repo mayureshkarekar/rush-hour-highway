@@ -27,8 +27,6 @@ private const val FRAME = 16_666_667L
 private class FakeAudio : GameAudio {
     val calls = mutableListOf<String>()
     var lastEngineSpeed = -1f
-    var sirenHeard = false
-    override fun setSiren(on: Boolean) { sirenHeard = on }
     override fun setEngine(speed: Float, nitro: Boolean) { lastEngineSpeed = speed }
     override fun setMuted(muted: Boolean) {}
     override fun setEnabled(enabled: Boolean) {}
@@ -231,20 +229,6 @@ class GameViewModelTest {
         assertEquals(Side.Right, hud.narrowAheadSide)
         v.engine!!.setDistance(2900f) // 150 m before the next one
         assertEquals(Side.Left, v.hud!!.narrowAheadSide)
-    }
-
-    @Test fun sirenSoundsOnlyWhileAnEmergencyVehicleIsNear() {
-        val v = vm()
-        v.run(1)
-        assertEquals(false, audio.sirenHeard)
-        val e = v.engine!!
-        val type = TrafficType.Ambulance
-        e.traffic += TrafficCar(e.laneCenter(2), 300f, 2, type, type.w, type.h, 21f, type.color, 0f)
-        v.run(1)
-        assertTrue(audio.sirenHeard)
-        e.traffic.clear()
-        v.run(1)
-        assertEquals(false, audio.sirenHeard)
     }
 
     // --- Environment (season / time of day) ---

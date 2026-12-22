@@ -44,7 +44,6 @@ object GameRenderer {
         drawWeather(e, env.season, timeSec)
         drawLighting(e, env.time, blinkHidden)
         e.traffic.forEach {
-            if (it.type.emergency) drawSirenLights(it.x, it.y, it.type, timeSec)
             if (it.type == TrafficType.Tractor) drawBeacon(it.x, it.y + it.h / 2 - 16, timeSec)
         }
     }
@@ -393,16 +392,6 @@ object GameRenderer {
         r(if (on) amber else darken(amber, 0.55f), cx - 3, cy - 3, 6f, 6f)
     }
 
-    /** Flashing red and blue light bar with a glow, drawn above the night overlay. */
-    private fun DrawScope.drawSirenLights(cx: Float, cy: Float, type: TrafficType, timeSec: Float) {
-        val redOn = (timeSec * 6).toInt() % 2 == 0
-        val y = cy - type.h / 2 + 18
-        val red = Color(0xFFFF2A2A); val blue = Color(0xFF2A6BFF)
-        drawCircle((if (redOn) red else blue).copy(alpha = 0.22f), 44f, Offset(cx + if (redOn) -9f else 9f, y + 2))
-        r(if (redOn) red else darken(red, 0.6f), cx - 13, y, 12f, 5f)
-        r(if (redOn) darken(blue, 0.6f) else blue, cx + 1, y, 12f, 5f)
-    }
-
     fun DrawScope.drawVehicle(cx: Float, cy: Float, w: Float, h: Float, body: Color, type: TrafficType, nitro: Boolean) {
         val l = cx - w / 2; val t = cy - h / 2
         when (type) {
@@ -438,20 +427,6 @@ object GameRenderer {
                 r(darken(body, 0.2f), l + 7, t + h - 26, w - 14, 22f)              // cab
                 r(Color(0xFFE8D9A0), l + 9, t + h - 23, w - 18, 14f)
                 r(Color(0xFF555555), l + w - 12, t + 16, 3f, 6f)                    // exhaust
-            }
-            TrafficType.Ambulance -> {
-                r(body, l, t, w, h)
-                r(Glass, l + 3, t + 8, w - 6, 8f)
-                r(PackRed, l, cy - 6, 3f, h / 2 - 2); r(PackRed, l + w - 3, cy - 6, 3f, h / 2 - 2) // side stripes
-                r(PackRed, cx - 2.5f, cy + 2, 5f, 18f); r(PackRed, cx - 9, cy + 8.5f, 18f, 5f)     // cross
-            }
-            TrafficType.FireTruck -> {
-                r(body, l, t, w, h)
-                r(Glass, l + 3, t + 5, w - 6, 8f)
-                r(Color.White, l, t + 26, w, 3f)
-                r(Color(0xFFC9CCD1), cx - 8, t + 34, 3f, h - 42); r(Color(0xFFC9CCD1), cx + 5, t + 34, 3f, h - 42) // ladder
-                var ry = t + 38
-                while (ry < t + h - 10) { r(Color(0xFFC9CCD1), cx - 8, ry, 16f, 2f); ry += 8 }
             }
             TrafficType.Car, TrafficType.Weaver -> {
                 r(body, l, t, w, h)

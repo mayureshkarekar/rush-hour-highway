@@ -7,7 +7,6 @@ import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.repository.GameRepository
 import com.rushhour.highway.domain.usecase.FinishRun
 import com.rushhour.highway.domain.usecase.StartRun
-import com.rushhour.highway.domain.port.DeviceClock
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.port.HapticPattern
 import com.rushhour.highway.domain.port.Haptics
@@ -23,13 +22,12 @@ enum class Screen { Splash, Home, HowToPlay, Settings, Game, GameOver }
  */
 class AppViewModel(
     private val repo: GameRepository,
-    clock: DeviceClock,
     private val audio: GameAudio = NoAudio,
     private val deviceHaptics: Haptics = NoHaptics,
     /** Closes the app. Platforms without an exit (iOS) leave it as a no-op. */
     private val exitApp: () -> Unit = {},
 ) {
-    private val startRun = StartRun(repo, clock)
+    private val startRun = StartRun(repo)
     private val finishRun = FinishRun(repo)
 
     var screen by mutableStateOf(Screen.Splash); private set

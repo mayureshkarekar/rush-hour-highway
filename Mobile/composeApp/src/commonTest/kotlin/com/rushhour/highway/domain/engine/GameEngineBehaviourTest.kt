@@ -331,4 +331,13 @@ class GameEngineBehaviourTest {
         assertEquals(1000f * GC.START_Y_RATIO, e.player.y)
         assertEquals((600f - GC.ROAD_W) / 2, e.roadLeft)
     }
+
+    @Test fun touchingAFasterVehicleDoesNotSpeedThePlayerUp() {
+        val e = GameEngine(571f, 1270f, Random(1))
+        e.player.speed = 5f
+        e.addTraffic(TrafficCar(e.player.x, e.player.y, 1, TrafficType.Weaver, GC.P_W, GC.P_H, 12f, 0, 100f))
+        e.step(GameInput().apply { accelerate = true }, 1f, object : GameEvents {})
+        assertEquals(1, e.stats.crashes)
+        assertTrue(e.player.speed <= 5.2f, "speed ${e.player.speed}")
+    }
 }
