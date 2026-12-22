@@ -192,9 +192,12 @@ class GameEngine(
         if (type.heavy) spawnsSinceTruck = 0 else spawnsSinceTruck++
     }
 
-    /** Weighted random type. When a truck or bus isn't allowed yet, another vehicle takes its place. */
+    /** Weighted random type. When a truck, bus or second tractor isn't allowed, another vehicle takes its place. */
     private fun pickType(y: Float): TrafficType {
-        val types = TrafficType.entries.filter { it.weight > 0f && (!it.heavy || heavyAllowed(y)) }
+        val tractorAround = traffic.any { it.type == TrafficType.Tractor }
+        val types = TrafficType.entries.filter {
+            it.weight > 0f && (!it.heavy || heavyAllowed(y)) && !(it == TrafficType.Tractor && tractorAround)
+        }
         var roll = rng.nextFloat() * types.sumOf { it.weight.toDouble() }.toFloat()
         return types.firstOrNull { roll -= it.weight; roll < 0f } ?: types.last()
     }
