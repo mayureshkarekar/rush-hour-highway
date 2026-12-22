@@ -20,6 +20,7 @@ import com.rushhour.highway.domain.engine.HealKind
 import com.rushhour.highway.domain.port.NoAudio
 import com.rushhour.highway.domain.port.NoHaptics
 import com.rushhour.highway.domain.engine.Season
+import com.rushhour.highway.domain.engine.Side
 
 /** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
 private const val FRAME_NANOS = 16_666_667f
@@ -29,12 +30,13 @@ class Popup(val kind: HealKind, val amount: Int, val x: Float, val y: Float) {
     var life = GC.POPUP_FRAMES
 }
 
-/** What the HUD shows. [health] and [nitro] are 0..1; [narrowAheadMeters] is set while the warning shows. */
+/** What the HUD shows. [health] and [nitro] are 0..1; [narrowAheadMeters] and [narrowAheadSide] (the lane that ends) are set while the warning shows. */
 data class HudState(
     val health: Float,
     val nitro: Float,
     val distanceMeters: Float,
     val narrowAheadMeters: Float?,
+    val narrowAheadSide: Side? = null,
 )
 
 /**
@@ -85,7 +87,7 @@ class GameViewModel(
     /** HUD values, or null before the engine exists. */
     val hud: HudState?
         get() = engine?.let {
-            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters)
+            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide)
         }
 
     fun ensureEngine(widthPx: Int, heightPx: Int) {

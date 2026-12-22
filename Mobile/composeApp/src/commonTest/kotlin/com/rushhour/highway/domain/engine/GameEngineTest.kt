@@ -97,7 +97,7 @@ class ScenerySpawnTest {
             e.step(GameInput().apply { accelerate = true }, 1f, object : GameEvents {})
             e.scenery.forEach { s ->
                 seen += s.type
-                val onRoad = s.x + s.w / 2 > e.roadLeft - GC.CURB && s.x - s.w / 2 < e.roadRightAt(s.y) + GC.CURB
+                val onRoad = s.x + s.w / 2 > e.roadLeftAt(s.y) - GC.CURB && s.x - s.w / 2 < e.roadRightAt(s.y) + GC.CURB
                 assertFalse(onRoad, "${s.type} overlaps the road")
             }
         }

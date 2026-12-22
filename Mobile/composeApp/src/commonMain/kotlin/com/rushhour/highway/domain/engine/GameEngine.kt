@@ -35,25 +35,43 @@ class GameEngine(
     var difficulty = 1f; private set
     var isGameOver = false; private set
     private var lastMilestone = 0
+    /** Road actually driven. Near-miss bonus counts for the score but must not make the road itself jump. */
+    val roadPosition get() = distance - stats.nearMissBonus
     /** Current zone (City, Village, Jungle, Bridge, Hills). */
-    val zone get() = ZoneMap.zoneAt(distance)
-    /** 0 = three lanes, 1 = two lanes (Jungle and Bridge), at the player's position. */
-    val narrow get() = ZoneMap.narrowAt(distance)
-    /** Road distance at screen row [y]: rows above the player are further along the road. */
-    fun distanceAtY(y: Float) = distance + (player.y - y) * GC.DIST_MULT
-    /** Narrowing at screen row [y]: the right lane tapers off along the road, like a real lane drop. */
+    val zone get() = ZoneMap.zoneAt(roadPosition)
+    /** 0 = three lanes, 1 = two lanes, at the player's position. */
+    val narrow get() = ZoneMap.narrowAt(roadPosition)
+    /** Road position at screen row [y]: rows above the player are further along the road. */
+    fun distanceAtY(y: Float) = roadPosition + (player.y - y) * GC.DIST_MULT
+    /** Screen row of road position [d]; the inverse of [distanceAtY]. */
+    fun yAtDistance(d: Float) = player.y - (d - roadPosition) / GC.DIST_MULT
+    /** Zone at screen row [y]. The road behind the start line counts as the first zone. */
+    fun zoneAtY(y: Float) = ZoneMap.zoneAt(max(0f, distanceAtY(y)))
+    /** Narrowing at screen row [y]: the outer lane tapers off along the road, like a real lane drop. */
     fun narrowAtY(y: Float) = ZoneMap.narrowAt(distanceAtY(y))
-    fun roadRightAt(y: Float) = roadLeft + GC.ROAD_W - GC.LANE_W * narrowAtY(y)
-    private fun laneClosingAt(y: Float) = narrowAtY(y) > 0f || ZoneMap.narrowAheadMeters(distanceAtY(y)) != null
-    /** Meters until the road narrows, while the alert should show. */
-    val narrowAheadMeters get() = ZoneMap.narrowAheadMeters(distance)
-    /** Lanes traffic may use right now. During the alert and the ramp, the right lane is closing. */
-    val activeLanes get() = if (narrow > 0f || narrowAheadMeters != null) 2 else GC.LANES
+    /** Which lane is closed at screen row [y], or null on the three-lane road. */
+    fun narrowSideAtY(y: Float) = ZoneMap.narrowingAt(distanceAtY(y))?.side
+    fun roadLeftAt(y: Float) = laneOrigin + if (narrowSideAtY(y) == Side.Left) GC.LANE_W * narrowAtY(y) else 0f
+    fun roadRightAt(y: Float) = laneOrigin + GC.ROAD_W - if (narrowSideAtY(y) == Side.Right) GC.LANE_W * narrowAtY(y) else 0f
+    /** Meters until the road narrows, while the alert should show, and the lane that will end. */
+    val narrowAheadMeters get() = ZoneMap.narrowAheadMeters(roadPosition)
+    val narrowAheadSide get() = ZoneMap.narrowingAhead(roadPosition)?.side
 
-    val roadW get() = GC.ROAD_W - GC.LANE_W * narrow
-    /** The left edge stays put; only the right lane closes. */
-    val roadLeft get() = (worldW - GC.ROAD_W) / 2
-    val roadRight get() = roadLeft + roadW
+    /** Lanes traffic may use at [d]. A lane counts as closed from the alert until the road reopens. */
+    private fun openLanes(d: Float): IntRange = when (ZoneMap.closingSideAt(d)) {
+        Side.Left -> 1 until GC.LANES
+        Side.Right -> 0 until GC.LANES - 1
+        null -> 0 until GC.LANES
+    }
+    private fun openLanesAtY(y: Float) = openLanes(distanceAtY(y))
+    /** Number of usable lanes at the player's position. */
+    val activeLanes get() = openLanes(roadPosition).count()
+
+    /** Left edge of the full three-lane road. Lanes never move; only the outer ones close. */
+    private val laneOrigin get() = (worldW - GC.ROAD_W) / 2
+    val roadLeft get() = roadLeftAt(player.y)
+    val roadRight get() = roadRightAt(player.y)
+    val roadW get() = roadRight - roadLeft
     private var narrowWarned = false
     /** Run times (s) of recent crashes, for the reposition rule. */
     private val recentCrashes = ArrayDeque<Float>()
@@ -61,7 +79,9 @@ class GameEngine(
     /** Cars and weavers spawned since the last truck; starts high enough to allow one straight away. */
     private var spawnsSinceTruck = GC.TRUCK_MIN_VEHICLES_BETWEEN
 
-    fun laneCenter(lane: Int) = roadLeft + lane * GC.LANE_W + GC.LANE_W / 2
+    fun laneCenter(lane: Int) = laneOrigin + lane * GC.LANE_W + GC.LANE_W / 2
+
+    private fun laneOf(x: Float) = ((x - laneOrigin) / GC.LANE_W).toInt().coerceIn(0, GC.LANES - 1)
 
     /** Keeps the player in place relative to the road when the screen size changes. */
     fun resize(w: Float, h: Float) {
@@ -89,16 +109,16 @@ class GameEngine(
         if (player.invuln > 0) player.invuln -= dt
 
         roadOffset += player.speed * dt
-        if (roadOffset >= GC.DASH_PERIOD) roadOffset = 0f
+        roadOffset %= GC.DASH_PERIOD // keep the remainder so markings scroll exactly with the road
         distance += player.speed * GC.DIST_MULT * dt
 
         val milestone = floor(distance / GC.PACK_INTERVAL_M).toInt()
         if (milestone > lastMilestone) {
             lastMilestone = milestone
-            packs += HealthPack(laneCenter(rng.nextInt(activeLanes)), GC.PACK_SPAWN_Y)
+            packs += HealthPack(laneCenter(openLanesAtY(GC.PACK_SPAWN_Y).random(rng)), GC.PACK_SPAWN_Y)
         }
 
-        val z = ZoneMap.zoneAt(distanceAtY(GC.S_SPAWN_Y)) // zone where new scenery appears
+        val z = zoneAtY(GC.S_SPAWN_Y) // zone where new scenery appears
         val dense = if (z == Zone.Jungle) 3f else 1f
         val cap = if (z == Zone.Jungle) GC.MAX_SCENERY * 2 else GC.MAX_SCENERY
         if (z != Zone.Bridge && scenery.size < cap && rng.nextFloat() < GC.SCENERY_CHANCE * dense * dt) spawnScenery(z)
@@ -150,8 +170,8 @@ class GameEngine(
     // --- Spawning (web Track.ts, scenerySpawn.ts) ---
 
     private fun spawnTraffic() {
-        val lane = rng.nextInt(activeLanes)
         val y = GC.T_SPAWN_Y
+        val lane = openLanesAtY(y).random(rng)
         if (traffic.any { it.lane == lane && abs(it.y - y) < GC.T_OVERLAP }) return
         // When a truck isn't allowed yet, roll only among cars and weavers so the spawn isn't wasted.
         val roll = if (truckAllowed(y)) rng.nextFloat() else GC.TRUCK_CHANCE + rng.nextFloat() * (1 - GC.TRUCK_CHANCE)
@@ -228,7 +248,7 @@ class GameEngine(
         }
     }
 
-    private fun spawnScenery(zone: Zone = Zone.Village) {
+    private fun spawnScenery(zone: Zone) {
         repeat(GC.S_RETRIES) {
             val type = pickScenery(zone)
             val (w, h) = when (type) {
@@ -242,6 +262,8 @@ class GameEngine(
                 SceneryType.Palm -> (40 + rng.nextFloat() * 14) to (48 + rng.nextFloat() * 12)
                 SceneryType.Rock -> (22 + rng.nextFloat() * 22) to (16 + rng.nextFloat() * 14)
             }
+            // Keep items clear of zone borders, e.g. no tree half in the river.
+            if (zoneAtY(GC.S_SPAWN_Y - h) != zone || zoneAtY(GC.S_SPAWN_Y + h) != zone) return@repeat
             val left = rng.nextBoolean()
             val overhang = if (type == SceneryType.Person) 0f else w * 0.35f
             val gap = if (type == SceneryType.Person) 6f else GC.S_SIDE_PADDING_MOBILE
@@ -249,9 +271,10 @@ class GameEngine(
             val maxX: Float
             if (left) {
                 minX = w / 2 - overhang + GC.S_EDGE_MARGIN_MOBILE
-                maxX = roadLeft - GC.CURB - gap - w / 2
+                // Clear of the road along the item's whole height, also where a lane closes or reopens.
+                maxX = minOf(roadLeftAt(GC.S_SPAWN_Y - h), roadLeftAt(GC.S_SPAWN_Y + h)) - GC.CURB - gap - w / 2
             } else {
-                minX = roadRightAt(GC.S_SPAWN_Y) + GC.CURB + gap + w / 2
+                minX = maxOf(roadRightAt(GC.S_SPAWN_Y - h), roadRightAt(GC.S_SPAWN_Y + h)) + GC.CURB + gap + w / 2
                 maxX = worldW - w / 2 + overhang - GC.S_EDGE_MARGIN_MOBILE
             }
             if (maxX < minX) return@repeat
@@ -296,7 +319,7 @@ class GameEngine(
             val p = it.next()
             p.y += player.speed * GC.PACK_SCROLL * dt
             p.rotation += GC.PACK_ROT_SPEED * dt
-            p.x = p.x.coerceIn(roadLeft + p.w / 2, roadRightAt(p.y) - p.w / 2)
+            p.x = p.x.coerceIn(roadLeftAt(p.y) + p.w / 2, roadRightAt(p.y) - p.w / 2)
             if (p.y > worldH + GC.PACK_OFF_BOTTOM) { it.remove(); continue }
             if (overlapsPadded(player, p, GC.PACK_PADDING)) {
                 val before = player.health
@@ -320,16 +343,16 @@ class GameEngine(
         val it = traffic.iterator()
         while (it.hasNext()) {
             val t = it.next()
-            // Right lane closing: merge left. Lanes also follow the road as it narrows.
-            val lanesHere = if (laneClosingAt(t.y - t.h)) 2 else GC.LANES
-            if (t.lane >= lanesHere) t.lane = lanesHere - 1
+            // Outer lane closing: merge into the next one.
+            val lanesHere = openLanesAtY(t.y - t.h)
+            t.lane = t.lane.coerceIn(lanesHere)
             t.targetX = laneCenter(t.lane)
             t.y += (player.speed - t.speed) * dt
 
             if (t.type == TrafficType.Weaver) {
                 t.laneTimer -= dt
                 if (t.laneTimer <= 0) {
-                    val choices = buildList { if (t.lane > 0) add(-1); if (t.lane < (if (laneClosingAt(t.y - t.h)) 1 else GC.LANES - 1)) add(1) }
+                    val choices = listOf(-1, 1).filter { t.lane + it in lanesHere }
                     if (choices.isNotEmpty()) {
                         t.lane += choices[rng.nextInt(choices.size)]
                         t.targetX = laneCenter(t.lane)
@@ -384,11 +407,12 @@ class GameEngine(
 
     /** Moves the car to the clearest lane (nearest first), clears space around it and protects it briefly. */
     private fun reposition(events: GameEvents) {
-        val current = ((player.x - roadLeft) / GC.LANE_W).toInt().coerceIn(0, activeLanes - 1)
+        val lanes = openLanes(roadPosition)
+        val current = laneOf(player.x)
         fun busy(lane: Int) = traffic.count {
             it.lane == lane && it.y > player.y - GC.REPOSITION_LOOKAHEAD && it.y < player.y + player.h
         }
-        val lane = (0 until activeLanes).minWith(compareBy({ busy(it) }, { abs(it - current) }))
+        val lane = lanes.minWith(compareBy({ busy(it) }, { abs(it - current) }))
         player.x = laneCenter(lane)
         traffic.removeAll { overlapsPadded(player, it, GC.REPOSITION_CLEAR_PAD) }
         player.invuln = GC.REPOSITION_INVULN_FRAMES
@@ -397,13 +421,13 @@ class GameEngine(
     }
 
     /** Cars and weavers pull into a free neighbouring lane (left first) to pass a slower truck ahead. */
-    private fun overtakeTruck(t: TrafficCar, lanes: Int) {
+    private fun overtakeTruck(t: TrafficCar, lanes: IntRange) {
         traffic.firstOrNull {
             it !== t && it.type == TrafficType.Truck && it.lane == t.lane && it.y < t.y && it.speed < t.speed &&
                 t.y - it.y < (t.h + it.h) / 2 + GC.OVERTAKE_LOOKAHEAD
         } ?: return
         for (lane in intArrayOf(t.lane - 1, t.lane + 1)) {
-            if (lane !in 0 until lanes || !laneClearFor(t, lane)) continue
+            if (lane !in lanes || !laneClearFor(t, lane)) continue
             t.lane = lane
             t.targetX = laneCenter(lane)
             return
@@ -414,8 +438,7 @@ class GameEngine(
     private fun laneClearFor(t: TrafficCar, lane: Int): Boolean {
         fun alongside(o: Box2) = abs(o.y - t.y) < (o.h + t.h) / 2 + GC.OVERTAKE_CLEARANCE
         if (traffic.any { it !== t && it.lane == lane && alongside(it) }) return false
-        val playerLane = ((player.x - roadLeft) / GC.LANE_W).toInt()
-        return !(playerLane == lane && alongside(player))
+        return !(laneOf(player.x) == lane && alongside(player))
     }
 
     private fun processNearMiss(t: TrafficCar): Boolean {

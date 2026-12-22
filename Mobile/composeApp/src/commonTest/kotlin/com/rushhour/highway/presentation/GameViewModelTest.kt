@@ -11,6 +11,7 @@ import com.rushhour.highway.domain.port.Haptics
 import com.rushhour.highway.domain.engine.HealKind
 import com.rushhour.highway.domain.engine.HealthPack
 import com.rushhour.highway.domain.engine.Season
+import com.rushhour.highway.domain.engine.Side
 import com.rushhour.highway.domain.engine.TrafficCar
 import com.rushhour.highway.domain.engine.TrafficType
 import kotlin.test.Test
@@ -225,6 +226,9 @@ class GameViewModelTest {
         val hud = assertNotNull(v.hud)
         assertEquals(1150f, hud.distanceMeters)
         assertEquals(150f, hud.narrowAheadMeters!!, 0.01f)
+        assertEquals(Side.Right, hud.narrowAheadSide)
+        v.engine!!.setDistance(1800f) // before the Bridge
+        assertEquals(Side.Left, v.hud!!.narrowAheadSide)
     }
 
     // --- Environment (season / time of day) ---

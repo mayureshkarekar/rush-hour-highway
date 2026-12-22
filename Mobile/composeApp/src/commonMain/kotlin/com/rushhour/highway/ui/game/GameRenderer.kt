@@ -14,8 +14,10 @@ import com.rushhour.highway.domain.engine.Phase
 import com.rushhour.highway.domain.engine.SceneryItem
 import com.rushhour.highway.domain.engine.SceneryType
 import com.rushhour.highway.domain.engine.Season
+import com.rushhour.highway.domain.engine.Side
 import com.rushhour.highway.domain.engine.TrafficType
 import com.rushhour.highway.domain.engine.Zone
+import com.rushhour.highway.domain.engine.ZoneBorder
 import com.rushhour.highway.domain.engine.ZoneMap
 import kotlin.math.floor
 import kotlin.random.Random
@@ -30,8 +32,7 @@ object GameRenderer {
 
     fun DrawScope.drawWorld(e: GameEngine, env: EnvState, timeSec: Float) {
         val pal = palette(env.season)
-        val zp = ZoneMap.phaseAt(e.distance)
-        drawEnvironment(e, pal, zp, timeSec)
+        drawEnvironment(e, pal, timeSec)
         val snow = env.season.weight(Season.Winter)
         e.scenery.forEach { drawScenery(it, pal, snow) }
         e.packs.forEach { drawPack(it) }
@@ -127,8 +128,6 @@ object GameRenderer {
 
     // --- Zones: ground, road surface and edges ---
 
-    private fun zoneMix(p: Phase<Zone>, f: (Zone) -> Color) = mix(f(p.from), f(p.to), p.blend)
-
     private fun groundFor(z: Zone, pal: Palette): Color = when (z) {
         Zone.City -> mix(Color(0xFF8A8D91), Color.White, if (pal.grass.red > 0.8f) 0.5f else 0f) // pavement, snowy in winter
         Zone.Village -> pal.grass
@@ -143,69 +142,159 @@ object GameRenderer {
         else -> pal.road
     }
 
-    private fun roadColor(pal: Palette, zp: Phase<Zone>) = zoneMix(zp) { roadFor(it, pal) }
+    /** A stretch of one zone on screen, from row [top] (further ahead) to row [bottom]. */
+    private class Band(val zone: Zone, val top: Float, val bottom: Float)
 
-    private fun DrawScope.drawEnvironment(e: GameEngine, pal: Palette, zp: Phase<Zone>, t: Float) {
+    /**
+     * Ground, road and edges. Zones are fixed places along the road, so a new one appears at the top of
+     * the screen and scrolls towards the player, like in the real world.
+     */
+    private fun DrawScope.drawEnvironment(e: GameEngine, pal: Palette, t: Float) {
         val h = e.worldH
-        val left = e.roadLeft
-        val rw = e.roadW
-        r(zoneMix(zp) { groundFor(it, pal) }, 0f, 0f, e.worldW, h)
+        // Look a bit past both screen edges so ragged borders don't pop in.
+        val borders = ZoneMap.bordersBetween(maxOf(0f, e.distanceAtY(h + BORDER_REACH)), e.distanceAtY(-BORDER_REACH))
+        val bands = buildList {
+            var bottom = h
+            borders.forEach { b ->
+                val y = e.yAtDistance(b.at).coerceIn(0f, h)
+                if (y < bottom) add(Band(b.before, y, bottom))
+                bottom = y
+            }
+            if (bottom > 0f) add(Band(borders.lastOrNull()?.after ?: e.zoneAtY(0f), 0f, bottom))
+        }
+        bands.forEach { r(groundFor(it.zone, pal), 0f, it.top, e.worldW, it.bottom - it.top) }
+        borders.forEach { drawGroundBorder(e, it, pal) }
+        if (bands.any { it.zone == Zone.Bridge }) drawRipples(e, t)
+        bands.forEach { drawRoad(e, it, pal) }
+        borders.forEach { drawRoadBorder(e, it, pal) }
+        drawMarkings(e)
+    }
 
-        val water = zp.weight(Zone.Bridge)
-        if (water > 0.01f) {
-            // Scrolling ripples on the river.
-            for (i in 0 until 40) {
-                val y = (hash(i, 11) * (h + 40) + t * 20 + hash(i, 12) * 900) % (h + 40) - 20
-                val x = hash(i, 13) * e.worldW
-                if (x > left - 14 && x < left + rw + 14) continue
-                r(Color(0xFF8FC6EA).copy(alpha = 0.5f * water), x, y, 10f + hash(i, 14) * 12, 2f)
+    /** How far a border's ragged edge reaches from its line (spec px). */
+    private const val BORDER_REACH = 80f
+
+    /** Jagged pixel edge between two grounds; a sandy bank with foam where land meets the river. */
+    private fun DrawScope.drawGroundBorder(e: GameEngine, b: ZoneBorder, pal: Palette) {
+        val y = e.yAtDistance(b.at)
+        val before = groundFor(b.before, pal); val after = groundFor(b.after, pal)
+        val shore = b.before == Zone.Bridge || b.after == Zone.Bridge
+        val reach = when {
+            shore -> 14f
+            b.before == Zone.City || b.after == Zone.City -> 24f // pavement ends more abruptly than grass
+            else -> 70f
+        }
+        val col = 12f
+        for (c in 0..(e.worldW / col).toInt()) {
+            val x = c * col
+            val off = (hash(c, b.at.toInt()) * 2 - 1) * reach
+            if (off > 0) r(after, x, y, col, off) else r(before, x, y + off, col, -off)
+            if (shore) {
+                val bank = 26f
+                val waterAhead = b.after == Zone.Bridge
+                r(Color(0xFFC2A36B), x, if (waterAhead) y + off else y + off - bank, col, bank)
+                r(Color(0xFFD8ECF7), x, if (waterAhead) y + off - 3 else y + off, col, 3f)
             }
         }
-        val city = zp.weight(Zone.City)
-        if (city > 0.01f) {
-            // Sidewalk slabs beside the road.
-            val slab = Color(0xFFB4B7BB).copy(alpha = city)
-            r(slab, left - GC.CURB - 22, 0f, 22f, h); r(slab, left + rw + GC.CURB, 0f, 22f, h)
-        }
+    }
 
-        val hills = zp.weight(Zone.Hills)
-        val edge = mix(Color.White, Color(0xFF5A3E22), hills)
-        val road = roadColor(pal, zp)
-        r(edge, left - GC.CURB, 0f, GC.CURB, h)
-        // Right edge in pixel strips: where the lane drops, the edge slants in along the road.
+    /** Scrolling ripples on the river. */
+    private fun DrawScope.drawRipples(e: GameEngine, t: Float) {
+        val h = e.worldH
+        for (i in 0 until 40) {
+            val y = (hash(i, 11) * (h + 40) + t * 20 + hash(i, 12) * 900) % (h + 40) - 20
+            // Only on open water, away from the banks.
+            if (e.zoneAtY(y - 45) != Zone.Bridge || e.zoneAtY(y + 45) != Zone.Bridge) continue
+            r(Color(0xFF8FC6EA).copy(alpha = 0.5f), hash(i, 13) * e.worldW, y, 10f + hash(i, 14) * 12, 2f)
+        }
+    }
+
+    /** Road surface, edges and what runs along them, in pixel strips so a closing lane's edge slants in. */
+    private fun DrawScope.drawRoad(e: GameEngine, b: Band, pal: Palette) {
+        val road = roadFor(b.zone, pal)
+        val edge = if (b.zone == Zone.Hills) Color(0xFF5A3E22) else Color.White
         val strip = 6f
-        var sy = 0f
-        while (sy < h) {
-            val sw = e.roadRightAt(sy + strip / 2) - left
-            r(road, left, sy, sw, strip + 0.5f)
-            r(edge, left + sw, sy, GC.CURB, strip + 0.5f)
-            sy += strip
+        var y = b.top
+        while (y < b.bottom) {
+            val sh = minOf(strip, b.bottom - y) + 0.5f
+            val l = e.roadLeftAt(y + strip / 2); val rt = e.roadRightAt(y + strip / 2)
+            if (b.zone == Zone.City) { // sidewalk slabs
+                r(Slab, l - GC.CURB - GC.SIDEWALK_W, y, GC.SIDEWALK_W, sh); r(Slab, rt + GC.CURB, y, GC.SIDEWALK_W, sh)
+            }
+            if (b.zone == Zone.Bridge) { // deck beside the road, with the railing on it
+                r(Deck, l - GC.CURB - 10, y, 10f, sh); r(Deck, rt + GC.CURB, y, 10f, sh)
+                r(Rail, l - GC.CURB - 7, y, 4f, sh); r(Rail, rt + GC.CURB + 3, y, 4f, sh)
+            }
+            r(edge, l - GC.CURB, y, GC.CURB, sh)
+            r(edge, rt, y, GC.CURB, sh)
+            r(road, l, y, rt - l, sh)
+            y += strip
         }
+    }
+
+    private val Slab = Color(0xFFB4B7BB)
+    private val Deck = Color(0xFF7C8087)
+    private val Rail = Color(0xFFB0B4BA)
+    private val Post = Color(0xFF3A3D42)
+
+    /** Where the road surface changes: an expansion joint and end pillars at a bridge, broken asphalt at dirt. */
+    private fun DrawScope.drawRoadBorder(e: GameEngine, b: ZoneBorder, pal: Palette) {
+        val y = e.yAtDistance(b.at)
+        val l = e.roadLeftAt(y); val rt = e.roadRightAt(y)
+        val dirt = b.before == Zone.Hills || b.after == Zone.Hills
+        if (dirt) {
+            val before = roadFor(b.before, pal); val after = roadFor(b.after, pal)
+            val col = 8f
+            var x = l; var c = 0
+            while (x < rt) {
+                val off = (hash(c++, b.at.toInt() + 1) * 2 - 1) * 18f
+                val cw = minOf(col, rt - x)
+                if (off > 0) r(after, x, y, cw, off) else r(before, x, y + off, cw, -off)
+                x += col
+            }
+        }
+        if (b.before == Zone.Bridge || b.after == Zone.Bridge) {
+            r(Color(0xFF26282C), l, y - 3, rt - l, 6f)
+            r(Color(0xFF9A9EA5), l, y - 5, rt - l, 2f); r(Color(0xFF9A9EA5), l, y + 3, rt - l, 2f)
+            for (px in floatArrayOf(l - GC.CURB - 16, rt + GC.CURB)) {
+                r(Color(0xFF6B6F76), px, y - 16, 16f, 32f)
+                r(Color(0xFFC9CCD1), px + 2, y - 14, 12f, 26f)
+            }
+        }
+    }
+
+    /** Curb stripes, lane dashes and other details that repeat along the road. */
+    private fun DrawScope.drawMarkings(e: GameEngine) {
+        val left = e.laneCenter(0) - GC.LANE_W / 2
         var y = -GC.DASH_PERIOD + e.roadOffset
-        val stripe = mix(CurbRed, Color(0xFF4A321C), hills)
-        val dash = Color.White.copy(alpha = 1f - 0.6f * hills)
-        while (y < h + GC.DASH_PERIOD) {
-            r(stripe, left - GC.CURB, y, GC.CURB, 30f)
-            val rwY = e.roadRightAt(y + 15f) - left
-            r(stripe, left + rwY, y, GC.CURB, 30f)
-            r(dash, left + GC.LANE_W - 2, y, 4f, 30f)
-            // Second divider only where the third lane is fully open; arrows warn of the lane ending.
-            val closing = e.narrowAtY(y + 15f)
-            if (closing == 0f) r(dash, left + 2 * GC.LANE_W - 2, y, 4f, 30f)
-            else if (closing < 0.9f) {
-                val ax = left + 2 * GC.LANE_W + GC.LANE_W * 0.3f * (1 - closing)
-                for (k in 0 until 4) r(Color.White.copy(alpha = 0.8f), ax + 12 - k * 4f, y + k * 4f, 4f, 4f) // pixel merge arrow
+        while (y < e.worldH + GC.DASH_PERIOD) {
+            val row = y + 15f
+            val zone = e.zoneAtY(row)
+            val l = e.roadLeftAt(row); val rt = e.roadRightAt(row)
+            val hills = zone == Zone.Hills
+            val stripe = if (hills) Color(0xFF4A321C) else CurbRed
+            r(stripe, l - GC.CURB, y, GC.CURB, 30f)
+            r(stripe, rt, y, GC.CURB, 30f)
+
+            // The divider beside a closed lane is left out; arrows show where to merge while it closes.
+            val closing = e.narrowAtY(row)
+            val side = e.narrowSideAtY(row).takeIf { closing > 0f }
+            val dash = Color.White.copy(alpha = if (hills) 0.4f else 1f)
+            if (side != Side.Left) r(dash, left + GC.LANE_W - 2, y, 4f, 30f)
+            if (side != Side.Right) r(dash, left + 2 * GC.LANE_W - 2, y, 4f, 30f)
+            if (side != null && closing < 0.9f) {
+                val inset = GC.LANE_W * 0.3f * (1 - closing)
+                for (k in 0 until 4) { // pixel merge arrow, pointing away from the closing lane
+                    val ax = if (side == Side.Right) left + 2 * GC.LANE_W + inset + 12 - k * 4f else left + GC.LANE_W - inset - 16 + k * 4f
+                    r(Color.White.copy(alpha = 0.8f), ax, y + k * 4f, 4f, 4f)
+                }
             }
-            if (hills > 0.01f) { // pebbles on the dirt track
-                r(Color(0xFF5A4126).copy(alpha = hills), left + rw * 0.2f, y + 12, 3f, 3f)
-                r(Color(0xFF9B7A4E).copy(alpha = hills), left + rw * 0.75f, y + 40, 4f, 3f)
+            if (hills) { // pebbles on the dirt track
+                r(Color(0xFF5A4126), left + GC.ROAD_W * 0.2f, y + 12, 3f, 3f)
+                r(Color(0xFF9B7A4E), left + GC.ROAD_W * 0.75f, y + 20, 4f, 3f)
             }
-            if (water > 0.01f) { // bridge railings and posts
-                val rail = Color(0xFFB0B4BA).copy(alpha = water)
-                r(Color(0xFF3A3D42).copy(alpha = water), left - GC.CURB - 8, y, 6f, 10f)
-                r(Color(0xFF3A3D42).copy(alpha = water), left + rwY + GC.CURB + 2, y, 6f, 10f)
-                r(rail, left - GC.CURB - 7, y - GC.DASH_PERIOD, 4f, GC.DASH_PERIOD)
-                r(rail, left + rwY + GC.CURB + 3, y - GC.DASH_PERIOD, 4f, GC.DASH_PERIOD)
+            if (zone == Zone.Bridge) { // railing posts
+                r(Post, l - GC.CURB - 8, y, 6f, 10f)
+                r(Post, rt + GC.CURB + 2, y, 6f, 10f)
             }
             y += GC.DASH_PERIOD
         }

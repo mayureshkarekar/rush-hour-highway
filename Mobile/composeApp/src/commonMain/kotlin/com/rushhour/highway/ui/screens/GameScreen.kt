@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rushhour.highway.ui.format.formatDistance
 import com.rushhour.highway.domain.model.DistanceUnit
+import com.rushhour.highway.domain.engine.Side
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
 import com.rushhour.highway.domain.engine.GC
@@ -160,23 +161,25 @@ private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit)
     }
 }
 
-/** Blinking banner before the road narrows to two lanes (Jungle and Bridge). */
+/** Blinking banner before a lane ends, saying which one. */
 @Composable
 private fun NarrowWarning(session: GameViewModel, unit: DistanceUnit) {
     session.frame
-    val meters = session.hud?.narrowAheadMeters
+    val hud = session.hud
+    val meters = hud?.narrowAheadMeters
+    val side = hud?.narrowAheadSide
     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 96.dp), contentAlignment = Alignment.TopCenter) {
-        if (meters == null) return@Box
+        if (meters == null || side == null) return@Box
         if ((session.frame / 20) % 4 == 3L) return@Box
         Row(
             Modifier.background(Color(0xFFFF8A3D)).border(3.dp, Color(0xFF111111)).padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            NarrowSign()
+            NarrowSign(side)
             Column {
-                Text("ROAD NARROWS", style = MaterialTheme.typography.labelLarge, color = Color(0xFF111111))
-                Text("2 LANES IN " + formatDistance(meters.toDouble(), unit), style = MaterialTheme.typography.bodyMedium, color = Color(0xFF3A1A00))
+                Text(if (side == Side.Left) "LEFT LANE ENDS" else "RIGHT LANE ENDS", style = MaterialTheme.typography.labelLarge, color = Color(0xFF111111))
+                Text("KEEP ${if (side == Side.Left) "RIGHT" else "LEFT"} - " + formatDistance(meters.toDouble(), unit), style = MaterialTheme.typography.bodyMedium, color = Color(0xFF3A1A00))
             }
         }
     }
@@ -192,16 +195,17 @@ private fun PauseIcon() {
     }
 }
 
-/** Pixel "road narrows" sign: diamond with two lines converging. */
+/** Pixel "lane ends" sign: diamond with one straight road edge and the ending lane's edge bending in. */
 @Composable
-private fun NarrowSign() {
+private fun NarrowSign(side: Side) {
     Canvas(Modifier.size(28.dp)) {
         val u = size.width / 14f
         fun px(x: Int, y: Int, w: Int = 1, h: Int = 1) =
             drawRect(Color(0xFF111111), Offset(x * u, y * u), androidx.compose.ui.geometry.Size(w * u, h * u))
         for (i in 0..6) { px(6 - i, i); px(7 + i, i); px(6 - i, 13 - i); px(7 + i, 13 - i) }
-        px(4, 3, 1, 3); px(5, 6, 1, 2); px(6, 8, 1, 3)   // left edge bending in
-        px(9, 3, 1, 3); px(8, 6, 1, 2); px(7, 8, 1, 3)   // right edge bending in
+        // The sign is read bottom to top, like the road ahead.
+        if (side == Side.Left) { px(4, 8, 1, 3); px(5, 6, 1, 2); px(6, 3, 1, 3); px(9, 3, 1, 8) }
+        else { px(9, 8, 1, 3); px(8, 6, 1, 2); px(7, 3, 1, 3); px(4, 3, 1, 8) }
     }
 }
 
