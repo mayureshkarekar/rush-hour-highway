@@ -58,6 +58,8 @@ class GameEngine(
     /** Run times (s) of recent crashes, for the reposition rule. */
     private val recentCrashes = ArrayDeque<Float>()
     private var repositionDue = false
+    /** Cars and weavers spawned since the last truck; starts high enough to allow one straight away. */
+    private var spawnsSinceTruck = GC.TRUCK_MIN_VEHICLES_BETWEEN
 
     fun laneCenter(lane: Int) = roadLeft + lane * GC.LANE_W + GC.LANE_W / 2
 
@@ -151,7 +153,8 @@ class GameEngine(
         val lane = rng.nextInt(activeLanes)
         val y = GC.T_SPAWN_Y
         if (traffic.any { it.lane == lane && abs(it.y - y) < GC.T_OVERLAP }) return
-        val roll = rng.nextFloat()
+        // When a truck isn't allowed yet, roll only among cars and weavers so the spawn isn't wasted.
+        val roll = if (truckAllowed(y)) rng.nextFloat() else GC.TRUCK_CHANCE + rng.nextFloat() * (1 - GC.TRUCK_CHANCE)
         val car = when {
             roll < GC.TRUCK_CHANCE -> TrafficCar(
                 laneCenter(lane), y, lane, TrafficType.Truck, GC.TRUCK_W, GC.TRUCK_H, GC.TRUCK_SPEED, GC.TRUCK_COLOR, 0f,
@@ -170,7 +173,12 @@ class GameEngine(
             )
         }
         traffic += car
+        if (car.type == TrafficType.Truck) spawnsSinceTruck = 0 else spawnsSinceTruck++
     }
+
+    /** Trucks come one at a time: other vehicles in between, and no truck close by in any lane. */
+    private fun truckAllowed(y: Float) = spawnsSinceTruck >= GC.TRUCK_MIN_VEHICLES_BETWEEN &&
+        traffic.none { it.type == TrafficType.Truck && abs(it.y - y) < GC.TRUCK_SPACING }
 
     /**
      * Random speed for a new car or weaver. Grows with distance, but stays below the player's speed

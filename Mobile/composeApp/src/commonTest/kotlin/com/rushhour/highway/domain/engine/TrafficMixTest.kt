@@ -1,6 +1,7 @@
 package com.rushhour.highway.domain.engine
 
 import com.rushhour.highway.domain.model.Difficulty
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -49,5 +50,49 @@ class TrafficMixTest {
             }
             assertMixed(seen, "$level with repeated crashes")
         }
+    }
+
+    /** Runs the game and calls [onSpawn] with each new vehicle and the traffic already on the road. */
+    private fun watchSpawns(level: Difficulty, startAt: Float, crashing: Boolean, onSpawn: (TrafficCar, List<TrafficCar>) -> Unit) {
+        val e = GameEngine(500f, 900f, Random(7), level)
+        e.setDistance(startAt)
+        val gas = GameInput().apply { accelerate = true }
+        var before = emptyList<TrafficCar>()
+        repeat(180 * 60) { frame ->
+            e.player.health = GC.MAX_HEALTH
+            if (crashing && frame % 120 == 0) e.player.speed = GC.POST_CRASH_MIN_SPEED
+            e.step(gas, 1f, none)
+            e.traffic.filter { it !in before }.forEach { new -> onSpawn(new, e.traffic.filter { it !== new }) }
+            before = e.traffic.toList()
+        }
+    }
+
+    private fun forEachCase(check: (Difficulty, Float, Boolean) -> Unit) {
+        for (level in Difficulty.entries) for (km in listOf(0, 10)) for (crashing in listOf(false, true)) check(level, km * 1000f, crashing)
+    }
+
+    @Test fun otherVehiclesSpawnBetweenTrucks() = forEachCase { level, startAt, crashing ->
+        var sinceTruck = GC.TRUCK_MIN_VEHICLES_BETWEEN
+        watchSpawns(level, startAt, crashing) { new, _ ->
+            if (new.type == TrafficType.Truck) {
+                assertTrue(sinceTruck >= GC.TRUCK_MIN_VEHICLES_BETWEEN, "$level at $startAt m: only $sinceTruck vehicles between trucks")
+                sinceTruck = 0
+            } else sinceTruck++
+        }
+    }
+
+    @Test fun trucksKeepTheirDistanceInEveryLane() = forEachCase { level, startAt, crashing ->
+        watchSpawns(level, startAt, crashing) { new, others ->
+            if (new.type != TrafficType.Truck) return@watchSpawns
+            val nearest = others.filter { it.type == TrafficType.Truck }.minOfOrNull { abs(it.y - new.y) } ?: return@watchSpawns
+            // Vehicles move a little in the frame they spawn, hence the small tolerance.
+            assertTrue(nearest >= GC.TRUCK_SPACING - 1f, "$level at $startAt m: trucks only $nearest apart")
+        }
+    }
+
+    @Test fun trucksStillAppearRegularly() = forEachCase { level, startAt, crashing ->
+        var trucks = 0; var total = 0
+        watchSpawns(level, startAt, crashing) { new, _ -> total++; if (new.type == TrafficType.Truck) trucks++ }
+        assertTrue(trucks / total.toFloat() in 0.08f..0.3f, "$level at $startAt m (crashing=$crashing): $trucks trucks of $total")
     }
 }

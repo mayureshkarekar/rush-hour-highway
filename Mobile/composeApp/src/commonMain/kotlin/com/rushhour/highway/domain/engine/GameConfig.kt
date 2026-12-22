@@ -79,6 +79,10 @@ object GC {
     const val TRUCK_CHANCE = 0.25f
     const val WEAVER_CHANCE = 0.8f
     const val TRUCK_SPEED = 2f
+    /** At least this many cars or weavers spawn between two trucks. */
+    const val TRUCK_MIN_VEHICLES_BETWEEN = 2
+    /** No truck spawns within this distance of another one, in any lane (spec px; about half a screen or more). */
+    const val TRUCK_SPACING = 500f
     const val CAR_SPEED_MIN = 3f
     const val CAR_SPEED_RANGE = 3f
     const val WEAVER_SPEED_MIN = 5f
