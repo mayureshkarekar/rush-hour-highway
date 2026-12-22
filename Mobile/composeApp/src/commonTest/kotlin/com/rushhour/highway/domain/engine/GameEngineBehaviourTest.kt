@@ -139,6 +139,22 @@ class GameEngineBehaviourTest {
         assertTrue(e.traffic.none { overlapsPadded(e.player, it, GC.REPOSITION_CLEAR_PAD) }, "space around the car is cleared")
     }
 
+    @Test fun repositionClearsTrafficAroundTheNewSpot() {
+        val e = engine() // player starts in lane 1
+        val ev = Repositions()
+        e.crashOnce(ev); e.crashOnce(ev)
+        // Every lane has a car right ahead, so the car has to land next to one.
+        val ahead = List(GC.LANES) { lane -> car(e.laneCenter(lane), e.player.y - 90f, 3f, lane).also { e.addTraffic(it) } }
+        e.player.invuln = 0f
+        e.addTraffic(car(e.player.x, e.player.y, 3f))
+        e.step(GameInput(), 1f, ev)
+
+        assertEquals(1, ev.count)
+        val landedIn = (0 until GC.LANES).first { e.laneCenter(it) == e.player.x }
+        assertFalse(ahead[landedIn] in e.traffic, "the car in the way is removed")
+        assertTrue(e.traffic.none { overlapsPadded(e.player, it, GC.REPOSITION_CLEAR_PAD) })
+    }
+
     @Test fun spreadOutCrashesDoNotReposition() {
         val e = engine()
         val ev = Repositions()
@@ -264,6 +280,17 @@ class GameEngineBehaviourTest {
         e.addTraffic(truck); e.addTraffic(car)
         e.step(GameInput(), 1f, none)
         assertEquals(2, car.lane)
+    }
+
+    @Test fun carOvertakesEverySlowVehicle() {
+        for (type in listOf(TrafficType.Truck, TrafficType.Bus, TrafficType.Tractor)) {
+            val e = engine()
+            val slow = TrafficCar(e.laneCenter(2), 200f, 2, type, type.w, type.h, 2f, 0, 0f)
+            val car = car(e.laneCenter(2), 200f + (type.h + GC.P_H) / 2 + 40f, 5f, lane = 2)
+            e.addTraffic(slow); e.addTraffic(car)
+            e.step(GameInput(), 1f, none)
+            assertEquals(1, car.lane, "$type")
+        }
     }
 
     @Test fun trucksDoNotOvertake() {

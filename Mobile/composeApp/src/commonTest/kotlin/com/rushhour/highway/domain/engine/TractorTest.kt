@@ -31,6 +31,24 @@ class TractorTest {
         assertEquals(setOf(Side.Left, Side.Right), edgeSides)
     }
 
+    @Test fun tractorGoesBackToTheEdgeWhenItsLaneReopens() {
+        val closure = ZoneMap.NARROWINGS.first() // the right lane
+        val e = engine()
+        e.player.x = e.laneCenter(0) // out of the way
+        val t = TrafficCar(e.laneCenter(2), 300f, 2, TrafficType.Tractor, TrafficType.Tractor.w, TrafficType.Tractor.h, 10f, 0, 0f)
+        t.edgeSide = Side.Right
+        e.addTraffic(t)
+        fun driveAt(meters: Float) {
+            e.setDistance(meters)
+            repeat(90) { e.player.speed = 10f; e.step(GameInput(), 1f, none) } // the tractor stays level on screen
+        }
+        driveAt(closure.start + 50f)
+        assertEquals(1, t.lane, "merges out of the closed lane")
+        driveAt(closure.end + 50f)
+        assertEquals(2, t.lane, "returns to the outer lane")
+        assertEquals(e.roadRight - GC.TRACTOR_EDGE_GAP, t.x + t.w / 2, 0.5f, "hugs the edge again")
+    }
+
     @Test fun onlyOneTractorAtATime() {
         for (level in Difficulty.entries) for (seed in 1..10) {
             val e = engine(seed, level)
