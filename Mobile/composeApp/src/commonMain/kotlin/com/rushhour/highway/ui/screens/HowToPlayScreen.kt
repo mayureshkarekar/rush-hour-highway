@@ -30,6 +30,7 @@ private val SECTIONS = listOf(
     "Tips" to listOf(
         "Repair kits appear every 1000 m (+50 health).",
         "Nitro empties fast and refills slowly.",
+        "Car colour tells its speed: blue is slow, then green, yellow, purple.",
         "Orange cars change lanes without warning.",
         "Grey trucks are slow and long; cars overtake them.",
         "The road is clear for the first few seconds.",

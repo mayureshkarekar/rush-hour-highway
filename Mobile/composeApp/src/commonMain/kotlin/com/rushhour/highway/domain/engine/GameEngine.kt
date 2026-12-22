@@ -168,25 +168,21 @@ class GameEngine(
     private fun spawnTraffic() {
         val y = GC.T_SPAWN_Y
         val lane = openLanesAtY(y).random(rng)
-        if (traffic.any { it.lane == lane && abs(it.y - y) < GC.T_OVERLAP }) return
+        if (traffic.any { abs(it.y - y) < if (it.lane == lane) GC.SPAWN_GAP_SAME_LANE else GC.SPAWN_GAP_OTHER_LANE }) return
         // When a truck isn't allowed yet, roll only among cars and weavers so the spawn isn't wasted.
         val roll = if (truckAllowed(y)) rng.nextFloat() else GC.TRUCK_CHANCE + rng.nextFloat() * (1 - GC.TRUCK_CHANCE)
+        val x = laneCenter(lane)
         val car = when {
             roll < GC.TRUCK_CHANCE -> TrafficCar(
-                laneCenter(lane), y, lane, TrafficType.Truck, GC.TRUCK_W, GC.TRUCK_H, GC.TRUCK_SPEED, GC.TRUCK_COLOR, 0f,
+                x, y, lane, TrafficType.Truck, GC.TRUCK_W, GC.TRUCK_H, trafficSpeed(GC.TRUCK_SPEED_MIN, GC.TRUCK_SPEED_MAX), GC.TRUCK_COLOR, 0f,
             )
             roll > GC.WEAVER_CHANCE -> TrafficCar(
-                laneCenter(lane), y, lane, TrafficType.Weaver, GC.P_W, GC.P_H,
-                trafficSpeed(GC.WEAVER_SPEED_MIN, GC.WEAVER_SPEED_RANGE, GC.WEAVER_DIFF_SCALE),
-                GC.WEAVER_COLOR,
+                x, y, lane, TrafficType.Weaver, GC.P_W, GC.P_H, trafficSpeed(GC.WEAVER_SPEED_MIN, GC.WEAVER_SPEED_MAX), GC.WEAVER_COLOR,
                 GC.WEAVER_INIT_MIN + rng.nextFloat() * GC.WEAVER_INIT_RANGE,
             )
-            else -> TrafficCar(
-                laneCenter(lane), y, lane, TrafficType.Car, GC.P_W, GC.P_H,
-                trafficSpeed(GC.CAR_SPEED_MIN, GC.CAR_SPEED_RANGE, GC.CAR_DIFF_SCALE),
-                GC.TRAFFIC_COLORS[rng.nextInt(GC.TRAFFIC_COLORS.size)],
-                0f,
-            )
+            else -> CarModel.entries.random(rng).let {
+                TrafficCar(x, y, lane, TrafficType.Car, GC.P_W, GC.P_H, trafficSpeed(it.minSpeed, it.maxSpeed), it.color, 0f)
+            }
         }
         traffic += car
         if (car.type == TrafficType.Truck) spawnsSinceTruck = 0 else spawnsSinceTruck++
@@ -197,16 +193,14 @@ class GameEngine(
         traffic.none { it.type == TrafficType.Truck && abs(it.y - y) < GC.TRUCK_SPACING }
 
     /**
-     * Random speed for a new car or weaver. Grows with distance, but stays below the player's speed
-     * (see [GC.TRAFFIC_MAX_SPEED_RATIO]) and never drops under truck speed.
+     * Random speed for a new vehicle within its range. All ranges are scaled by the same factor, so the
+     * order (trucks, blue, green, yellow, purple) holds at any distance and difficulty.
      */
-    private fun trafficSpeed(base: Float, range: Float, diffScale: Float): Float {
-        // Limit the growth, not the result, so speeds still vary late in a run.
-        val maxGrowth = level.maxSpeed * GC.TRAFFIC_MAX_SPEED_RATIO / (base + range)
-        val growth = min(1 + (difficulty - 1) * diffScale, maxGrowth)
-        val speed = (base + rng.nextFloat() * range) * growth
-        // After a crash the player is slow for a moment, so match that too.
-        return max(GC.TRUCK_SPEED, min(speed, player.speed * GC.TRAFFIC_MAX_SPEED_RATIO))
+    private fun trafficSpeed(min: Float, max: Float): Float {
+        val maxGrowth = level.maxSpeed * GC.TRAFFIC_MAX_SPEED_RATIO / GC.WEAVER_SPEED_MAX
+        val growth = min(1 + (difficulty - 1) * GC.TRAFFIC_GROWTH, maxGrowth)
+        val pace = (player.speed / level.maxSpeed).coerceIn(GC.TRAFFIC_MIN_PACE, 1f)
+        return (min + rng.nextFloat() * (max - min)) * growth * pace
     }
 
     /**
@@ -338,6 +332,20 @@ class GameEngine(
         }
     }
 
+    /** Drivers keep [GC.FOLLOW_GAP] to the vehicle ahead in their lane and speed up again when it's clear. */
+    private fun keepDistance(dt: Float) {
+        for (t in traffic) {
+            val ahead = traffic.filter { it !== t && it.lane == t.lane && it.y < t.y }.maxByOrNull { it.y }
+            val gap = ahead?.let { t.y - it.y - (t.h + it.h) / 2 }
+            if (gap != null && gap < GC.FOLLOW_GAP) {
+                val closeness = 1 - max(0f, gap) / GC.FOLLOW_GAP
+                t.speed = min(t.speed, max(0f, ahead.speed - GC.FOLLOW_EASE * closeness))
+            } else {
+                t.speed = min(t.cruiseSpeed, t.speed + GC.TRAFFIC_ACC * dt)
+            }
+        }
+    }
+
     private fun updateTraffic(dt: Float, events: GameEvents) {
         val it = traffic.iterator()
         while (it.hasNext()) {
@@ -351,7 +359,7 @@ class GameEngine(
             if (t.type == TrafficType.Weaver) {
                 t.laneTimer -= dt
                 if (t.laneTimer <= 0) {
-                    val choices = listOf(-1, 1).filter { t.lane + it in lanesHere }
+                    val choices = listOf(-1, 1).filter { t.lane + it in lanesHere && laneFreeOfTraffic(t, t.lane + it) }
                     if (choices.isNotEmpty()) {
                         t.lane += choices[rng.nextInt(choices.size)]
                         t.targetX = laneCenter(t.lane)
@@ -393,6 +401,7 @@ class GameEngine(
             }
         }
         separateTraffic()
+        keepDistance(dt)
         if (repositionDue && !isGameOver) reposition(events)
         repositionDue = false
     }
@@ -422,7 +431,7 @@ class GameEngine(
     /** Cars and weavers pull into a free neighbouring lane (left first) to pass a slower truck ahead. */
     private fun overtakeTruck(t: TrafficCar, lanes: IntRange) {
         traffic.firstOrNull {
-            it !== t && it.type == TrafficType.Truck && it.lane == t.lane && it.y < t.y && it.speed < t.speed &&
+            it !== t && it.type == TrafficType.Truck && it.lane == t.lane && it.y < t.y && it.speed < t.cruiseSpeed &&
                 t.y - it.y < (t.h + it.h) / 2 + GC.OVERTAKE_LOOKAHEAD
         } ?: return
         for (lane in intArrayOf(t.lane - 1, t.lane + 1)) {
@@ -433,12 +442,13 @@ class GameEngine(
         }
     }
 
+    private fun alongside(t: TrafficCar, o: Box2) = abs(o.y - t.y) < (o.h + t.h) / 2 + GC.OVERTAKE_CLEARANCE
+
+    private fun laneFreeOfTraffic(t: TrafficCar, lane: Int) = traffic.none { it !== t && it.lane == lane && alongside(t, it) }
+
     /** True when [lane] has room beside [t]: no traffic there, and the player isn't alongside. */
-    private fun laneClearFor(t: TrafficCar, lane: Int): Boolean {
-        fun alongside(o: Box2) = abs(o.y - t.y) < (o.h + t.h) / 2 + GC.OVERTAKE_CLEARANCE
-        if (traffic.any { it !== t && it.lane == lane && alongside(it) }) return false
-        return !(laneOf(player.x) == lane && alongside(player))
-    }
+    private fun laneClearFor(t: TrafficCar, lane: Int) =
+        laneFreeOfTraffic(t, lane) && !(laneOf(player.x) == lane && alongside(t, player))
 
     private fun processNearMiss(t: TrafficCar): Boolean {
         if (t.nmAwarded) return false

@@ -210,13 +210,13 @@ class GameEngineBehaviourTest {
         e.addTraffic(ahead); e.addTraffic(behind)
         e.step(GameInput(), 1f, none)
         assertEquals(GC.P_H + GC.MIN_CAR_GAP, behind.y - ahead.y, 0.001f)
-        assertEquals(2f, behind.speed, "car behind matches the slower car ahead")
+        assertTrue(behind.speed <= 2f, "car behind slows to open the gap")
     }
 
     // --- Overtaking trucks ---
 
     private fun truck(lane: Int, y: Float, e: GameEngine) =
-        TrafficCar(e.laneCenter(lane), y, lane, TrafficType.Truck, GC.TRUCK_W, GC.TRUCK_H, GC.TRUCK_SPEED, 0, 0f)
+        TrafficCar(e.laneCenter(lane), y, lane, TrafficType.Truck, GC.TRUCK_W, GC.TRUCK_H, 2f, 0, 0f)
 
     /** A car just behind a truck, close enough that it wants to overtake. */
     private fun carBehind(t: TrafficCar, e: GameEngine, speed: Float = 5f) =

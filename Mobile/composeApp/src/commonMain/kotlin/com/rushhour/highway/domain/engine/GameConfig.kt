@@ -67,7 +67,9 @@ object GC {
     const val TRAFFIC_START_DELAY_S = 4f
 
     // Traffic
-    const val T_OVERLAP = 220f
+    /** A vehicle spawns at least this far from others in its lane, and from those in other lanes (centre to centre). */
+    const val SPAWN_GAP_SAME_LANE = 220f
+    const val SPAWN_GAP_OTHER_LANE = 150f
     const val T_SPAWN_Y = -150f
     const val T_LANE_CHANGE_SPEED = 3f
     const val T_LANE_SNAP = 2f
@@ -78,29 +80,38 @@ object GC {
     const val WEAVER_INIT_RANGE = 100f
     const val TRUCK_CHANCE = 0.25f
     const val WEAVER_CHANCE = 0.8f
-    const val TRUCK_SPEED = 2f
+    // Speeds before the growth below. Every kind of vehicle has its own range, so players can learn them.
+    const val TRUCK_SPEED_MIN = 1.8f
+    const val TRUCK_SPEED_MAX = 2.8f
     /** At least this many cars or weavers spawn between two trucks. */
     const val TRUCK_MIN_VEHICLES_BETWEEN = 2
     /** No truck spawns within this distance of another one, in any lane (spec px; about half a screen or more). */
     const val TRUCK_SPACING = 500f
-    const val CAR_SPEED_MIN = 3f
-    const val CAR_SPEED_RANGE = 3f
-    const val WEAVER_SPEED_MIN = 5f
-    const val WEAVER_SPEED_RANGE = 3f
-    const val CAR_DIFF_SCALE = 0.2f
-    const val WEAVER_DIFF_SCALE = 0.15f
+    const val WEAVER_SPEED_MIN = 5.5f
+    const val WEAVER_SPEED_MAX = 8f
+    /** Traffic gets faster with difficulty, by this share per level ... */
+    const val TRAFFIC_GROWTH = 0.2f
     /**
-     * Fastest a car or weaver may go, as a share of the player's speed. Traffic spawns ahead, so anything
-     * faster than the player drives off the top unseen and only trucks are left.
+     * ... until the fastest vehicle does this share of the player's top speed. Traffic spawns ahead, so
+     * anything faster than the player drives off the top unseen and only slow vehicles are left.
      */
     const val TRAFFIC_MAX_SPEED_RATIO = 0.7f
+    /** While the player is slow (after a crash), new traffic is slower too, down to this share. */
+    const val TRAFFIC_MIN_PACE = 0.4f
     const val T_OFF_BOTTOM = 150f
     const val T_OFF_TOP = -400f
+    /** Bumper-to-bumper gap that is always enforced, even right after a forced merge. */
     const val MIN_CAR_GAP = 12f
+    /** Drivers slow down to keep this gap to the vehicle ahead (spec px; more than a car length). */
+    const val FOLLOW_GAP = 70f
+    /** How much slower than the vehicle ahead a driver goes when right behind it, to open the gap again. */
+    const val FOLLOW_EASE = 2f
+    /** Speed regained per frame once the lane ahead is clear. */
+    const val TRAFFIC_ACC = 0.05f
     /** A car starts overtaking a truck when the gap between them is under this (spec px). */
-    const val OVERTAKE_LOOKAHEAD = 60f
+    const val OVERTAKE_LOOKAHEAD = 110f
     /** Free space needed in the target lane, beyond the two vehicles' half-lengths (spec px). */
-    const val OVERTAKE_CLEARANCE = 40f
+    const val OVERTAKE_CLEARANCE = 70f
     const val TRUCK_W = 36f
     const val TRUCK_H = 100f
 
@@ -143,7 +154,6 @@ object GC {
 
     const val MAX_DT = 3f
 
-    val TRAFFIC_COLORS = longArrayOf(0xFF337AB7, 0xFF5CB85C, 0xFFF0AD4E, 0xFF8E44AD)
     const val TRUCK_COLOR = 0xFFDDDDDD
     const val WEAVER_COLOR = 0xFFF39C12
     const val PLAYER_COLOR = 0xFFFF3333
