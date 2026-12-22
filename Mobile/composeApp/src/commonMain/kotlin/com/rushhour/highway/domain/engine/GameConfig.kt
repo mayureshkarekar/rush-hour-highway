@@ -85,6 +85,11 @@ object GC {
     const val WEAVER_SPEED_RANGE = 3f
     const val CAR_DIFF_SCALE = 0.2f
     const val WEAVER_DIFF_SCALE = 0.15f
+    /**
+     * Fastest a car or weaver may go, as a share of the player's speed. Traffic spawns ahead, so anything
+     * faster than the player drives off the top unseen and only trucks are left.
+     */
+    const val TRAFFIC_MAX_SPEED_RATIO = 0.7f
     const val T_OFF_BOTTOM = 150f
     const val T_OFF_TOP = -400f
     const val MIN_CAR_GAP = 12f

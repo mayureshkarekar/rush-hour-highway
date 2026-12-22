@@ -1,10 +1,10 @@
 # Progress
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-22_
 
 ## Current state
 - Mobile app (`Mobile/`): all screens and navigation from `APP_FLOW.md` done; pixel theme and font bundled.
-- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 108 unit tests.
+- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 110 unit tests.
 - Gameplay additions: 4 s traffic-free start, cars overtake trucks, reposition after 3 crashes in 5 s (APP_FLOW §6).
 - UI: exit confirmation (Back on Home + Exit button), new control layout (◀ BRK … NOS ▶), drawn pause icon.
 - Android: sound + vibration via `AndroidFeedback.kt`. Engine tone reworked to a soft hum; user to confirm it sounds right.
@@ -23,6 +23,7 @@ _Last updated: 2026-12-21_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-22: fixed truck-only traffic late in runs and after crashes (car speed grew past the player's; now limited). Tests: `TrafficMixTest`.
 - 2026-12-21: exit confirmation, engine sound fixed (was stuck muted after refactor) and softened, 4 s clear start, overtaking, reposition after crash streak, new controls + pause icon; docs updated.
 - 2026-12-21: clean-architecture refactor on feature/android/foundation (domain/data/presentation/ui layers, AppViewModel, GameViewModel, use cases); tests 19 → 92; idle auto-pause dropped.
 - 2026-12-21: cleanup of root and Mobile folders; added CLAUDE.md, PROGRESS.md, .claude/settings.json, git.

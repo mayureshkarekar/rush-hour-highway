@@ -158,18 +158,31 @@ class GameEngine(
             )
             roll > GC.WEAVER_CHANCE -> TrafficCar(
                 laneCenter(lane), y, lane, TrafficType.Weaver, GC.P_W, GC.P_H,
-                (GC.WEAVER_SPEED_MIN + rng.nextFloat() * GC.WEAVER_SPEED_RANGE) * (1 + (difficulty - 1) * GC.WEAVER_DIFF_SCALE),
+                trafficSpeed(GC.WEAVER_SPEED_MIN, GC.WEAVER_SPEED_RANGE, GC.WEAVER_DIFF_SCALE),
                 GC.WEAVER_COLOR,
                 GC.WEAVER_INIT_MIN + rng.nextFloat() * GC.WEAVER_INIT_RANGE,
             )
             else -> TrafficCar(
                 laneCenter(lane), y, lane, TrafficType.Car, GC.P_W, GC.P_H,
-                (GC.CAR_SPEED_MIN + rng.nextFloat() * GC.CAR_SPEED_RANGE) * (1 + (difficulty - 1) * GC.CAR_DIFF_SCALE),
+                trafficSpeed(GC.CAR_SPEED_MIN, GC.CAR_SPEED_RANGE, GC.CAR_DIFF_SCALE),
                 GC.TRAFFIC_COLORS[rng.nextInt(GC.TRAFFIC_COLORS.size)],
                 0f,
             )
         }
         traffic += car
+    }
+
+    /**
+     * Random speed for a new car or weaver. Grows with distance, but stays below the player's speed
+     * (see [GC.TRAFFIC_MAX_SPEED_RATIO]) and never drops under truck speed.
+     */
+    private fun trafficSpeed(base: Float, range: Float, diffScale: Float): Float {
+        // Limit the growth, not the result, so speeds still vary late in a run.
+        val maxGrowth = level.maxSpeed * GC.TRAFFIC_MAX_SPEED_RATIO / (base + range)
+        val growth = min(1 + (difficulty - 1) * diffScale, maxGrowth)
+        val speed = (base + rng.nextFloat() * range) * growth
+        // After a crash the player is slow for a moment, so match that too.
+        return max(GC.TRUCK_SPEED, min(speed, player.speed * GC.TRAFFIC_MAX_SPEED_RATIO))
     }
 
     /**
