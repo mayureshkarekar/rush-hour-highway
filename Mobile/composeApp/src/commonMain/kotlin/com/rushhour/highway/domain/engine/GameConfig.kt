@@ -204,6 +204,20 @@ object GC {
     const val POST_CRASH_MIN_SPEED = 1f
     const val CRASH_SPEED_REDUCTION = 2f
 
+    // Riding the road edge or a lane divider. Traffic drives mid-lane, so those strips would be a safe hiding place.
+    /** The car counts as on a line when its centre is this far from the middle of a lane: just enough to miss traffic. */
+    const val LINE_OFFSET = 33f
+    /** Seconds on a line before the car slows down and the warning shows; long enough for any lane change. */
+    const val LINE_GRACE_S = 1f
+    /** Seconds on a line before it also costs health. */
+    const val LINE_DAMAGE_S = 2f
+    /** The car slows to this share of the level's top speed, even with nitro ... */
+    const val LINE_SPEED_RATIO = 0.6f
+    /** ... losing this much speed per frame. */
+    const val LINE_DRAG = 0.15f
+    /** Health lost per second (times the difficulty's damage). */
+    const val LINE_DAMAGE_PER_S = 8f
+
     // Reposition after repeated crashes
     /** This many crashes within [CRASH_STREAK_WINDOW_S] moves the car to a clear lane. */
     const val CRASH_STREAK_COUNT = 3

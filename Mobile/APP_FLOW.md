@@ -75,6 +75,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | Speed by vehicle, slowest first: tractor 1-1.5, truck 1.8-2.8, bus 2-2.9, blue car 3-3.8, green 4-4.8, taxi 4.2-5.6, yellow 5-5.8, purple 6-7; orange weaver 5.5-8. All grow together with distance, up to 70% of the player's top speed, so the order holds and every type keeps appearing | `TrafficType`, `CarModel`, `TRAFFIC_GROWTH`, `TRAFFIC_MAX_SPEED_RATIO` |
 | Vehicles keep a 70 px gap to the one ahead in their lane (slowing down, then speeding up again when it's clear) and spawn at least 150 px apart along the road, 220 px in the same lane | `FOLLOW_GAP`, `SPAWN_GAP_*` |
 | Trucks and buses come one at a time: at least 2 other vehicles between them, and none within 500 px of another in any lane | `TRUCK_MIN_VEHICLES_BETWEEN`, `TRUCK_SPACING` |
+| Staying on the road edge or a lane divider: after 1 s the car slows to 60% of top speed (nitro too) with a warning; from 2 s it also loses 8 health per second (times the difficulty's damage). Normal lane changes are free | `LINE_*` |
 | One tractor at a time. Tractors keep to the left or right road edge, merge in at a lane closure and return to the edge after it; amber blinking light | `TRACTOR_EDGE_GAP` |
 | Scene changes every 3.5 km: City → Village → Jungle → Bridge → Hills, then repeats | `ZoneConfig.ZONE_M` |
 | Lane closures come in every scene: the first at 1.3 km, then every 1.75 km, each 350 m long, closing the right and left lane in turn; the warning names the lane that ends | `ZoneConfig.FIRST_NARROW_M`, `NARROW_*` |

@@ -1,10 +1,10 @@
 # Progress
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-24_
 
 ## Current state
 - Mobile app (`Mobile/`): all screens and navigation from `APP_FLOW.md` done; pixel theme and font bundled.
-- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 130 unit tests.
+- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 139 unit tests.
 - Gameplay additions: 4 s traffic-free start, cars overtake trucks, reposition after 3 crashes in 5 s (APP_FLOW §6).
 - UI: exit confirmation (Back on Home + Exit button), new control layout (◀ BRK … NOS ▶), drawn pause icon.
 - Android: sound + vibration via `AndroidFeedback.kt`. Engine tone reworked to a soft hum; user to confirm it sounds right.
@@ -23,6 +23,7 @@ _Last updated: 2026-12-23_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-24: driving on the road edge or a divider is no longer safe: slowdown, then damage, with banner, sound, vibration and sparks. Tests: `LaneRidingTest`.
 - 2026-12-23: architecture check. Zone, season/time, scenery and view numbers moved into `GameConfig.kt` (`ZoneConfig`, `EnvConfig`, `SceneryType`, `SCENERY_MIX`), gameplay unchanged; 3 missing tests added. Idea for after v1.0.0: split traffic and scenery out of `GameEngine.kt`. New features: write the failing test first.
 - 2026-12-22: tractors are red.
 - 2026-12-22: emergency vehicles and siren removed at the user's request (added in 5f69af8, tuned in 7198418). New runs start on a summer day about 65% of the time, otherwise random season and time; device clock port removed.

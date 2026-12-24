@@ -43,6 +43,7 @@ object GameRenderer {
 
         drawWeather(e, env.season, timeSec)
         drawLighting(e, env.time, blinkHidden)
+        if (e.ridingLine && !blinkHidden) drawSparks(p.x, p.y + p.h / 2, timeSec)
         e.traffic.forEach {
             if (it.type == TrafficType.Tractor) drawBeacon(it.x, it.y + it.h / 2 - 16, timeSec)
         }
@@ -381,6 +382,16 @@ object GameRenderer {
             r(Color.White, p.x - p.w / 2, p.y - p.h / 2, p.w, p.h)
             r(PackRed, p.x - 3, p.y - p.h / 3, 6f, p.h / 3 * 2)
             r(PackRed, p.x - p.w / 3, p.y - 3, p.w / 3 * 2, 6f)
+        }
+    }
+
+    /** Sparks flying back from the rear wheels while the car scrapes along the road edge or a divider. */
+    private fun DrawScope.drawSparks(cx: Float, rear: Float, timeSec: Float) {
+        for (i in 0 until 10) {
+            val age = (timeSec * 4 + i * 0.37f) % 1f
+            val wheel = if (i % 2 == 0) -11f else 11f
+            val spread = ((i * 7) % 9 - 4) * age * 2.5f
+            r((if (i % 3 == 0) Color(0xFFFFF3B0) else Color(0xFFFFA51F)).copy(alpha = 1f - age), cx + wheel + spread, rear + age * 34f, 3f, 3f)
         }
     }
 

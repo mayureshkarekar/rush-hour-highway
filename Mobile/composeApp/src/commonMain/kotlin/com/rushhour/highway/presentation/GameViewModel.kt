@@ -37,6 +37,8 @@ data class HudState(
     val distanceMeters: Float,
     val narrowAheadMeters: Float?,
     val narrowAheadSide: Side? = null,
+    /** The car is being slowed or damaged for staying on the road edge or a divider. */
+    val ridingLine: Boolean = false,
 )
 
 /**
@@ -87,7 +89,7 @@ class GameViewModel(
     /** HUD values, or null before the engine exists. */
     val hud: HudState?
         get() = engine?.let {
-            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide)
+            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide, it.ridingLine)
         }
 
     fun ensureEngine(widthPx: Int, heightPx: Int) {
@@ -140,7 +142,11 @@ class GameViewModel(
 
         override fun onNearMiss(bonus: Float) = haptics.play(HapticPattern.NearMiss)
 
-        override fun onNarrowAhead() {
+        override fun onNarrowAhead() = warn()
+
+        override fun onLineRiding() = warn()
+
+        private fun warn() {
             audio.alert()
             haptics.play(HapticPattern.NearMiss)
         }

@@ -68,6 +68,10 @@ class GameEngine(
     val roadLeft get() = roadLeftAt(player.y)
     val roadRight get() = roadRightAt(player.y)
     val roadW get() = roadRight - roadLeft
+    /** Seconds spent on the road edge or a divider; runs back down in the lane, so quick dips don't reset it. */
+    private var lineSeconds = 0f
+    /** True while the car is slowed (and soon damaged) for staying on the road edge or a divider. */
+    var ridingLine = false; private set
     private var narrowWarned = false
     /** Run times (s) of recent crashes, for the reposition rule. */
     private val recentCrashes = ArrayDeque<Float>()
@@ -99,6 +103,8 @@ class GameEngine(
         // Mobile: holding NOS also accelerates, so it works from low speed (web needs GAS until speed > 2).
         updateSpeed(input.accelerate || input.nitro || player.usingNitro, input.brake, dt)
         updateSteering(input.left, input.right, dt)
+        updateLineRiding(dt, events)
+        if (isGameOver) return
 
         stats.maxSpeed = max(stats.maxSpeed, player.speed)
         stats.elapsedSeconds += dt / 60f
@@ -149,7 +155,9 @@ class GameEngine(
     }
 
     private fun updateSpeed(accelerating: Boolean, braking: Boolean, dt: Float) = with(player) {
+        val lineSpeed = level.maxSpeed * GC.LINE_SPEED_RATIO
         when {
+            ridingLine && !braking && speed >= lineSpeed -> speed = max(lineSpeed, speed - GC.LINE_DRAG * dt)
             accelerating || usingNitro -> if (speed < maxSpeed) speed += GC.ACC * (if (usingNitro) GC.NITRO_ACC_MULT else 1f) * dt
             braking -> if (speed > 0) speed = max(0f, speed - GC.ACC * GC.BRAKE_MULT * dt)
             speed > GC.COAST_MIN -> speed -= GC.DECEL * dt
@@ -161,6 +169,27 @@ class GameEngine(
         if (left) x -= GC.SIDE_SPEED * dt
         if (right) x += GC.SIDE_SPEED * dt
         x = x.coerceIn(roadLeft + w / 2, roadRight - w / 2)
+    }
+
+    /** Staying on the road edge or a divider slows the car, then costs health: no traffic ever comes there. */
+    private fun updateLineRiding(dt: Float, events: GameEvents) {
+        val seconds = dt / 60f
+        val onLine = player.speed > 0f && abs(player.x - laneCenter(laneOf(player.x))) > GC.LINE_OFFSET
+        lineSeconds = (lineSeconds + if (onLine) seconds else -seconds).coerceIn(0f, GC.LINE_DAMAGE_S)
+        val riding = onLine && lineSeconds >= GC.LINE_GRACE_S
+        if (riding && !ridingLine) events.onLineRiding()
+        ridingLine = riding
+        if (riding && lineSeconds >= GC.LINE_DAMAGE_S) {
+            player.health -= GC.LINE_DAMAGE_PER_S * level.damageMult * seconds
+            endRunIfDead(events)
+        }
+    }
+
+    private fun endRunIfDead(events: GameEvents) {
+        if (player.health > 0) return
+        player.health = 0f
+        isGameOver = true
+        events.onGameOver()
     }
 
     // --- Spawning (web Track.ts, scenerySpawn.ts) ---
@@ -371,11 +400,7 @@ class GameEngine(
                     stats.crashes++
                     events.onCrash()
                     recordCrash()
-                    if (player.health <= 0) {
-                        player.health = 0f
-                        isGameOver = true
-                        events.onGameOver()
-                    }
+                    endRunIfDead(events)
                 }
                 t.y -= GC.T_PUSHBACK * dt
             }
