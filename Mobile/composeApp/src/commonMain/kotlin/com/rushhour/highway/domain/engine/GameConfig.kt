@@ -30,6 +30,16 @@ enum class TrafficType(
     val slow get() = heavy || this == Tractor
 }
 
+/**
+ * Obstacles on the lane dividers, with the health they cost (times the difficulty's damage). All are wide enough
+ * that a car squeezing past is within reach of the traffic in the lane, so there is no safe gap in between.
+ */
+enum class ObstacleType(val w: Float, val h: Float, val damage: Float) {
+    Cones(44f, 16f, 12f),
+    Barrels(44f, 22f, 18f),
+    Barrier(46f, 14f, 24f),
+}
+
 /** Roadside items: smallest size (spec px) and how much bigger they can randomly get. */
 enum class SceneryType(val minW: Float, val extraW: Float, val minH: Float, val extraH: Float) {
     Tree(40f, 16f, 40f, 16f), // always as wide as it is tall
@@ -204,19 +214,28 @@ object GC {
     const val POST_CRASH_MIN_SPEED = 1f
     const val CRASH_SPEED_REDUCTION = 2f
 
-    // Riding the road edge or a lane divider. Traffic drives mid-lane, so those strips would be a safe hiding place.
-    /** The car counts as on a line when its centre is this far from the middle of a lane: just enough to miss traffic. */
-    const val LINE_OFFSET = 33f
-    /** Seconds on a line before the car slows down and the warning shows; long enough for any lane change. */
-    const val LINE_GRACE_S = 1f
-    /** Seconds on a line before it also costs health. */
-    const val LINE_DAMAGE_S = 2f
+    // Riding the road edge. Traffic drives mid-lane, so that strip would be a safe hiding place.
+    /** The car counts as at the edge when its centre is this close to it: just enough to miss traffic. */
+    const val EDGE_ZONE = 34f
+    /** Seconds at the edge before the car slows down and the warning shows; long enough for any lane change. */
+    const val EDGE_GRACE_S = 1f
+    /** Seconds at the edge before it also costs health. */
+    const val EDGE_DAMAGE_S = 2f
     /** The car slows to this share of the level's top speed, even with nitro ... */
-    const val LINE_SPEED_RATIO = 0.6f
+    const val EDGE_SPEED_RATIO = 0.6f
     /** ... losing this much speed per frame. */
-    const val LINE_DRAG = 0.15f
+    const val EDGE_DRAG = 0.15f
     /** Health lost per second (times the difficulty's damage). */
-    const val LINE_DAMAGE_PER_S = 8f
+    const val EDGE_DAMAGE_PER_S = 8f
+
+    // Obstacles on the lane dividers, where no traffic drives
+    /** Road between two obstacles (meters), random within the range; each stands on a random divider. */
+    const val OBSTACLE_EVERY_MIN_M = 50f
+    const val OBSTACLE_EVERY_MAX_M = 100f
+    const val OBSTACLE_SPAWN_Y = -120f
+    const val OBSTACLE_OFF_BOTTOM = 60f
+    /** Share of its speed the car keeps after hitting one. */
+    const val OBSTACLE_SPEED_KEPT = 0.5f
 
     // Reposition after repeated crashes
     /** This many crashes within [CRASH_STREAK_WINDOW_S] moves the car to a clear lane. */

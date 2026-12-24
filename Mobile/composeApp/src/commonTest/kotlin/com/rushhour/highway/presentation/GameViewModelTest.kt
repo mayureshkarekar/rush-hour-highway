@@ -231,13 +231,13 @@ class GameViewModelTest {
         assertEquals(Side.Left, v.hud!!.narrowAheadSide)
     }
 
-    @Test fun ridingALineWarnsWithSoundVibrationAndHud() {
+    @Test fun ridingTheEdgeWarnsWithSoundVibrationAndHud() {
         val v = vm()
         v.run(1)
-        assertEquals(false, v.hud!!.ridingLine)
+        assertEquals(false, v.hud!!.ridingEdge)
         val e = v.engine!!
-        for (i in 2..80) { e.player.x = e.laneCenter(0) + GC.LANE_W / 2; v.onFrame(1L + i * FRAME) }
-        assertTrue(v.hud!!.ridingLine)
+        for (i in 2..80) { e.player.x = e.roadLeft; v.onFrame(1L + i * FRAME) }
+        assertTrue(v.hud!!.ridingEdge)
         assertEquals(1, audio.calls.count { it == "alert" })
         assertTrue(HapticPattern.NearMiss in haptics.played)
     }

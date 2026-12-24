@@ -37,6 +37,12 @@ class TrafficCar(
     var nmAwarded = false
 }
 
+/** Stands still on a lane divider. */
+class Obstacle(override var x: Float, override var y: Float, val type: ObstacleType) : Box2 {
+    override val w = type.w
+    override val h = type.h
+}
+
 class HealthPack(override var x: Float, override var y: Float) : Box2 {
     override val w = GC.PACK_SIZE
     override val h = GC.PACK_SIZE
@@ -84,8 +90,8 @@ interface GameEvents {
     fun onGameOver() {}
     /** Fired once, [ZoneConfig.NARROW_WARN_M] before the road narrows to two lanes. */
     fun onNarrowAhead() {}
-    /** Fired once each time the car starts being slowed for staying on the road edge or a divider. */
-    fun onLineRiding() {}
+    /** Fired once each time the car starts being slowed for staying on the road edge. */
+    fun onEdgeRiding() {}
     /** Fired when [GC.CRASH_STREAK_COUNT] quick crashes move the car to a clear lane. */
     fun onReposition() {}
 }

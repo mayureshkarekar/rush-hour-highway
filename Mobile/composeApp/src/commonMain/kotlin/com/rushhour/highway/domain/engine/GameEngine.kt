@@ -27,6 +27,7 @@ class GameEngine(
     val player = Player(worldW / 2, worldH * GC.START_Y_RATIO).apply { maxSpeed = level.maxSpeed }
     val traffic = mutableListOf<TrafficCar>()
     val packs = mutableListOf<HealthPack>()
+    val obstacles = mutableListOf<Obstacle>()
     val scenery = mutableListOf<SceneryItem>()
     val stats = RunStats()
 
@@ -68,10 +69,12 @@ class GameEngine(
     val roadLeft get() = roadLeftAt(player.y)
     val roadRight get() = roadRightAt(player.y)
     val roadW get() = roadRight - roadLeft
-    /** Seconds spent on the road edge or a divider; runs back down in the lane, so quick dips don't reset it. */
-    private var lineSeconds = 0f
-    /** True while the car is slowed (and soon damaged) for staying on the road edge or a divider. */
-    var ridingLine = false; private set
+    /** Seconds spent on the road edge; runs back down in the lane, so quick dips don't reset it. */
+    private var edgeSeconds = 0f
+    /** True while the car is slowed (and soon damaged) for staying on the road edge. */
+    var ridingEdge = false; private set
+    /** Road position from which the next obstacle may appear. */
+    private var nextObstacleAt = 0f
     private var narrowWarned = false
     /** Run times (s) of recent crashes, for the reposition rule. */
     private val recentCrashes = ArrayDeque<Float>()
@@ -91,6 +94,7 @@ class GameEngine(
         player.y = h * GC.START_Y_RATIO
         traffic.forEach { it.x += dx; it.targetX += dx }
         packs.forEach { it.x += dx }
+        obstacles.forEach { it.x += dx }
         worldW = w; worldH = h
     }
 
@@ -103,7 +107,7 @@ class GameEngine(
         // Mobile: holding NOS also accelerates, so it works from low speed (web needs GAS until speed > 2).
         updateSpeed(input.accelerate || input.nitro || player.usingNitro, input.brake, dt)
         updateSteering(input.left, input.right, dt)
-        updateLineRiding(dt, events)
+        updateEdgeRiding(dt, events)
         if (isGameOver) return
 
         stats.maxSpeed = max(stats.maxSpeed, player.speed)
@@ -129,12 +133,16 @@ class GameEngine(
         val trafficStarted = stats.elapsedSeconds >= GC.TRAFFIC_START_DELAY_S
         if (trafficStarted && traffic.size < tCap && rng.nextFloat() < GC.TRAFFIC_CHANCE * level.trafficMult * difficulty * dt) spawnTraffic()
 
+        if (trafficStarted && roadPosition >= nextObstacleAt) spawnObstacle()
+
         if (narrowAheadMeters != null) {
             if (!narrowWarned) { narrowWarned = true; events.onNarrowAhead() }
         } else narrowWarned = false
 
         updateScenery(dt)
         updatePacks(dt, events)
+        updateObstacles(dt, events)
+        if (isGameOver) return
         updateTraffic(dt, events)
     }
 
@@ -155,9 +163,9 @@ class GameEngine(
     }
 
     private fun updateSpeed(accelerating: Boolean, braking: Boolean, dt: Float) = with(player) {
-        val lineSpeed = level.maxSpeed * GC.LINE_SPEED_RATIO
+        val edgeSpeed = level.maxSpeed * GC.EDGE_SPEED_RATIO
         when {
-            ridingLine && !braking && speed >= lineSpeed -> speed = max(lineSpeed, speed - GC.LINE_DRAG * dt)
+            ridingEdge && !braking && speed >= edgeSpeed -> speed = max(edgeSpeed, speed - GC.EDGE_DRAG * dt)
             accelerating || usingNitro -> if (speed < maxSpeed) speed += GC.ACC * (if (usingNitro) GC.NITRO_ACC_MULT else 1f) * dt
             braking -> if (speed > 0) speed = max(0f, speed - GC.ACC * GC.BRAKE_MULT * dt)
             speed > GC.COAST_MIN -> speed -= GC.DECEL * dt
@@ -171,16 +179,16 @@ class GameEngine(
         x = x.coerceIn(roadLeft + w / 2, roadRight - w / 2)
     }
 
-    /** Staying on the road edge or a divider slows the car, then costs health: no traffic ever comes there. */
-    private fun updateLineRiding(dt: Float, events: GameEvents) {
+    /** Staying at the road edge slows the car, then costs health: hardly any traffic comes there. */
+    private fun updateEdgeRiding(dt: Float, events: GameEvents) {
         val seconds = dt / 60f
-        val onLine = player.speed > 0f && abs(player.x - laneCenter(laneOf(player.x))) > GC.LINE_OFFSET
-        lineSeconds = (lineSeconds + if (onLine) seconds else -seconds).coerceIn(0f, GC.LINE_DAMAGE_S)
-        val riding = onLine && lineSeconds >= GC.LINE_GRACE_S
-        if (riding && !ridingLine) events.onLineRiding()
-        ridingLine = riding
-        if (riding && lineSeconds >= GC.LINE_DAMAGE_S) {
-            player.health -= GC.LINE_DAMAGE_PER_S * level.damageMult * seconds
+        val atEdge = player.speed > 0f && min(player.x - roadLeft, roadRight - player.x) < GC.EDGE_ZONE
+        edgeSeconds = (edgeSeconds + if (atEdge) seconds else -seconds).coerceIn(0f, GC.EDGE_DAMAGE_S)
+        val riding = atEdge && edgeSeconds >= GC.EDGE_GRACE_S
+        if (riding && !ridingEdge) events.onEdgeRiding()
+        ridingEdge = riding
+        if (riding && edgeSeconds >= GC.EDGE_DAMAGE_S) {
+            player.health -= GC.EDGE_DAMAGE_PER_S * level.damageMult * seconds
             endRunIfDead(events)
         }
     }
@@ -242,6 +250,19 @@ class GameEngine(
         val pace = (player.speed / level.maxSpeed).coerceIn(GC.TRAFFIC_MIN_PACE, 1f)
         return (min + rng.nextFloat() * (max - min)) * growth * pace
     }
+
+    /** Puts an obstacle on a divider between two open lanes. */
+    private fun spawnObstacle() {
+        val y = GC.OBSTACLE_SPAWN_Y
+        val open = openLanesAtY(y)
+        // Someone changing lanes could run into it; try again next frame.
+        if (traffic.any { it.x != it.targetX }) return
+        obstacles += Obstacle(dividerX((open.first until open.last).random(rng)), y, ObstacleType.entries.random(rng))
+        nextObstacleAt = roadPosition + GC.OBSTACLE_EVERY_MIN_M + rng.nextFloat() * (GC.OBSTACLE_EVERY_MAX_M - GC.OBSTACLE_EVERY_MIN_M)
+    }
+
+    /** The line between [lane] and the next one to the right. */
+    private fun dividerX(lane: Int) = laneCenter(lane) + GC.LANE_W / 2
 
     private fun pickScenery(zone: Zone): SceneryType? {
         val mix = SCENERY_MIX[zone] ?: return null
@@ -311,6 +332,26 @@ class GameEngine(
         }
     }
 
+    private fun updateObstacles(dt: Float, events: GameEvents) {
+        obstacles.forEach { it.y += player.speed * dt }
+        obstacles.removeAll { it.y > worldH + GC.OBSTACLE_OFF_BOTTOM }
+        val hit = obstacles.firstOrNull { overlaps(player, it) } ?: return
+        obstacles -= hit // knocked away
+        if (player.invuln > 0) return
+        player.health -= hit.type.damage * level.damageMult
+        player.speed *= GC.OBSTACLE_SPEED_KEPT
+        crash(events)
+    }
+
+    /** What every crash has in common, once its damage and slowdown are applied. */
+    private fun crash(events: GameEvents) {
+        player.invuln = GC.INVULN_FRAMES
+        stats.crashes++
+        events.onCrash()
+        recordCrash()
+        endRunIfDead(events)
+    }
+
     private fun updatePacks(dt: Float, events: GameEvents) {
         val it = packs.iterator()
         while (it.hasNext()) {
@@ -367,7 +408,7 @@ class GameEngine(
             if (t.type == TrafficType.Weaver) {
                 t.laneTimer -= dt
                 if (t.laneTimer <= 0) {
-                    val choices = listOf(-1, 1).filter { t.lane + it in lanesHere && laneFreeOfTraffic(t, t.lane + it) }
+                    val choices = listOf(-1, 1).filter { t.lane + it in lanesHere && laneFree(t, t.lane + it) }
                     if (choices.isNotEmpty()) {
                         t.lane += choices[rng.nextInt(choices.size)]
                         t.targetX = laneCenter(t.lane)
@@ -394,13 +435,9 @@ class GameEngine(
                 if (player.invuln <= 0) {
                     val damage = max(GC.MIN_DAMAGE, floor(abs(player.speed - t.speed) * GC.DAMAGE_SPEED_FACTOR)) * level.damageMult
                     player.health -= damage
-                    player.invuln = GC.INVULN_FRAMES
                     // Never faster than before, e.g. when a slow player touches a quick weaver.
                     player.speed = max(GC.POST_CRASH_MIN_SPEED, min(player.speed, t.speed - GC.CRASH_SPEED_REDUCTION))
-                    stats.crashes++
-                    events.onCrash()
-                    recordCrash()
-                    endRunIfDead(events)
+                    crash(events)
                 }
                 t.y -= GC.T_PUSHBACK * dt
             }
@@ -446,11 +483,18 @@ class GameEngine(
 
     private fun alongside(t: TrafficCar, o: Box2) = abs(o.y - t.y) < (o.h + t.h) / 2 + GC.OVERTAKE_CLEARANCE
 
-    private fun laneFreeOfTraffic(t: TrafficCar, lane: Int) = traffic.none { it !== t && it.lane == lane && alongside(t, it) }
+    /** True when no traffic is beside [t] in the neighbouring [lane] and no obstacle stands in the way there. */
+    private fun laneFree(t: TrafficCar, lane: Int): Boolean {
+        val divider = dividerX(min(t.lane, lane))
+        // Road covered while crossing, plus some room.
+        val reach = t.cruiseSpeed * GC.LANE_W / GC.T_LANE_CHANGE_SPEED + t.h
+        return traffic.none { it !== t && it.lane == lane && alongside(t, it) } &&
+            obstacles.none { abs(it.x - divider) < 1f && it.y > t.y - reach && it.y < t.y + t.h }
+    }
 
-    /** True when [lane] has room beside [t]: no traffic there, and the player isn't alongside. */
+    /** True when [lane] has room beside [t]: no traffic or obstacle there, and the player isn't alongside. */
     private fun laneClearFor(t: TrafficCar, lane: Int) =
-        laneFreeOfTraffic(t, lane) && !(laneOf(player.x) == lane && alongside(t, player))
+        laneFree(t, lane) && !(laneOf(player.x) == lane && alongside(t, player))
 
     private fun processNearMiss(t: TrafficCar): Boolean {
         if (t.nmAwarded) return false

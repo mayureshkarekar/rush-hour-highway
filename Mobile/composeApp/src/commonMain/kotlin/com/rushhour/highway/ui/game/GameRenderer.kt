@@ -10,6 +10,8 @@ import com.rushhour.highway.domain.engine.EnvState
 import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.engine.GameEngine
 import com.rushhour.highway.domain.engine.HealthPack
+import com.rushhour.highway.domain.engine.Obstacle
+import com.rushhour.highway.domain.engine.ObstacleType
 import com.rushhour.highway.domain.engine.Phase
 import com.rushhour.highway.domain.engine.SceneryItem
 import com.rushhour.highway.domain.engine.SceneryType
@@ -35,6 +37,7 @@ object GameRenderer {
         drawEnvironment(e, pal, zp, timeSec)
         val snow = env.season.weight(Season.Winter)
         e.scenery.forEach { drawScenery(it, pal, snow) }
+        e.obstacles.forEach { drawObstacle(it) }
         e.packs.forEach { drawPack(it) }
         e.traffic.forEach { drawVehicle(it.x, it.y, it.w, it.h, Color(it.color), it.type, nitro = false) }
         val p = e.player
@@ -43,7 +46,9 @@ object GameRenderer {
 
         drawWeather(e, env.season, timeSec)
         drawLighting(e, env.time, blinkHidden)
-        if (e.ridingLine && !blinkHidden) drawSparks(p.x, p.y + p.h / 2, timeSec)
+        if (e.ridingEdge && !blinkHidden) drawSparks(p.x, p.y + p.h / 2, timeSec)
+        val night = env.time.weight(DayTime.Night)
+        if (night > 0.01f) e.obstacles.forEach { drawReflectors(it, night) }
         e.traffic.forEach {
             if (it.type == TrafficType.Tractor) drawBeacon(it.x, it.y + it.h / 2 - 16, timeSec)
         }
@@ -385,7 +390,44 @@ object GameRenderer {
         }
     }
 
-    /** Sparks flying back from the rear wheels while the car scrapes along the road edge or a divider. */
+    private fun DrawScope.drawObstacle(o: Obstacle) {
+        val l = o.x - o.w / 2; val t = o.y - o.h / 2
+        val orange = Color(0xFFFF7A1A)
+        val shade = Color(0x55000000)
+        when (o.type) {
+            ObstacleType.Cones -> for (i in 0 until 3) {
+                val cx = l + 7 + i * 15f
+                r(shade, cx - 7, t + 13, 15f, 4f)
+                r(Color(0xFFB84A00), cx - 7, t + 11, 14f, 4f) // base
+                r(orange, cx - 5, t + 7, 10f, 4f)
+                r(Color.White, cx - 3.5f, t + 4, 7f, 3f)
+                r(orange, cx - 2, t, 4f, 4f)
+            }
+            ObstacleType.Barrels -> for (i in 0 until 2) {
+                val x = l + i * 23f
+                r(shade, x + 2, t + 3, 21f, 21f)
+                r(orange, x, t, 21f, 22f)
+                r(Color.White, x, t + 5, 21f, 4f); r(Color.White, x, t + 13, 21f, 4f)
+                r(darken(orange, 0.35f), x, t + 19, 21f, 3f)
+            }
+            ObstacleType.Barrier -> {
+                r(shade, l + 2, t + 4, o.w, 13f)
+                r(Color.White, l, t, o.w, 11f)
+                for (i in 0 until 4) r(PackRed, l + 2 + i * 12f, t, 6f, 11f) // red and white boards
+                r(Color(0xFF3A3D42), l + 4, t + 11, 5f, 4f); r(Color(0xFF3A3D42), l + o.w - 9, t + 11, 5f, 4f)
+            }
+        }
+    }
+
+    /** Reflectors that stay visible through the night overlay. */
+    private fun DrawScope.drawReflectors(o: Obstacle, night: Float) {
+        for (x in listOf(o.x - o.w / 2 + 5, o.x + o.w / 2 - 5)) {
+            drawCircle(Color(0xFFFFA51F).copy(alpha = 0.25f * night), 9f, Offset(x, o.y))
+            r(Color(0xFFFFD27A).copy(alpha = night), x - 2.5f, o.y - 2.5f, 5f, 5f)
+        }
+    }
+
+    /** Sparks flying back from the rear wheels while the car scrapes along the road edge. */
     private fun DrawScope.drawSparks(cx: Float, rear: Float, timeSec: Float) {
         for (i in 0 until 10) {
             val age = (timeSec * 4 + i * 0.37f) % 1f

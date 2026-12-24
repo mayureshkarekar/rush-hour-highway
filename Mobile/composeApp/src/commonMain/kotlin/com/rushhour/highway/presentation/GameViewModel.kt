@@ -37,8 +37,8 @@ data class HudState(
     val distanceMeters: Float,
     val narrowAheadMeters: Float?,
     val narrowAheadSide: Side? = null,
-    /** The car is being slowed or damaged for staying on the road edge or a divider. */
-    val ridingLine: Boolean = false,
+    /** The car is being slowed or damaged for staying on the road edge. */
+    val ridingEdge: Boolean = false,
 )
 
 /**
@@ -89,7 +89,7 @@ class GameViewModel(
     /** HUD values, or null before the engine exists. */
     val hud: HudState?
         get() = engine?.let {
-            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide, it.ridingLine)
+            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide, it.ridingEdge)
         }
 
     fun ensureEngine(widthPx: Int, heightPx: Int) {
@@ -144,7 +144,7 @@ class GameViewModel(
 
         override fun onNarrowAhead() = warn()
 
-        override fun onLineRiding() = warn()
+        override fun onEdgeRiding() = warn()
 
         private fun warn() {
             audio.alert()

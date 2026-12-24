@@ -133,7 +133,7 @@ fun GameScreen(
 
         Hud(session, unit, onPause)
         NarrowWarning(session, unit)
-        LineWarning(session)
+        EdgeWarning(session)
         TouchControls(session.input)
     }
 }
@@ -186,14 +186,14 @@ private fun NarrowWarning(session: GameViewModel, unit: DistanceUnit) {
     }
 }
 
-/** Shown below the lane-end banner while the car is penalised for staying on the edge or a divider. */
+/** Shown below the lane-end banner while the car is penalised for staying on the edge. */
 @Composable
-private fun LineWarning(session: GameViewModel) {
+private fun EdgeWarning(session: GameViewModel) {
     session.frame
-    if (session.hud?.ridingLine != true) return
+    if (session.hud?.ridingEdge != true) return
     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 160.dp), contentAlignment = Alignment.TopCenter) {
         Text(
-            "STAY IN YOUR LANE!",
+            "STAY OFF THE EDGE!",
             style = MaterialTheme.typography.labelLarge,
             color = Color.White,
             modifier = Modifier.background(Color(0xFFC62828)).border(3.dp, Color(0xFF111111)).padding(horizontal = 10.dp, vertical = 8.dp),
