@@ -160,12 +160,16 @@ class AppViewModel(
     fun restart() = newGame()
     fun playAgain() = newGame()
 
-    /** Resume from Home: straight back to driving, no pause dialog. */
+    /** Resume from Home: no pause dialog, just the countdown. */
     fun resumeSavedRun() {
         // After an app restart there is no run in memory: continue the saved one.
-        if (run.engine != null) return drive(run)
+        if (run.engine != null) {
+            drive(run)
+            return run.countDownToResume()
+        }
         val saved = repo.loadRun() ?: return newGame()
         drive(GameViewModel(saved))
+        run.countDownToResume()
         if (saved.coinsToBank > 0) { // saved by an older version
             bankCoins()
             repo.saveRun(saved.copy(coinsBanked = saved.engine.stats.coins))
@@ -199,7 +203,10 @@ class AppViewModel(
         paused = true
         saveRun()
     }
-    fun resumeFromPause() { paused = false }
+    fun resumeFromPause() {
+        paused = false
+        run.countDownToResume()
+    }
 
     /** Home from Pause keeps the run, so Home offers Resume. */
     fun homeFromPause() {

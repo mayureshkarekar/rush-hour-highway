@@ -118,6 +118,9 @@ class GameViewModel(
     var reduceFlashing = false
 
     private var lastFrameNanos = 0L
+    /** Frames until a resumed run moves again, then the ones "GO!" still shows. */
+    private var resumeFramesLeft = 0f
+    private var goFramesLeft = 0f
 
     private var seasonSetting = SeasonSetting.Automatic
     private var timeSetting = TimeSetting.Automatic
@@ -154,6 +157,8 @@ class GameViewModel(
         }
 
     private fun countdown(elapsed: Float): Int? {
+        if (resumeFramesLeft > 0) return ceil(resumeFramesLeft / 60).toInt()
+        if (goFramesLeft > 0) return 0
         val left = GC.TRAFFIC_START_DELAY_S - elapsed
         return if (left > -GC.COUNTDOWN_GO_S) ceil(left).toInt().coerceAtLeast(0) else null
     }
@@ -193,11 +198,31 @@ class GameViewModel(
         lastFrameNanos = 0L
     }
 
+    /** 3-2-1 before a resumed run moves again. At the start of a run its own countdown is still going. */
+    fun countDownToResume() {
+        val elapsed = engine?.stats?.elapsedSeconds ?: saved?.stats?.elapsedSeconds ?: return
+        if (elapsed >= GC.TRAFFIC_START_DELAY_S) resumeFramesLeft = GC.RESUME_COUNTDOWN_S * 60
+    }
+
+    /** True while the resume countdown holds the run. */
+    private fun waiting(frames: Float): Boolean {
+        if (goFramesLeft > 0) goFramesLeft -= frames
+        if (resumeFramesLeft <= 0) return false
+        resumeFramesLeft -= frames
+        if (resumeFramesLeft <= 0) goFramesLeft = GC.COUNTDOWN_GO_S * 60
+        return true
+    }
+
     /** Advances one display frame. [nowNanos] is the frame clock (e.g. withFrameNanos). */
     fun onFrame(nowNanos: Long) {
         val engine = engine
         if (lastFrameNanos != 0L && engine != null && !engine.isGameOver) {
             val dt = ((nowNanos - lastFrameNanos) / FRAME_NANOS).coerceAtMost(GC.MAX_DT)
+            if (waiting(dt)) {
+                lastFrameNanos = nowNanos
+                frame++
+                return
+            }
             // Road Fighter style: the car always drives forward unless braking.
             input.accelerate = !input.brake
             val before = engine.distance

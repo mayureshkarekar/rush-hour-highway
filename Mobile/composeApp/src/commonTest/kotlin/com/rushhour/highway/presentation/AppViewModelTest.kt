@@ -223,7 +223,7 @@ class AppViewModelTest {
         assertEquals(before, again.run.engine!!.snapshot())
         assertEquals(Difficulty.Hard, again.run.level)
         assertEquals(v.run.startSeason to v.run.startTime, again.run.startSeason to again.run.startTime)
-        assertEquals(null, again.run.hud!!.countdown, "no countdown in the middle of a run")
+        assertEquals(3, again.run.hud!!.countdown, "time to get ready")
     }
 
     @Test fun runIsSavedRegularlyWhileDriving() {
@@ -272,6 +272,7 @@ class AppViewModelTest {
         val v = vm().playing()
         v.pause(); assertTrue(v.paused)
         v.resumeFromPause(); assertFalse(v.paused)
+        assertEquals(3, v.run.hud!!.countdown)
     }
 
     @Test fun restartReplacesTheRun() {

@@ -257,6 +257,8 @@ object GC {
      * At full strength it adds the shares below; the first kilometer's ramp is [DIFF_DIVISOR].
      */
     const val RAMP_HALF_M = 6_000f
+    /** Easy has less traffic and damage; by this distance both have grown to what Normal has. Its lower top speed stays. */
+    const val KINDNESS_FADES_M = 4_000f
     /** Added to the player's top speed, which also speeds up traffic and shortens the time to react. */
     const val RAMP_TOP_SPEED = 0.45f
     /** Added to how often weavers appear. */
@@ -270,6 +272,8 @@ object GC {
     const val TRAFFIC_CHANCE = 0.015f
     /** The 3-2-1 countdown at the start of a run: no traffic or obstacles until it ends. */
     const val TRAFFIC_START_DELAY_S = 3f
+    /** Countdown after a pause; everything stands still until it ends. */
+    const val RESUME_COUNTDOWN_S = 3f
     /** "GO!" stays this long after the countdown. */
     const val COUNTDOWN_GO_S = 0.7f
 

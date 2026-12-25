@@ -64,6 +64,41 @@ class GameViewModelTest {
         e.traffic += TrafficCar(e.player.x, e.player.y, 1, TrafficType.Car, GC.P_W, GC.P_H, speed, 0, 0f)
     }
 
+    // --- Resume countdown ---
+
+    @Test fun aResumedRunStandsStillFor321() {
+        val v = vm()
+        v.run(4 * 60)
+        val before = v.engine!!.distance
+        v.resume(); v.countDownToResume()
+        val seen = mutableListOf(v.hud!!.countdown)
+        for (i in 0..(5 * 60)) {
+            v.onFrame(1L + i * FRAME)
+            val now = v.hud!!.countdown
+            if (now != seen.last()) seen += now
+            if (now != null && now > 0) assertEquals(before, v.engine!!.distance, "frozen at $now")
+        }
+        assertEquals(listOf(3, 2, 1, 0, null), seen)
+        assertTrue(v.engine!!.distance > before)
+    }
+
+    @Test fun pausingAgainRestartsTheResumeCountdown() {
+        val v = vm()
+        v.run(4 * 60)
+        v.resume(); v.countDownToResume(); v.run(90)
+        assertEquals(2, v.hud!!.countdown)
+        v.resume(); v.countDownToResume()
+        assertEquals(3, v.hud!!.countdown)
+    }
+
+    @Test fun theStartCountdownIsNotDoubled() {
+        val v = vm()
+        v.run(60)
+        val before = v.engine!!.distance
+        v.resume(); v.countDownToResume(); v.run(2)
+        assertTrue(v.engine!!.distance > before)
+    }
+
     // --- Engine setup ---
 
     @Test fun noEngineUntilSizeIsKnown() {
