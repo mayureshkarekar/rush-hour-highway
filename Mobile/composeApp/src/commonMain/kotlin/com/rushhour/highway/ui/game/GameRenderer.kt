@@ -62,8 +62,8 @@ object GameRenderer {
     fun DrawScope.drawWorld(e: GameEngine, env: EnvState, timeSec: Float, vehicle: Vehicle, paint: Paint, steady: Boolean = false, crash: Float? = null, bestLineY: Float? = null) {
         val pal = palette(env.season)
         val zp = ZoneMap.phaseAt(e.roadPosition, e.route)
-        drawEnvironment(e, pal, zp, timeSec)
         val snow = env.season.weight(Season.Winter)
+        drawEnvironment(e, pal, zp, timeSec, snow)
         e.scenery.forEach { drawScenery(it, pal, snow) }
         bestLineY?.let { drawBestLine(e, it) }
         e.obstacles.forEach { drawObstacle(it) }
@@ -250,7 +250,7 @@ object GameRenderer {
 
     private fun roadColor(pal: Palette, zp: Phase<Zone>) = zoneMix(zp) { roadFor(it, pal) }
 
-    private fun DrawScope.drawEnvironment(e: GameEngine, pal: Palette, zp: Phase<Zone>, t: Float) {
+    private fun DrawScope.drawEnvironment(e: GameEngine, pal: Palette, zp: Phase<Zone>, t: Float, snow: Float) {
         val h = e.worldH
         val left = e.laneCenter(0) - GC.LANE_W / 2 // full three-lane road; closed lanes are cut off below
         val rw = GC.ROAD_W
@@ -271,7 +271,7 @@ object GameRenderer {
 
         val hills = zp.weight(Zone.Hills)
         val edge = mix(Color.White, Color(0xFF5A3E22), hills)
-        val road = roadColor(pal, zp)
+        val road = mix(roadColor(pal, zp), Color.White, 0.2f * snow) // a thin layer of snow
         // Road and edges in pixel strips: where a lane drops, its edge slants in along the road.
         val strip = 6f
         var sy = 0f
@@ -290,6 +290,7 @@ object GameRenderer {
             }
             sy += strip
         }
+        if (snow > 0.01f) drawTyreTracks(e, roadColor(pal, zp), snow)
         var y = -GC.DASH_PERIOD + e.roadOffset
         val stripe = mix(CurbRed, Color(0xFF4A321C), hills)
         val dash = Color.White.copy(alpha = 1f - 0.6f * hills)
@@ -318,6 +319,41 @@ object GameRenderer {
                 r(Color(0xFF3A3D42).copy(alpha = water), rt + GC.CURB + 2, y, 6f, 10f)
             }
             y += GC.DASH_PERIOD
+        }
+        if (snow > 0.01f) drawSnowBanks(e, snow)
+    }
+
+    /** Calls [draw] for every [size] px row that scrolls with the road: its number, which stays the same while it is in sight, and its top. */
+    private fun rows(e: GameEngine, size: Float, draw: (Int, Float) -> Unit) {
+        val scrolled = e.roadPosition / GC.DIST_MULT
+        val first = floor(scrolled / size).toInt()
+        val offset = scrolled - first * size
+        for (j in 0..(e.worldH / size).toInt() + 1) draw(first - j, offset + (j - 1) * size)
+    }
+
+    /** Snow pushed to both sides of the road, with an uneven edge and a rim of slush. */
+    private fun DrawScope.drawSnowBanks(e: GameEngine, snow: Float) {
+        val white = Color(0xFFEEF3F8).copy(alpha = snow); val slush = Color(0xFFAEB8C4).copy(alpha = 0.8f * snow)
+        rows(e, 8f) { n, y ->
+            val l = e.roadLeftAt(y + 4); val rt = e.roadRightAt(y + 4)
+            for (side in 0..1) {
+                val w = floor(3f + hash(n.floorDiv(5), 31 + side) * 9f + hash(n, 33 + side) * 4f)
+                val x = if (side == 0) l - GC.CURB / 2 else rt + GC.CURB / 2 - w
+                r(white, x, y, w, 8.5f)
+                r(slush, if (side == 0) x + w else x - 3, y, 3f, 8.5f)
+            }
+        }
+    }
+
+    /** Bare road where wheels have run: two broken lines in every lane. */
+    private fun DrawScope.drawTyreTracks(e: GameEngine, bare: Color, snow: Float) {
+        rows(e, 32f) { n, y ->
+            for (lane in 0 until GC.LANES) for (wheel in 0..1) {
+                if (hash(n, 35 + lane * 2 + wheel) < 0.15f) continue
+                val x = e.laneCenter(lane) + (if (wheel == 0) -15f else 8f) + floor(hash(n.floorDiv(3), 41 + lane) * 3f) * 2f
+                if (x < e.roadLeftAt(y) || x + 7 > e.roadRightAt(y)) continue
+                r(bare.copy(alpha = 0.75f * snow), x, y, 7f, 32.5f)
+            }
         }
     }
 
