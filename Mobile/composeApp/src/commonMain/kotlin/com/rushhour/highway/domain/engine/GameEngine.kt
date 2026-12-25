@@ -45,6 +45,10 @@ class GameEngine(
     var isGameOver = false; private set
     /** Long-term challenge, 0 at the start and ever closer to 1. */
     private val ramp get() = roadPosition / (roadPosition + GC.RAMP_HALF_M)
+    /** Extra kindness of the easy level wears off along the road; harder levels stay as they are. */
+    private fun fading(mult: Float) = if (mult < 1f) mult + (1 - mult) * min(1f, roadPosition / GC.KINDNESS_FADES_M) else mult
+    private val trafficMult get() = fading(level.trafficMult)
+    private val damageMult get() = fading(level.damageMult)
     /** Top speed without nitro at this point of the run. */
     private val topSpeed get() = level.maxSpeed * (1 + GC.RAMP_TOP_SPEED * ramp)
     private var lastMilestone = 0
@@ -146,7 +150,7 @@ class GameEngine(
 
         val tCap = min(GC.MAX_TRAFFIC_CAP + (GC.RAMP_TRAFFIC_CAP * ramp).toInt(), GC.BASE_TRAFFIC_CAP + floor(difficulty).toInt())
         val trafficStarted = stats.elapsedSeconds >= GC.TRAFFIC_START_DELAY_S
-        if (trafficStarted && traffic.size < tCap && rng.nextFloat() < GC.TRAFFIC_CHANCE * level.trafficMult * difficulty * dt) spawnTraffic()
+        if (trafficStarted && traffic.size < tCap && rng.nextFloat() < GC.TRAFFIC_CHANCE * trafficMult * difficulty * dt) spawnTraffic()
 
         if (trafficStarted && roadPosition >= nextObstacleAt) spawnObstacle()
         if (trafficStarted && roadPosition >= nextCoinsAt) spawnCoins()
@@ -353,7 +357,7 @@ class GameEngine(
         val hit = obstacles.firstOrNull { overlaps(player, it) } ?: return
         obstacles -= hit // knocked away
         if (player.invuln > 0) return
-        player.health -= hit.type.damage * level.damageMult
+        player.health -= hit.type.damage * damageMult
         player.speed *= GC.OBSTACLE_SPEED_KEPT
         crash(events)
     }
@@ -466,7 +470,7 @@ class GameEngine(
 
             if (overlaps(player, t)) {
                 if (player.invuln <= 0 && !t.ghost) {
-                    val damage = max(GC.MIN_DAMAGE, floor(abs(player.speed - t.speed) * GC.DAMAGE_SPEED_FACTOR)) * level.damageMult
+                    val damage = max(GC.MIN_DAMAGE, floor(abs(player.speed - t.speed) * GC.DAMAGE_SPEED_FACTOR)) * damageMult
                     player.health -= damage
                     // Never faster than before, e.g. when a slow player touches a quick weaver.
                     player.speed = max(GC.POST_CRASH_MIN_SPEED, min(player.speed, t.speed - GC.CRASH_SPEED_REDUCTION))

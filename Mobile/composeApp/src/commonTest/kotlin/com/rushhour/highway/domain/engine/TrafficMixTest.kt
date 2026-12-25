@@ -46,9 +46,13 @@ class TrafficMixTest {
     @Test fun allTypesAppearWhenCrashingRepeatedly() {
         for (level in Difficulty.entries) {
             // Every 2 s the car is knocked down to the lowest post-crash speed.
-            val seen = seenTypes(level, 1000f, seconds = 300) { e, frame ->
-                if (frame % 120 == 0) e.player.speed = GC.POST_CRASH_MIN_SPEED
+            // Few vehicles pass at that speed, so several runs are counted together.
+            val runs = (1..4).map { seed ->
+                seenTypes(level, 1000f, seconds = 300, seed = seed) { e, frame ->
+                    if (frame % 120 == 0) e.player.speed = GC.POST_CRASH_MIN_SPEED
+                }
             }
+            val seen = TrafficType.entries.associateWith { type -> runs.sumOf { it[type] ?: 0 } }
             assertMixed(seen, "$level with repeated crashes")
         }
     }
