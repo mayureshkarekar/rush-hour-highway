@@ -21,6 +21,7 @@ import com.rushhour.highway.ui.format.formatDistance
 import com.rushhour.highway.ui.components.CoinCount
 import com.rushhour.highway.ui.components.MenuStreetArt
 import com.rushhour.highway.ui.components.PixelButton
+import com.rushhour.highway.ui.components.PixelChip
 import com.rushhour.highway.ui.components.PixelIcon
 import com.rushhour.highway.ui.components.PixelScreen
 import com.rushhour.highway.ui.theme.Pixel
@@ -36,6 +37,7 @@ fun HomeScreen(
     onResume: () -> Unit,
     onNewGame: () -> Unit,
     onShop: () -> Unit,
+    onMissions: () -> Unit,
     onHowToPlay: () -> Unit,
     onSettings: () -> Unit,
     /** Shown only where the platform can close the app (Android). */
@@ -62,7 +64,10 @@ fun HomeScreen(
         }
         Spacer(Modifier.height(112.dp)) // lifts the centered menu clear of the buildings below
     }
-    // Wallet, top right.
+    // Missions top left, wallet top right.
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+        PixelChip("Missions", selected = false, onMissions)
+    }
     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), contentAlignment = Alignment.TopEnd) {
         CoinCount(coins)
     }

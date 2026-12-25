@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.rushhour.highway.data.KeyValueGameRepository
 import com.rushhour.highway.data.KeyValueStore
+import com.rushhour.highway.domain.port.Calendar
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.port.Haptics
 import com.rushhour.highway.domain.port.NoAudio
@@ -20,6 +21,7 @@ import com.rushhour.highway.ui.screens.GameOverScreen
 import com.rushhour.highway.ui.screens.GameScreen
 import com.rushhour.highway.ui.screens.HomeScreen
 import com.rushhour.highway.ui.screens.HowToPlayScreen
+import com.rushhour.highway.ui.screens.MissionsScreen
 import com.rushhour.highway.ui.screens.PauseOverlay
 import com.rushhour.highway.ui.screens.SettingsScreen
 import com.rushhour.highway.ui.screens.ShopScreen
@@ -43,12 +45,13 @@ class AppController(
 @Composable
 fun App(
     store: KeyValueStore,
+    calendar: Calendar,
     controller: AppController = remember { AppController() },
     audio: GameAudio = NoAudio,
     deviceHaptics: Haptics = NoHaptics,
 ) {
     val vm = remember {
-        AppViewModel(KeyValueGameRepository(store), audio, deviceHaptics, exitApp = { controller.exitApp?.invoke() })
+        AppViewModel(KeyValueGameRepository(store), calendar, audio, deviceHaptics, exitApp = { controller.exitApp?.invoke() })
     }
     // Re-sync sound whenever the Sound setting or the driving state changes. snapshotFlow tracks the
     // state that syncAudio reads; a plain SideEffect here would not rerun when the screen changes.
@@ -74,6 +77,7 @@ fun App(
                     onResume = vm::resumeSavedRun,
                     onNewGame = vm::newGame,
                     onShop = vm::openShop,
+                    onMissions = vm::openMissions,
                     onHowToPlay = vm::openHowToPlay,
                     onSettings = vm::openSettings,
                     onExit = if (controller.exitApp != null) vm::requestExit else null,
@@ -86,6 +90,8 @@ fun App(
                     onChange = vm::updateSettings,
                     onBack = vm::backToHome,
                 )
+
+                Screen.Missions -> MissionsScreen(vm.missions, vm.settings.distanceUnit, onBack = vm::backToHome)
 
                 Screen.Shop -> ShopScreen(
                     coins = vm.coins,
@@ -112,6 +118,8 @@ fun App(
                     )
                     if (vm.paused) {
                         PauseOverlay(
+                            missions = vm.missions,
+                            unit = vm.settings.distanceUnit,
                             onResume = vm::resumeFromPause,
                             onRestart = vm::restart,
                             onHome = vm::homeFromPause,
@@ -127,6 +135,7 @@ fun App(
                         nearMisses = engine?.stats?.nearMisses ?: 0,
                         coinsEarned = engine?.stats?.coins ?: 0,
                         coinsTotal = vm.coins,
+                        missionCoins = vm.missionCoins,
                         bestMeters = vm.runBest,
                         level = vm.run.level,
                         isNewBest = vm.isNewBest,

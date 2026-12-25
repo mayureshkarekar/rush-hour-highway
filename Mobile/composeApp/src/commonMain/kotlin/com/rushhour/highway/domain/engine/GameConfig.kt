@@ -1,5 +1,7 @@
 package com.rushhour.highway.domain.engine
 
+import com.rushhour.highway.domain.model.Goal
+
 import com.rushhour.highway.domain.model.Difficulty
 
 /** Ordinary cars: the colour tells how fast one drives, from slow blue to fast purple. */
@@ -121,6 +123,32 @@ object ShopConfig {
     const val DESERT = 1_500
     const val BEACH = 3_000
     const val BLOSSOM = 4_500
+}
+
+/** Missions and the daily challenge. Distances in meters, rewards in coins. */
+object MissionConfig {
+    /** Missions at a time, besides the daily challenge. */
+    const val ACTIVE = 3
+    /** After this many done missions the next step of [TARGETS] and [REWARDS] begins. */
+    const val PER_TIER = 4
+    val REWARDS = listOf(20, 35, 50)
+    val TARGETS = mapOf(
+        Goal.DriveTotal to listOf(3_000, 6_000, 10_000),
+        Goal.DriveInRun to listOf(1_500, 3_000, 5_000),
+        Goal.Coins to listOf(15, 30, 50),
+        Goal.NearMisses to listOf(3, 6, 10),
+        Goal.Combo to listOf(2, 3, 4),
+        Goal.HealthPacks to listOf(2, 4, 6),
+    )
+    const val DAILY_REWARD = 100
+    val DAILY_TARGETS = mapOf(
+        Goal.DriveTotal to 15_000,
+        Goal.DriveInRun to 7_000,
+        Goal.Coins to 75,
+        Goal.NearMisses to 15,
+        Goal.Combo to 5,
+        Goal.HealthPacks to 8,
+    )
 }
 
 /** Season and time of day. Visual only: physics never reads this (GAME_SPEC §16). */

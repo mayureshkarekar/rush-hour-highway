@@ -3,9 +3,10 @@ package com.rushhour.highway.domain.repository
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.Garage
+import com.rushhour.highway.domain.model.MissionBoard
 import com.rushhour.highway.domain.model.SavedRun
 
-/** Settings, best score, coins, unlocks and the saved run. Implemented in the data layer. */
+/** Settings, best scores, coins, unlocks, missions and the saved run. Implemented in the data layer. */
 interface GameRepository {
     fun loadSettings(): GameSettings
     fun saveSettings(s: GameSettings)
@@ -24,6 +25,10 @@ interface GameRepository {
     /** Unlocked shop items and the ones in use. */
     fun garage(): Garage
     fun saveGarage(garage: Garage)
+
+    /** Missions and their progress, or null when there are none yet. */
+    fun loadMissions(): MissionBoard?
+    fun saveMissions(board: MissionBoard)
 
     /** True when [loadRun] can restore a run. */
     fun hasSavedRun(): Boolean

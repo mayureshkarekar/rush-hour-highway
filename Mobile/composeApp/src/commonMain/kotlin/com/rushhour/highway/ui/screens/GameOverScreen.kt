@@ -30,6 +30,8 @@ fun GameOverScreen(
     /** Collected in this run, and the wallet after adding them. */
     coinsEarned: Int,
     coinsTotal: Long,
+    /** Earned with missions, on top of [coinsEarned]. */
+    missionCoins: Int,
     bestMeters: Long,
     level: Difficulty,
     isNewBest: Boolean,
@@ -58,6 +60,7 @@ fun GameOverScreen(
                 PixelRow("Time", formatRunTime(elapsedSeconds))
                 PixelRow("Near miss", nearMisses.toString())
                 PixelRow("Coins", "+$coinsEarned", valueColor = Pixel.Accent)
+                if (missionCoins > 0) PixelRow("Missions", "+$missionCoins", valueColor = Pixel.Good)
                 PixelRow("Total coins", coinsTotal.toString())
                 PixelRow("${level.label} best", formatDistance(bestMeters.toDouble(), unit))
             }

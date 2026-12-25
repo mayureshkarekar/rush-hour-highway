@@ -8,9 +8,13 @@ import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.ShopItem
 import com.rushhour.highway.domain.repository.GameRepository
+import com.rushhour.highway.domain.model.RunProgress
+import com.rushhour.highway.domain.usecase.AdvanceMissions
 import com.rushhour.highway.domain.usecase.BuyItem
 import com.rushhour.highway.domain.usecase.FinishRun
+import com.rushhour.highway.domain.usecase.RefreshMissions
 import com.rushhour.highway.domain.usecase.StartRun
+import com.rushhour.highway.domain.port.Calendar
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.port.HapticPattern
 import com.rushhour.highway.domain.port.Haptics
@@ -18,7 +22,7 @@ import com.rushhour.highway.domain.port.NoAudio
 import com.rushhour.highway.domain.port.NoHaptics
 
 /** Screens from Mobile/APP_FLOW.md. */
-enum class Screen { Splash, Home, HowToPlay, Settings, Shop, Game, GameOver }
+enum class Screen { Splash, Home, HowToPlay, Settings, Shop, Missions, Game, GameOver }
 
 /** What tapping a shop item can do right now. */
 enum class ShopStatus { TooExpensive, Affordable, Owned, InUse }
@@ -29,6 +33,7 @@ enum class ShopStatus { TooExpensive, Affordable, Owned, InUse }
  */
 class AppViewModel(
     private val repo: GameRepository,
+    today: Calendar,
     private val audio: GameAudio = NoAudio,
     private val deviceHaptics: Haptics = NoHaptics,
     /** Closes the app. Platforms without an exit (iOS) leave it as a no-op. */
@@ -37,6 +42,8 @@ class AppViewModel(
     private val startRun = StartRun(repo)
     private val finishRun = FinishRun(repo)
     private val buyItem = BuyItem(repo)
+    private val refreshMissions = RefreshMissions(repo, today)
+    private val advanceMissions = AdvanceMissions(repo)
 
     var screen by mutableStateOf(Screen.Splash); private set
     var settings by mutableStateOf(repo.loadSettings()); private set
@@ -53,6 +60,12 @@ class AppViewModel(
     var metersToBest by mutableStateOf<Long?>(null); private set
     /** Coins in the wallet, including those earned so far in the current run. */
     var coins by mutableStateOf(repo.coins()); private set
+    /** Missions and the daily challenge. */
+    var missions by mutableStateOf(refreshMissions(repo.loadMissions(), replaceDone = !canResume)); private set
+    /** Coins earned with missions in the current run. */
+    var missionCoins by mutableStateOf(0); private set
+    /** How much of the current run the missions have counted. */
+    private var counted = RunProgress()
     /** Unlocked shop items and the ones in use. */
     var garage by mutableStateOf(repo.garage()); private set
     /** The shop item the "Buy?" question is about, or null. */
@@ -85,7 +98,14 @@ class AppViewModel(
     fun openHowToPlay() { screen = Screen.HowToPlay }
     fun openSettings() { screen = Screen.Settings }
     fun openShop() { screen = Screen.Shop }
-    fun backToHome() { screen = Screen.Home }
+    fun openMissions() { screen = Screen.Missions }
+    fun backToHome() {
+        updateMissions()
+        screen = Screen.Home
+    }
+
+    /** Done missions make room for new ones once the run is over. */
+    private fun updateMissions() { missions = refreshMissions(missions, replaceDone = !canResume) }
 
     // --- Runs ---
 
@@ -94,6 +114,8 @@ class AppViewModel(
         bankCoins()
         val setup = startRun(settings)
         coins = repo.coins()
+        missions = refreshMissions(missions, replaceDone = true)
+        missionCoins = 0
         drive(GameViewModel(setup.season, setup.time, setup.difficulty, setup.route))
     }
 
@@ -101,6 +123,8 @@ class AppViewModel(
         session.onAutosave = ::saveRun
         session.onRunEnded = ::recordRun
         session.onCoinsEarned = ::bankCoins
+        session.onProgress = ::countMissions
+        counted = session.progress
         session.bestMeters = bests.getValue(session.level)
         runEnded = false
         run = session
@@ -111,7 +135,21 @@ class AppViewModel(
 
     private fun saveRun() {
         bankCoins()
+        countMissions()
+        repo.saveMissions(missions)
         run.save()?.let(repo::saveRun)
+    }
+
+    private fun countMissions() {
+        val now = run.progress
+        val (board, done) = advanceMissions(missions, counted, now)
+        counted = now
+        missions = board
+        if (done.isEmpty()) return
+        missionCoins += done.sumOf { it.reward }
+        coins = repo.coins()
+        done.forEach { run.show(Banner.MissionDone(it)) }
+        audio.heal()
     }
 
     /** Puts newly earned coins in the wallet right away. */
@@ -145,6 +183,8 @@ class AppViewModel(
         val missedBy = best - (run.engine?.distance ?: 0f).toLong()
         metersToBest = missedBy.takeIf { it > 0 && it <= best * GC.NEAR_BEST_SHARE }
         bankCoins()
+        countMissions()
+        repo.saveMissions(missions)
         isNewBest = finishRun(run.level, run.engine?.distance ?: 0f)
         bests = loadBests()
         canResume = false
@@ -170,7 +210,7 @@ class AppViewModel(
     /** Home from Pause keeps the run, so Home offers Resume. */
     fun homeFromPause() {
         paused = false
-        screen = Screen.Home
+        backToHome()
     }
 
     fun appWentToBackground() {
@@ -185,7 +225,7 @@ class AppViewModel(
             Screen.Splash -> Unit
             Screen.Home -> showExitConfirm = !showExitConfirm
             Screen.Shop -> if (pendingPurchase != null) cancelPurchase() else backToHome()
-            Screen.HowToPlay, Screen.Settings, Screen.GameOver -> backToHome()
+            Screen.HowToPlay, Screen.Settings, Screen.Missions, Screen.GameOver -> backToHome()
             Screen.Game -> if (paused) resumeFromPause() else pause()
         }
     }

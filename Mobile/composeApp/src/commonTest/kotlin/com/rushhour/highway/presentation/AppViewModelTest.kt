@@ -8,11 +8,15 @@ import com.rushhour.highway.domain.engine.Obstacle
 import com.rushhour.highway.domain.engine.ObstacleType
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
+import com.rushhour.highway.domain.model.Goal
+import com.rushhour.highway.domain.model.Mission
+import com.rushhour.highway.domain.model.MissionBoard
 import com.rushhour.highway.domain.model.Scene
 import com.rushhour.highway.domain.model.Vehicle
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.port.HapticPattern
 import com.rushhour.highway.domain.port.Haptics
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,7 +45,11 @@ class AppViewModelTest {
     private val audio = RecordingAudio()
     private val haptics = CountingHaptics()
     private var exits = 0
-    private fun vm() = AppViewModel(repo, audio, haptics, exitApp = { exits++ })
+    private var day = 100L
+    private fun vm() = AppViewModel(repo, today = { day }, audio, haptics, exitApp = { exits++ })
+
+    /** Out of reach, so random missions don't add coins to the other tests. */
+    @BeforeTest fun hardMissions() = coinMission(target = 9_999)
 
     /** Starts a run with an engine, as the game screen would. */
     private fun AppViewModel.playing() = apply {
@@ -65,6 +73,57 @@ class AppViewModelTest {
         v.backToHome(); assertEquals(Screen.Home, v.screen)
         v.openSettings(); assertEquals(Screen.Settings, v.screen)
         v.backToHome(); assertEquals(Screen.Home, v.screen)
+    }
+
+    // --- Missions ---
+
+    private fun coinMission(target: Int) = repo.saveMissions(
+        MissionBoard(
+            listOf(Mission(Goal.Coins, target, 20), Mission(Goal.Combo, 5, 20), Mission(Goal.DriveTotal, 9000, 20)),
+            Mission(Goal.NearMisses, 15, 100), day,
+        ),
+    )
+
+    @Test fun aMissionDoneWhileDrivingPaysRightAwayAndIsReplacedAfterTheRun() {
+        coinMission(target = 2)
+        val v = vm().playing()
+        v.collectCoin(0)
+        assertEquals(1, v.missions.active.first().progress)
+        assertEquals(1L, v.coins)
+        v.collectCoin(2)
+        assertEquals(22L, v.coins)
+        assertEquals(22L, repo.coins())
+        assertEquals(Banner.MissionDone(Mission(Goal.Coins, 2, 20, 2)), v.run.banner)
+        v.pause(); v.homeFromPause()
+        assertTrue(v.missions.active.first().done, "ticked while the run can go on")
+        v.resumeSavedRun()
+        v.onGameOver()
+        assertEquals(20, v.missionCoins)
+        assertEquals(22L, repo.coins(), "paid once")
+        v.backToHome()
+        assertFalse(v.missions.active.first().done)
+        v.newGame()
+        assertEquals(0, v.missionCoins)
+    }
+
+    @Test fun missionProgressSurvivesAnAppRestartWithoutCountingTwice() {
+        coinMission(target = 5)
+        vm().playing().apply { collectCoin(0); pause() }
+        val v = vm().apply { onSplashFinished(); resumeSavedRun(); run.ensureEngine(700, 1400) }
+        for (i in 0..5) v.run.onFrame(1L + i * 16_666_667L)
+        assertEquals(1, v.missions.active.first().progress)
+        v.collectCoin(6)
+        assertEquals(2, v.missions.active.first().progress)
+    }
+
+    @Test fun aNewDayShowsWhenReturningToTheMenu() {
+        val v = vm().apply { onSplashFinished() }
+        v.openMissions()
+        assertEquals(Screen.Missions, v.screen)
+        day++
+        v.onBack()
+        assertEquals(Screen.Home, v.screen)
+        assertEquals(day, v.missions.day)
     }
 
     // --- Shop ---
@@ -136,7 +195,7 @@ class AppViewModelTest {
     }
 
     /** The app is closed by the system and opened again. */
-    private fun reopened() = AppViewModel(repo, audio, haptics).apply { onSplashFinished() }
+    private fun reopened() = AppViewModel(repo, { day }, audio, haptics).apply { onSplashFinished() }
 
     @Test fun resumeAfterAppRestartContinuesTheSameRun() {
         repo.saveSettings(GameSettings(difficulty = Difficulty.Hard))

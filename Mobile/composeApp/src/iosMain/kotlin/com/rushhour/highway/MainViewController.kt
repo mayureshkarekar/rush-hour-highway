@@ -2,7 +2,12 @@ package com.rushhour.highway
 
 import androidx.compose.ui.window.ComposeUIViewController
 import com.rushhour.highway.data.KeyValueStore
+import platform.Foundation.NSDate
 import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSTimeZone
+import platform.Foundation.localTimeZone
+import platform.Foundation.secondsFromGMT
+import platform.Foundation.timeIntervalSince1970
 import platform.Foundation.NSUserDefaults
 import platform.UIKit.UIApplicationWillResignActiveNotification
 import platform.UIKit.UIImpactFeedbackGenerator
@@ -21,7 +26,13 @@ fun MainViewController() = ComposeUIViewController {
         }
     }
     // TODO: iOS synth (AVAudioEngine) — sound is silent on iOS for now.
-    App(UserDefaultsStore(), controller, deviceHaptics = IosHaptics)
+    App(UserDefaultsStore(), ::today, controller, deviceHaptics = IosHaptics)
+}
+
+/** Days since 1970 in the phone's time zone. */
+private fun today(): Long {
+    val seconds = NSDate().timeIntervalSince1970.toLong() + NSTimeZone.localTimeZone.secondsFromGMT
+    return seconds / 86_400
 }
 
 private class UserDefaultsStore : KeyValueStore {

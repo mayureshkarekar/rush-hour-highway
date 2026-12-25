@@ -19,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.rushhour.highway.domain.model.DistanceUnit
+import com.rushhour.highway.domain.model.MissionBoard
 import com.rushhour.highway.ui.components.PixelButton
 import com.rushhour.highway.ui.components.PixelConfirmDialog
 import com.rushhour.highway.ui.components.PixelPanel
@@ -28,14 +30,16 @@ import com.rushhour.highway.ui.theme.Pixel
 
 /** Overlay drawn on top of the frozen game. */
 @Composable
-fun PauseOverlay(onResume: () -> Unit, onRestart: () -> Unit, onHome: () -> Unit) {
+fun PauseOverlay(missions: MissionBoard, unit: DistanceUnit, onResume: () -> Unit, onRestart: () -> Unit, onHome: () -> Unit) {
     var confirmRestart by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
         // Overlay has no PixelScreen padding, so add the outer 24dp here to match the menus.
         PixelPanel(Modifier.padding(horizontal = 24.dp).menuWidth()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("PAUSED", style = MaterialTheme.typography.headlineMedium, color = Pixel.Accent)
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(20.dp))
+                MissionSummary(missions, unit)
+                Spacer(Modifier.height(20.dp))
                 PixelButton("Resume", onResume, Modifier.fillMaxWidth(), color = Pixel.Primary)
                 Spacer(Modifier.height(14.dp))
                 PixelButton("Restart", { confirmRestart = true }, Modifier.fillMaxWidth())

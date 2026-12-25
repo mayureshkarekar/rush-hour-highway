@@ -11,6 +11,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.rushhour.highway.data.KeyValueStore
+import java.util.TimeZone
 
 class MainActivity : ComponentActivity() {
     private val controller = AppController(exitApp = { finish() }, setFullScreen = ::hideStatusBar)
@@ -28,7 +29,7 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = controller.backPressed()
         })
-        setContent { App(store, controller, synth, haptics) }
+        setContent { App(store, ::today, controller, synth, haptics) }
     }
 
     private fun hideStatusBar(hide: Boolean) {
@@ -51,6 +52,12 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         synth.stop()
     }
+}
+
+/** Days since 1970 in the phone's time zone. */
+private fun today(): Long {
+    val now = System.currentTimeMillis()
+    return Math.floorDiv(now + TimeZone.getDefault().getOffset(now), 86_400_000L)
 }
 
 private class SharedPrefsStore(private val prefs: android.content.SharedPreferences) : KeyValueStore {

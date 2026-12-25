@@ -21,6 +21,8 @@ import com.rushhour.highway.domain.port.NoAudio
 import com.rushhour.highway.domain.port.NoHaptics
 import com.rushhour.highway.domain.engine.RunSnapshot
 import com.rushhour.highway.domain.engine.Season
+import com.rushhour.highway.domain.model.Mission
+import com.rushhour.highway.domain.model.RunProgress
 import com.rushhour.highway.domain.model.SavedRun
 import com.rushhour.highway.domain.engine.Side
 import com.rushhour.highway.domain.engine.Zone
@@ -43,6 +45,7 @@ class Popup(val kind: PopupKind, val amount: Int, val x: Float, val y: Float, va
 sealed interface Banner {
     /** A new scene started at [meters] and paid [coins]. */
     data class Scene(val zone: Zone, val meters: Int, val coins: Int) : Banner
+    data class MissionDone(val mission: Mission) : Banner
 }
 
 /** What the HUD shows. [health] and [nitro] are 0..1; [narrowAheadMeters] and [narrowAheadSide] (the lane that ends) are set while the warning shows. */
@@ -106,6 +109,8 @@ class GameViewModel(
     var onGameOver: () -> Unit = {}
     /** The crash scene from 0 to 1, or null while driving. */
     var crashProgress: Float? = null; private set
+    /** Called after every driven frame. */
+    var onProgress: () -> Unit = {}
     /** Called every [GC.AUTOSAVE_EVERY_S] seconds of driving. */
     var onAutosave: () -> Unit = {}
     private var framesToAutosave = GC.AUTOSAVE_EVERY_S * 60
@@ -169,6 +174,12 @@ class GameViewModel(
         return (earned - coinsBanked).also { coinsBanked = earned }
     }
 
+    /** What missions count, so far in this run. */
+    val progress: RunProgress
+        get() = engine?.let { RunProgress(it.distance.toInt(), it.stats.coins, it.stats.nearMisses, it.combo, it.stats.healthPacks) }
+            ?: saved?.let { RunProgress(it.distance.toInt(), it.stats.coins, it.stats.nearMisses, it.combo, it.stats.healthPacks) }
+            ?: RunProgress()
+
     /** The run as it is now, or null when there is nothing to continue. */
     fun save(): SavedRun? = engine?.takeUnless { it.isGameOver }?.let { SavedRun(startSeason, startTime, it.snapshot(), coinsBanked) }
 
@@ -196,6 +207,7 @@ class GameViewModel(
             if (flashAlpha > 0) flashAlpha = maxOf(0f, flashAlpha - GC.FLASH_DECAY * dt)
             popup?.let { it.life -= dt; if (it.life <= 0) popup = null }
             updateBanner(dt)
+            onProgress()
             framesToAutosave -= dt
             if (framesToAutosave <= 0) { framesToAutosave = GC.AUTOSAVE_EVERY_S * 60; onAutosave() }
             if (!engine.isGameOver) audio.setEngine(engine.player.speed, engine.player.usingNitro)
@@ -205,7 +217,7 @@ class GameViewModel(
         frame++
     }
 
-    private fun show(banner: Banner) {
+    fun show(banner: Banner) {
         if (banners.isEmpty()) bannerFramesLeft = GC.BANNER_S * 60
         banners += banner
     }

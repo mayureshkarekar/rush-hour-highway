@@ -3,6 +3,7 @@ package com.rushhour.highway.data
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.Garage
+import com.rushhour.highway.domain.model.MissionBoard
 import com.rushhour.highway.domain.model.SavedRun
 import com.rushhour.highway.domain.model.Scene
 import com.rushhour.highway.domain.model.ShopItem
@@ -77,6 +78,9 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
 
     private fun names(key: String) = store.getString(key).orEmpty().split(",")
 
+    override fun loadMissions(): MissionBoard? = store.getString(K_MISSIONS)?.let(MissionsCodec::decode)
+    override fun saveMissions(board: MissionBoard) = store.putString(K_MISSIONS, MissionsCodec.encode(board))
+
     override fun hasSavedRun(): Boolean = loadRun() != null
     override fun saveRun(run: SavedRun) = store.putString(K_SAVED_RUN, SavedRunCodec.encode(run))
     override fun loadRun(): SavedRun? = store.getString(K_SAVED_RUN)?.let(SavedRunCodec::decode)
@@ -100,6 +104,7 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         const val K_VEHICLE = "garage.vehicle"
         const val K_PAINT = "garage.paint"
         const val K_SCENES = "garage.scenes"
+        const val K_MISSIONS = "missions"
         const val K_SAVED_RUN = "run.saved"
     }
 }

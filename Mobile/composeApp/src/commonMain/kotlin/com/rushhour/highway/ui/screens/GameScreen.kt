@@ -47,6 +47,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rushhour.highway.ui.format.formatDistance
+import com.rushhour.highway.ui.format.missionText
 import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.domain.engine.Side
 import com.rushhour.highway.domain.model.SeasonSetting
@@ -266,6 +267,7 @@ private fun NewsBanner(session: GameViewModel, unit: DistanceUnit) {
     val banner = session.banner ?: return
     val (title, coins) = when (banner) {
         is Banner.Scene -> "${banner.zone.name.uppercase()} - ${formatDistance(banner.meters.toDouble(), unit)}" to banner.coins
+        is Banner.MissionDone -> "DONE: ${missionText(banner.mission, unit)}" to banner.mission.reward
     }
     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 164.dp), contentAlignment = Alignment.TopCenter) {
         Row(
