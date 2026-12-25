@@ -159,6 +159,13 @@ object GC {
     const val FLASH_STEPS = 7
     /** How solid the protected car looks when it fades instead of blinking. */
     const val GHOST_ALPHA = 0.5f
+    /** The wreck spins, burns and zooms in this long before Game Over; a tap skips it after the first moment. */
+    const val CRASH_SCENE_S = 2f
+    const val CRASH_SCENE_SKIP_AFTER_S = 0.5f
+    const val CRASH_SCENE_ZOOM = 0.6f
+    const val CRASH_SCENE_SPIN = 200f
+    /** Game Over says how close it was when the run got within this share of the best distance. */
+    const val NEAR_BEST_SHARE = 0.2f
     const val POPUP_FRAMES = 50f
     const val POPUP_RISE = 48f
     const val POPUP_OFFSET_Y = -20f

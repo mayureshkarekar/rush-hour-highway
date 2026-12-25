@@ -3,6 +3,7 @@ package com.rushhour.highway.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.repository.GameRepository
 import com.rushhour.highway.domain.usecase.FinishRun
@@ -37,6 +38,8 @@ class AppViewModel(
     var isNewBest by mutableStateOf(false); private set
     var canResume by mutableStateOf(repo.hasSavedRun()); private set
     var bestScore by mutableStateOf(repo.bestScore()); private set
+    /** How far the last run fell short of the best, when it was close; otherwise null. */
+    var metersToBest by mutableStateOf<Long?>(null); private set
     /** Coins in the wallet, not counting the current run. */
     var coins by mutableStateOf(repo.coins()); private set
     /** "Exit the game?" question on Home. */
@@ -48,7 +51,9 @@ class AppViewModel(
     }
 
     /** True while the car is actually driving. */
-    val inGame get() = screen == Screen.Game && !paused && run.engine?.isGameOver != true
+    val inGame get() = screen == Screen.Game && !paused && !runEnded
+    /** The current run is over and recorded; the crash scene or Game Over is showing. */
+    private var runEnded by mutableStateOf(false)
 
     /** The game screen hides the phone's status bar. */
     val fullScreen get() = screen == Screen.Game
@@ -77,6 +82,8 @@ class AppViewModel(
 
     private fun drive(session: GameViewModel) {
         session.onAutosave = ::saveRun
+        session.onRunEnded = ::recordRun
+        runEnded = false
         run = session
         paused = false
         canResume = true
@@ -95,11 +102,20 @@ class AppViewModel(
         drive(run)
     }
 
-    fun onGameOver() {
+    /** Records the result right at the crash, so nothing is lost if the app is closed during the crash scene. */
+    private fun recordRun() {
+        if (runEnded) return
+        runEnded = true
+        val missedBy = bestScore - (run.engine?.distance ?: 0f).toLong()
+        metersToBest = missedBy.takeIf { it > 0 && it <= bestScore * GC.NEAR_BEST_SHARE }
         isNewBest = finishRun(run.engine?.distance ?: 0f, run.engine?.stats?.coins ?: 0)
         coins = repo.coins()
         bestScore = repo.bestScore()
         canResume = false
+    }
+
+    fun onGameOver() {
+        recordRun()
         paused = false
         screen = Screen.GameOver
     }
@@ -107,6 +123,7 @@ class AppViewModel(
     // --- Pause ---
 
     fun pause() {
+        if (runEnded) return onGameOver() // during the crash scene
         paused = true
         saveRun()
     }

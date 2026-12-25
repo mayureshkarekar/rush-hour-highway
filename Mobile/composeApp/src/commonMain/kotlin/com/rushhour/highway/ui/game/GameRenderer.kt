@@ -23,7 +23,9 @@ import com.rushhour.highway.domain.engine.Side
 import com.rushhour.highway.domain.engine.TrafficType
 import com.rushhour.highway.domain.engine.Zone
 import com.rushhour.highway.domain.engine.ZoneMap
+import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.sin
 import kotlin.random.Random
 
 /** Draws the world in spec px, mirroring web Renderer.ts (GAME_SPEC §8). Caller applies the scale. */
@@ -48,8 +50,8 @@ object GameRenderer {
         }
     }
 
-    /** [steady]: the protected car fades instead of blinking. */
-    fun DrawScope.drawWorld(e: GameEngine, env: EnvState, timeSec: Float, steady: Boolean = false) {
+    /** [crash]: progress of the crash scene, null while driving. [steady]: the protected car fades instead of blinking. */
+    fun DrawScope.drawWorld(e: GameEngine, env: EnvState, timeSec: Float, steady: Boolean = false, crash: Float? = null) {
         val pal = palette(env.season)
         val zp = ZoneMap.phaseAt(e.roadPosition)
         drawEnvironment(e, pal, zp, timeSec)
@@ -60,14 +62,16 @@ object GameRenderer {
         e.packs.forEach { drawPack(it) }
         e.traffic.forEach { drawVehicle(it.x, it.y, it.w, it.h, Color(it.color), it.type, nitro = false) }
         val p = e.player
-        val blinkHidden = !steady && p.invuln > 0 && floor(p.invuln / 4).toInt() % 2 == 0
-        val faded = steady && p.invuln > 0
+        val blinkHidden = crash == null && !steady && p.invuln > 0 && floor(p.invuln / 4).toInt() % 2 == 0
+        val faded = crash == null && steady && p.invuln > 0
         if (faded) drawContext.canvas.saveLayer(Rect(Offset(p.x, p.y), p.h * 2), Paint().apply { alpha = GC.GHOST_ALPHA })
-        if (!blinkHidden) drawVehicle(p.x, p.y, p.w, p.h, Color(GC.PLAYER_COLOR), TrafficType.Car, p.usingNitro)
+        if (crash != null) drawWreck(p.x, p.y, crash)
+        else if (!blinkHidden) drawVehicle(p.x, p.y, p.w, p.h, Color(GC.PLAYER_COLOR), TrafficType.Car, p.usingNitro)
         if (faded) drawContext.canvas.restore()
 
         drawWeather(e, env.season, timeSec)
-        drawLighting(e, env.time, blinkHidden)
+        drawLighting(e, env.time, blinkHidden || crash != null)
+        if (crash != null) drawFire(p.x, p.y, crash)
         val night = env.time.weight(DayTime.Night)
         if (night > 0.01f) e.obstacles.forEach { drawReflectors(it, night) }
         e.traffic.forEach {
@@ -408,6 +412,39 @@ object GameRenderer {
             r(Color.White, p.x - p.w / 2, p.y - p.h / 2, p.w, p.h)
             r(PackRed, p.x - 3, p.y - p.h / 3, 6f, p.h / 3 * 2)
             r(PackRed, p.x - p.w / 3, p.y - 3, p.w / 3 * 2, 6f)
+        }
+    }
+
+    /** The player's car spinning to a stop, scorched. */
+    private fun DrawScope.drawWreck(x: Float, y: Float, t: Float) {
+        val spin = 1 - (1 - t) * (1 - t) * (1 - t)
+        for (i in 0 until 4) r(Color(0x44000000), x - 14 + i * 7, y - 20 + i * 9, 10f, 10f) // skid marks
+        rotate(GC.CRASH_SCENE_SPIN * spin, Offset(x, y)) {
+            drawVehicle(x, y, GC.P_W, GC.P_H, darken(Color(GC.PLAYER_COLOR), 0.45f * spin), TrafficType.Car, nitro = false)
+        }
+    }
+
+    /** Flying parts, then flames and rising smoke; drawn over the night overlay so it glows. */
+    private fun DrawScope.drawFire(x: Float, y: Float, t: Float) {
+        val fly = 1 - (1 - t) * (1 - t)
+        for (i in 0 until 16) {
+            val angle = i * 0.3927f + (i % 3) * 0.2f
+            val far = (40 + (i * 37) % 70) * fly
+            val size = 3f + i % 3 * 2
+            val c = if (i % 2 == 0) Color(0xFFFFA51F) else Color(0xFFFFE27A)
+            r(c.copy(alpha = 1 - t), x + cos(angle) * far - size / 2, y + sin(angle) * far - size / 2, size, size)
+        }
+        for (i in 0 until 9) {
+            val age = (t * 2.2f + i * 0.31f) % 1f
+            val drift = ((i * 13) % 9 - 4) * 3f
+            val smoke = 8f + age * 16
+            r(Color(0xFF55555A).copy(alpha = 0.55f * (1 - age)), x + drift - smoke / 2, y - 10 - age * 70 - smoke / 2, smoke, smoke)
+        }
+        for (i in 0 until 8) {
+            val age = (t * 3.5f + i * 0.27f) % 1f
+            val size = 12f * (1 - age) + 3
+            val c = when { age < 0.3f -> Color(0xFFFFF3B0); age < 0.6f -> Color(0xFFFFA51F); else -> Color(0xFFE63946) }
+            r(c.copy(alpha = 0.9f * (1 - age * 0.6f)), x + ((i * 7) % 9 - 4) * 3f - size / 2, y - age * 28 - size / 2, size, size)
         }
     }
 

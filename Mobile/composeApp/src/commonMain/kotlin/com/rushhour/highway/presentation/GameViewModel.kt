@@ -80,7 +80,12 @@ class GameViewModel(
     /** Set by the screen each composition, so settings changes apply immediately. */
     var audio: GameAudio = NoAudio
     var haptics: Haptics = NoHaptics
+    /** Called at the fatal crash, before the crash scene. */
+    var onRunEnded: () -> Unit = {}
+    /** Called when the crash scene is over. */
     var onGameOver: () -> Unit = {}
+    /** The crash scene from 0 to 1, or null while driving. */
+    var crashProgress: Float? = null; private set
     /** Called every [GC.AUTOSAVE_EVERY_S] seconds of driving. */
     var onAutosave: () -> Unit = {}
     private var framesToAutosave = GC.AUTOSAVE_EVERY_S * 60
@@ -154,8 +159,26 @@ class GameViewModel(
             if (framesToAutosave <= 0) { framesToAutosave = GC.AUTOSAVE_EVERY_S * 60; onAutosave() }
             if (!engine.isGameOver) audio.setEngine(engine.player.speed, engine.player.usingNitro)
         }
+        if (lastFrameNanos != 0L) updateCrashScene((nowNanos - lastFrameNanos) / FRAME_NANOS)
         lastFrameNanos = nowNanos
         frame++
+    }
+
+    private fun updateCrashScene(frames: Float) {
+        val progress = crashProgress ?: return
+        if (progress >= 1f) return
+        shakeFrames = maxOf(0f, shakeFrames - frames)
+        flashAlpha = maxOf(0f, flashAlpha - GC.FLASH_DECAY * frames)
+        crashProgress = minOf(1f, progress + frames / (GC.CRASH_SCENE_S * 60))
+        if (crashProgress == 1f) onGameOver()
+    }
+
+    /** A tap during the crash scene. Ignored at first, when the thumbs are still steering. */
+    fun skipCrashScene() {
+        val progress = crashProgress ?: return
+        if (progress >= 1f || progress * GC.CRASH_SCENE_S < GC.CRASH_SCENE_SKIP_AFTER_S) return
+        crashProgress = 1f
+        onGameOver()
     }
 
     private val events = object : GameEvents {
@@ -199,7 +222,9 @@ class GameViewModel(
         override fun onGameOver() {
             haptics.play(HapticPattern.GameOver)
             audio.gameOver()
-            this@GameViewModel.onGameOver()
+            crashProgress = 0f
+            popup = null
+            onRunEnded()
         }
     }
 }

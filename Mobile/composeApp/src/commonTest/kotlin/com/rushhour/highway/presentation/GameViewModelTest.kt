@@ -235,22 +235,50 @@ class GameViewModelTest {
         assertEquals(v.engine!!.player.x, v.popup!!.x)
     }
 
-    @Test fun gameOverNotifiesOnceAndStopsTheLoop() {
+    /** Ends the run with a crash; returns the time of the last frame. */
+    private fun GameViewModel.wreck(): Long {
+        engine!!.player.health = 1f
+        crashIntoCar()
+        run(1)
+        assertTrue(engine!!.isGameOver)
+        return 1L + FRAME
+    }
+
+    @Test fun lastCrashPlaysASceneBeforeGameOver() {
         val v = vm()
-        var gameOvers = 0
+        var ended = 0; var gameOvers = 0
+        v.onRunEnded = { ended++ }
         v.onGameOver = { gameOvers++ }
-        v.engine!!.player.health = 1f
-        v.crashIntoCar()
-        v.run(1)
-        assertTrue(v.engine!!.isGameOver)
-        assertEquals(1, gameOvers)
+        assertNull(v.crashProgress)
+        val crashedAt = v.wreck()
+        assertEquals(1, ended, "the result counts from the crash itself")
+        assertEquals(0, gameOvers)
         assertTrue("gameOver" in audio.calls)
         assertTrue(HapticPattern.GameOver in haptics.played)
 
         val distance = v.engine!!.distance
-        v.run(10, start = 1L + 2 * FRAME)
+        val half = (GC.CRASH_SCENE_S * 30).toInt()
+        for (i in 1..half) v.onFrame(crashedAt + i * FRAME)
+        assertEquals(0.5f, v.crashProgress!!, 0.05f)
+        assertEquals(0, gameOvers)
+        for (i in half..half * 3) v.onFrame(crashedAt + i * FRAME)
         assertEquals(1, gameOvers)
+        assertEquals(1, ended)
         assertEquals(distance, v.engine!!.distance)
+    }
+
+    @Test fun tappingSkipsTheSceneButNotWithTheCrashItself() {
+        val v = vm()
+        var gameOvers = 0
+        v.onGameOver = { gameOvers++ }
+        v.skipCrashScene()
+        assertEquals(0, gameOvers, "nothing to skip while driving")
+        val crashedAt = v.wreck()
+        v.skipCrashScene()
+        assertEquals(0, gameOvers, "a thumb still steering doesn't skip it")
+        for (i in 1..(GC.CRASH_SCENE_SKIP_AFTER_S * 60).toInt() + 1) v.onFrame(crashedAt + i * FRAME)
+        v.skipCrashScene(); v.skipCrashScene()
+        assertEquals(1, gameOvers)
     }
 
     // --- HUD ---

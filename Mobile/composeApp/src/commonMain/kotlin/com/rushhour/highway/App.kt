@@ -115,6 +115,7 @@ fun App(
                         coinsTotal = vm.coins,
                         bestMeters = vm.bestScore,
                         isNewBest = vm.isNewBest,
+                        metersToBest = vm.metersToBest,
                         unit = vm.settings.distanceUnit,
                         onPlayAgain = vm::playAgain,
                         onHome = vm::backToHome,

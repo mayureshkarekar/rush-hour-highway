@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -108,9 +109,11 @@ fun GameScreen(
             val s = session.scale
             val shakeX = if (session.shakeFrames > 0) (Random.nextFloat() - 0.5f) * 2 * GC.SHAKE_INTENSITY else 0f
             val shakeY = if (session.shakeFrames > 0) (Random.nextFloat() - 0.5f) * 2 * GC.SHAKE_INTENSITY else 0f
-            scale(s, s, pivot = Offset.Zero) {
+            val crash = session.crashProgress
+            val zoom = 1 + GC.CRASH_SCENE_ZOOM * easeOut(crash ?: 0f)
+            scale(s * zoom, s * zoom, pivot = zoomPivot(engine.player.x * s, engine.player.y * s, s, zoom)) {
                 translate(shakeX, shakeY) {
-                    drawWorld(engine, session.environment, engine.stats.elapsedSeconds, steady = reduceFlashing)
+                    drawWorld(engine, session.environment, engine.stats.elapsedSeconds, steady = reduceFlashing, crash = crash)
                     session.popup?.let { p ->
                         val (text, color) = p.label()
                         val progress = 1 - p.life / GC.POPUP_FRAMES
@@ -139,10 +142,14 @@ fun GameScreen(
             if (session.flashAlpha > 0) drawCrashGlow(session.flashAlpha)
         }
 
-        Hud(session, unit, onPause)
-        NarrowWarning(session, unit)
-        Countdown(session)
-        TouchControls(session.controls)
+        if (session.frame >= 0 && session.crashProgress != null) {
+            CrashScene(onTap = session::skipCrashScene)
+        } else {
+            Hud(session, unit, onPause)
+            NarrowWarning(session, unit)
+            Countdown(session)
+            TouchControls(session.controls)
+        }
     }
 }
 
@@ -174,6 +181,33 @@ private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit)
                 contentAlignment = Alignment.Center,
             ) { PauseIcon() }
         }
+    }
+}
+
+private fun easeOut(t: Float) = 1 - (1 - t) * (1 - t)
+
+/**
+ * Pivot for scaling by [s] and [zoom] at once: with it the world still starts at the top left corner,
+ * and zooming keeps the point ([x], [y]) (screen px) in place.
+ */
+private fun zoomPivot(x: Float, y: Float, s: Float, zoom: Float): Offset {
+    val total = s * zoom
+    if (total == 1f) return Offset.Zero
+    return Offset(x * (1 - zoom) / (1 - total), y * (1 - zoom) / (1 - total))
+}
+
+/** Replaces the HUD and controls while the wreck burns; the game canvas below draws the scene itself. */
+@Composable
+private fun CrashScene(onTap: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().pointerInput(onTap) { detectTapGestures { onTap() } }.padding(top = 200.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Text(
+            "WRECKED!",
+            style = MaterialTheme.typography.displayLarge.copy(shadow = Shadow(Color.Black, Offset(8f, 8f), 0f)),
+            color = Pixel.Primary,
+        )
     }
 }
 

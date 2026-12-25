@@ -3,6 +3,8 @@ package com.rushhour.highway.presentation
 import com.rushhour.highway.data.InMemoryKeyValueStore
 import com.rushhour.highway.data.KeyValueGameRepository
 import com.rushhour.highway.domain.engine.GC
+import com.rushhour.highway.domain.engine.Obstacle
+import com.rushhour.highway.domain.engine.ObstacleType
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.port.GameAudio
@@ -189,6 +191,52 @@ class AppViewModelTest {
         v.pause(); v.restart()
         assertEquals(30L, v.coins, "restarting keeps the coins")
         assertEquals(30L, reopened().coins)
+    }
+
+    /** A fatal crash, as the engine reports it. */
+    private fun AppViewModel.wreck() {
+        run.onFrame(1L)
+        run.engine!!.apply { player.health = 1f; obstacles += Obstacle(player.x, player.y, ObstacleType.Barrier) }
+        run.onFrame(1L + 16_666_667L)
+    }
+
+    @Test fun resultIsSafeAsSoonAsTheCrashSceneStarts() {
+        val v = vm().playing()
+        v.run.engine!!.setDistance(321f)
+        v.run.engine!!.stats.coins = 7
+        v.wreck()
+        assertEquals(Screen.Game, v.screen, "the scene plays first")
+        assertFalse(v.inGame, "engine sound stops")
+        assertFalse(repo.hasSavedRun())
+        assertEquals(321L, repo.bestScore())
+        assertEquals(7L, repo.coins())
+        v.onGameOver()
+        assertEquals(Screen.GameOver, v.screen)
+        assertTrue(v.isNewBest)
+        assertEquals(7L, repo.coins(), "counted once")
+    }
+
+    @Test fun leavingDuringTheCrashSceneShowsTheResult() {
+        for (leave in listOf<(AppViewModel) -> Unit>({ it.appWentToBackground() }, { it.onBack() }, { it.pause() })) {
+            val v = vm().playing()
+            v.wreck()
+            leave(v)
+            assertEquals(Screen.GameOver, v.screen)
+            assertFalse(v.paused)
+        }
+    }
+
+    @Test fun nearBestIsShownOnlyWhenItWasClose() {
+        repo.submitScore(1000)
+        fun missedBy(meters: Float): Long? {
+            val v = vm().playing()
+            v.run.engine!!.setDistance(meters)
+            v.onGameOver()
+            return v.metersToBest
+        }
+        assertEquals(100L, missedBy(900f))
+        assertEquals(null, missedBy(300f), "far off: no salt in the wound")
+        assertEquals(null, missedBy(1200f), "a new best")
     }
 
     @Test fun shorterRunIsNotANewBest() {
