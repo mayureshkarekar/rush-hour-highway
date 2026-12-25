@@ -86,8 +86,8 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | Crashes glow red at the screen edges only | `FLASH_*` |
 | Coins: groups in the middle of an open lane every 80-200 m: 1 coin (70%), 3 (22%) or 5 (8%). They go into the wallet the moment they are earned. Spent in the shop | `COIN*`, `GameRepository.coins()` |
 | Modes: Classic, Time Attack, Fuel Run, Rival Race. Same road, traffic, health, coins and missions; each keeps its own best. Restart, Play Again and Resume keep the mode. Only Classic has the guided first run | `GameMode`, `ModeConfig` |
-| Time Attack: 45 s on the clock, which starts with the traffic. A checkpoint every 750 m adds 16 s, each one 1 s less, at least 8 s; a near miss adds 1 s instead of meters. Best = distance | `TimeAttackClock` |
-| Fuel Run: a full tank lasts 40 s, half as long on NOS. Cans every 200-320 m refill 45% and get rarer with distance; a beep warns at 25%. Best = distance | `FuelTank` |
+| Time Attack: 45 s on the clock, which starts with the traffic. A checkpoint every 750 m adds 16 s, each one 1 s less, at least 8 s; a near miss adds 1 s instead of meters; a crash costs 3 s, besides health. Best = distance | `TimeAttackClock` |
+| Fuel Run: a full tank lasts 40 s, half as long on NOS. Cans every 200-320 m refill 45% and get rarer with distance; a beep warns at 25%. A crash costs 10% fuel, besides health. Best = distance | `FuelTank` |
 | Rival Race: first to 5 km against a computer driver, who avoids traffic and is a little faster when far behind, slower when far ahead. Bumping costs speed, not health. A near miss refills 20% NOS instead of adding meters. Winning pays 50 coins (100 on Hard). Best = fastest win | `Rival`, `GameEngine.updateRival` |
 | Guided first run: on an empty road the player tries the arrows, BRK and NOS (each step ends once the button was held, or after 6 s), then the 3-2-1 countdown starts the traffic. Shown until finished once; not to players who already have a best distance | `GUIDE_*`, `DrivingGuide` |
 | Music plays in the menus only, not during a run (Android; iOS has no sound yet) | `RetroTune`, `TunePlayer` |

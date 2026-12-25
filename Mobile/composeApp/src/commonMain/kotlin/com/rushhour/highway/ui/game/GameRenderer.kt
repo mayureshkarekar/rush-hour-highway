@@ -45,7 +45,7 @@ object GameRenderer {
     private val TailLight = Color(0xFFFF3333)
     private val PackRed = Color(0xFFFF1744)
     private val RivalColor = Color(0xFFF2F2F2)
-    private val FuelGreen = Color(0xFF1FA34A)
+    private val FuelGreen = Color(0xFF00A651)
     private val CoinGold = Color(0xFFFFC928)
     /** How much of the player's car shows through the dark at night. */
     private const val NIGHT_CAR_ALPHA = 0.75f
@@ -101,7 +101,7 @@ object GameRenderer {
         val night = env.time.weight(DayTime.Night)
         if (night > 0.01f) {
             e.obstacles.forEach { drawReflectors(it, night) }
-            e.tank?.cans?.forEach { drawFuelCan(it, alpha = 0.85f * night) }
+            e.tank?.cans?.forEach { if (e.traffic.none { t -> overlaps(t, it) }) drawFuelCan(it) } // bright in the dark
             // Coins shine through the dark, except under a vehicle.
             e.coins.forEach { c ->
                 if (e.traffic.any { overlaps(it, c) }) return@forEach
@@ -656,16 +656,18 @@ object GameRenderer {
         }
     }
 
-    /** Green jerrycan with a spout and a light cross on its side. */
-    fun DrawScope.drawFuelCan(c: FuelCan, alpha: Float = 1f) {
-        val l = c.x - c.w / 2; val t = c.y - c.h / 2
-        fun p(color: Color, x: Float, y: Float, w: Float, h: Float) = r(color.copy(alpha = color.alpha * alpha), l + x, t + y, w, h)
-        p(Color(0x4400E676), -4f, -4f, c.w + 8, c.h + 8) // glow
-        p(Color(0xFF0B3D1E), 0f, 6f, c.w, c.h - 6)
-        p(FuelGreen, 2f, 8f, c.w - 4, c.h - 10)
-        p(Color(0xFF0B3D1E), 2f, 0f, 14f, 3f); p(Color(0xFF0B3D1E), 2f, 0f, 3f, 7f); p(Color(0xFF0B3D1E), 13f, 0f, 3f, 7f) // handle
-        p(CoinGold, 19f, 1f, 5f, 6f) // cap
-        for (i in 0 until 6) { p(Color(0xFFE8FFE8), 5f + i * 2.6f, 11f + i * 2.6f, 3f, 3f); p(Color(0xFFE8FFE8), 18f - i * 2.6f, 11f + i * 2.6f, 3f, 3f) }
+    /** Built like the repair kit, a glowing white box, but green and with a fuel can on it. */
+    fun DrawScope.drawFuelCan(c: FuelCan) {
+        rotate(degrees = c.rotation * 57.29578f, pivot = Offset(c.x, c.y)) {
+            r(FuelGreen.copy(alpha = 0.35f), c.x - c.w / 2 - 5, c.y - c.h / 2 - 5, c.w + 10, c.h + 10) // glow
+            r(Color.White, c.x - c.w / 2, c.y - c.h / 2, c.w, c.h)
+            r(FuelGreen, c.x - 9, c.y - 5, 18f, 17f) // can
+            r(FuelGreen, c.x - 9, c.y - 12, 12f, 3f) // handle
+            r(FuelGreen, c.x - 9, c.y - 12, 3f, 8f)
+            r(FuelGreen, c.x, c.y - 12, 3f, 8f)
+            r(FuelGreen, c.x + 5, c.y - 10, 5f, 6f) // spout
+            r(Color.White, c.x - 5, c.y + 1, 10f, 5f) // label
+        }
     }
 
     /** The player's car spinning to a stop, scorched. */

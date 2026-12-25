@@ -161,6 +161,8 @@ object ModeConfig {
     const val CHECKPOINT_MIN_S = 8f
     /** A near miss adds this instead of meters. */
     const val NEAR_MISS_S = 1f
+    /** Every crash takes this off the clock. */
+    const val CRASH_S = 3f
     /** The clock turns red from here on. */
     const val TIME_LOW_S = 10f
 
@@ -169,15 +171,17 @@ object ModeConfig {
     const val FUEL_PER_S = 2.5f
     const val FUEL_NITRO_MULT = 2f
     const val CAN_FUEL = 45f
+    /** Every crash spills this much. */
+    const val CRASH_FUEL = 10f
     const val FUEL_LOW = 25f
     const val FIRST_CAN_M = 300f
     const val CAN_EVERY_MIN_M = 200f
     const val CAN_EVERY_MAX_M = 320f
     /** Cans get rarer with distance: this share is added to their spacing at full long-term challenge. */
     const val CAN_RAMP = 1f
-    const val CAN_W = 26f
-    const val CAN_H = 32f
-    const val CAN_PADDING = 10f
+    /** As big and as easy to pick up as a repair kit. */
+    const val CAN_SIZE = GC.PACK_SIZE
+    const val CAN_PADDING = GC.PACK_PADDING
 
     // Rival Race
     const val RACE_M = 5_000f

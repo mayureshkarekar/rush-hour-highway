@@ -94,6 +94,32 @@ class ModesTest {
         assertTrue(e.tank!!.cans.isEmpty())
     }
 
+    @Test fun everyCrashCostsTimeOrFuel() {
+        for (mode in GameMode.entries) {
+            val e = engine(mode)
+            e.drive(4f)
+            val time = e.clock?.secondsLeft; val fuel = e.tank?.level
+            e.obstacles += Obstacle(e.player.x, e.player.y, ObstacleType.Cones)
+            e.step(GameInput(), 1f, events)
+            assertEquals(1, e.stats.crashes, mode.name)
+            assertTrue(e.player.health < GC.MAX_HEALTH, "health goes down as well")
+            time?.let { assertEquals(it - ModeConfig.CRASH_S, e.clock!!.secondsLeft, 0.05f) }
+            fuel?.let { assertEquals(it - ModeConfig.CRASH_FUEL, e.tank!!.level, 0.1f) }
+        }
+    }
+
+    @Test fun aCrashCanUseUpTheLastSecondsOrFuel() {
+        for ((mode, end) in listOf(GameMode.TimeAttack to RunEnd.TimeUp, GameMode.FuelRun to RunEnd.OutOfFuel)) {
+            val e = engine(mode)
+            e.drive(4f)
+            e.clock?.let { it.lose(it.secondsLeft - 1) }
+            e.tank?.let { it.lose(it.level - 1) }
+            e.obstacles += Obstacle(e.player.x, e.player.y, ObstacleType.Cones)
+            e.step(GameInput(), 1f, events)
+            assertEquals(end, e.end)
+        }
+    }
+
     // --- Rival Race ---
 
     @Test fun theFirstToTheFinishWins() {

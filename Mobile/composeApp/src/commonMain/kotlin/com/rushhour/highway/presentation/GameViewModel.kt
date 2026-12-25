@@ -38,7 +38,7 @@ import kotlin.math.floor
 /** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
 private const val FRAME_NANOS = 16_666_667f
 
-enum class PopupKind { Partial, Recovered, Full, ClearLane, NearMiss, NearMissTime, NearMissNitro, NewBest, Checkpoint, Fuel }
+enum class PopupKind { Partial, Recovered, Full, ClearLane, NearMiss, NearMissTime, NearMissNitro, NewBest, Checkpoint, Fuel, TimeLost, FuelLost }
 
 /** Floating text over the car: healing (GAME_SPEC §8), being moved to a clear lane, passing the best distance, or a near miss with the [coins] it paid. Positions in spec px; the UI picks wording and colour from [kind]. */
 class Popup(val kind: PopupKind, val amount: Int, val x: Float, val y: Float, val coins: Int = 0) {
@@ -356,6 +356,12 @@ class GameViewModel(
             haptics.play(HapticPattern.Crash)
             shakeFrames = GC.SHAKE_FRAMES
             if (!reduceFlashing) flashAlpha = GC.FLASH_ALPHA
+            val p = engine?.player ?: return
+            when (mode) {
+                GameMode.TimeAttack -> popup = Popup(PopupKind.TimeLost, ModeConfig.CRASH_S.toInt(), p.x, p.y)
+                GameMode.FuelRun -> popup = Popup(PopupKind.FuelLost, ModeConfig.CRASH_FUEL.toInt(), p.x, p.y)
+                GameMode.Classic, GameMode.RivalRace -> Unit
+            }
         }
 
         override fun onHeal(amount: Int, kind: HealKind) {

@@ -19,4 +19,5 @@ class TimeAttackClock(var secondsLeft: Float = ModeConfig.TIME_START_S, checkpoi
     }
 
     fun add(seconds: Float) { secondsLeft += seconds }
+    fun lose(seconds: Float) { secondsLeft = max(0f, secondsLeft - seconds) }
 }

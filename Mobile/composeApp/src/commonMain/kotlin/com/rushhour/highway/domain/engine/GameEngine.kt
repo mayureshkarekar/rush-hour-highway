@@ -212,7 +212,7 @@ class GameEngine(
             val spacing = ModeConfig.CAN_EVERY_MIN_M + rng.nextFloat() * (ModeConfig.CAN_EVERY_MAX_M - ModeConfig.CAN_EVERY_MIN_M)
             tank.nextCanAt = roadPosition + spacing * (1 + ModeConfig.CAN_RAMP * ramp)
         }
-        tank.cans.forEach { it.y += player.speed * dt }
+        tank.cans.forEach { it.y += player.speed * dt; it.rotation += GC.PACK_ROT_SPEED * dt }
         tank.cans.removeAll { it.y > worldH + GC.COIN_OFF_BOTTOM }
         if (tank.cans.removeAll { overlapsPadded(player, it, ModeConfig.CAN_PADDING) }) {
             tank.refill()
@@ -518,7 +518,10 @@ class GameEngine(
         player.invuln = GC.INVULN_FRAMES
         combo = 0
         stats.crashes++
+        clock?.lose(ModeConfig.CRASH_S)
+        val low = tank?.lose(ModeConfig.CRASH_FUEL) ?: false
         events.onCrash()
+        if (low) events.onFuelLow()
         recordCrash()
         endRunIfDead(events)
     }

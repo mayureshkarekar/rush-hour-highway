@@ -91,6 +91,8 @@ private fun Popup.label(): Pair<String, Color> = when (kind) {
     PopupKind.NearMissNitro -> "+NOS" + (if (coins == 1) " +1 coin" else " +$coins coins") to Color(0xFFFFD23F)
     PopupKind.Checkpoint -> "CHECKPOINT +$amount s" to Color(0xFF00E676)
     PopupKind.Fuel -> "+FUEL" to Color(0xFF00E676)
+    PopupKind.TimeLost -> "-$amount s" to Color(0xFFFF5252)
+    PopupKind.FuelLost -> "-$amount FUEL" to Color(0xFFFF5252)
     PopupKind.NewBest -> "NEW BEST!" to Color(0xFF00E676)
     PopupKind.ClearLane -> "CLEAR LANE!" to Color(0xFFFFEB3B)
 }

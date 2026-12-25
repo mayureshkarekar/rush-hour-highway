@@ -9,6 +9,8 @@ import com.rushhour.highway.domain.engine.Coin
 import com.rushhour.highway.domain.engine.DayTime
 import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.engine.ModeConfig
+import com.rushhour.highway.domain.engine.Obstacle
+import com.rushhour.highway.domain.engine.ObstacleType
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.port.HapticPattern
 import com.rushhour.highway.domain.port.Haptics
@@ -224,6 +226,16 @@ class GameViewModelTest {
         race.engine!!.setDistance(ModeConfig.RACE_M - 10)
         assertNotNull(race.roadMark)
         assertNull(race.roadMark!!.seconds)
+    }
+
+    @Test fun aCrashShowsWhatItCost() {
+        for ((mode, kind) in listOf(GameMode.TimeAttack to PopupKind.TimeLost, GameMode.FuelRun to PopupKind.FuelLost, GameMode.Classic to null)) {
+            val v = modeVm(mode)
+            v.engine!!.apply { obstacles += Obstacle(player.x, player.y, ObstacleType.Cones) }
+            v.run(1)
+            assertEquals(1, v.engine!!.stats.crashes)
+            assertEquals(kind, v.popup?.kind)
+        }
     }
 
     @Test fun winningARaceEndsWithoutAWreck() {
