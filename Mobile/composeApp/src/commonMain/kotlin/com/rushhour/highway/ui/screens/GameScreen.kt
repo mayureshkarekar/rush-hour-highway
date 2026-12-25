@@ -44,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rushhour.highway.ui.format.formatDistance
@@ -134,7 +135,11 @@ fun GameScreen(
                         drawLabel(measurer, popupFont, s, text, color, p.x, p.y + GC.POPUP_OFFSET_Y - progress * GC.POPUP_RISE, alpha)
                     }
                     // Gone before the line reaches the car, where "NEW BEST!" pops up.
-                    if (bestY != null && bestY < engine.player.y - engine.player.h * 2) drawLabel(measurer, popupFont, s, "YOUR BEST", Pixel.Accent, engine.worldW / 2, bestY - GC.BEST_LINE_H * 1.5f)
+                    if (bestY != null && bestY < engine.player.y - engine.player.h * 2) {
+                        val middle = (engine.roadLeftAt(bestY) + engine.roadRightAt(bestY)) / 2 // of the open lanes
+                        drawLabel(measurer, popupFont, s, "YOUR BEST", Pixel.Accent, middle, bestY - GC.BEST_LINE_H * 2.4f)
+                        drawLabel(measurer, popupFont, s, formatDistance(session.bestMeters.toDouble(), unit), Pixel.Text, middle, bestY - GC.BEST_LINE_H * 1.3f)
+                    }
                 }
             }
             if (session.flashAlpha > 0) drawCrashGlow(session.flashAlpha)
@@ -287,9 +292,9 @@ private fun NewsBanner(session: GameViewModel, unit: DistanceUnit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(title, style = MaterialTheme.typography.labelLarge, color = Pixel.Good)
-                if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.Text)
+            Column(Modifier.weight(1f, fill = false), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+                Text(title, style = MaterialTheme.typography.labelLarge, color = Pixel.Good, textAlign = TextAlign.Center)
+                if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.Text, textAlign = TextAlign.Center)
             }
             CoinCount(coins.toLong(), prefix = "+")
         }

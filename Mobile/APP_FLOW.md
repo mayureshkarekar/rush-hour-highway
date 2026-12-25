@@ -79,7 +79,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | Crashes glow red at the screen edges only | `FLASH_*` |
 | Coins: groups in the middle of an open lane every 80-200 m: 1 coin (70%), 3 (22%) or 5 (8%). They go into the wallet the moment they are earned. Spent in the shop | `COIN*`, `GameRepository.coins()` |
 | Shop: looks only, every car is the same size and speed. Scenes that are on come first in a new run, in random order, then the standard route; a saved run keeps its route | `ShopConfig`, `Shop.kt`, `Garage` |
-| Best distance is kept per level; a checkered line on the road marks it, and passing it shows "NEW BEST!" | `BEST_LINE_H`, `GameViewModel.bestLineY` |
+| Best distance is kept per level; a checkered line on the road marks it, with "YOUR BEST" and the distance centred above it, and passing it shows "NEW BEST!" | `BEST_LINE_H`, `GameViewModel.bestLineY` |
 | Every new scene shows a banner and pays 5 coins | `SCENE_COINS`, `BANNER_S` |
 | Missions: three at a time plus a daily challenge that changes at midnight. Paid the moment they are done; done ones stay ticked until the run is over, then new ones take their place. Every 4 done missions the next ones get harder and pay more (20, 35, 50 coins; daily 100). Also listed on Pause | `MissionConfig`, `RefreshMissions`, `AdvanceMissions` |
 | Near miss: only a close cut counts, once per vehicle: swerve out from right behind it and pass, or cut in right in front of it after passing. Driving beside vehicles, early lane changes and vehicles that move away by themselves earn nothing. Pays +15 m and as many coins as the combo, which grows with each near miss within 8 s, up to x5; a crash ends it | `NM_*`, `COMBO_*` |
