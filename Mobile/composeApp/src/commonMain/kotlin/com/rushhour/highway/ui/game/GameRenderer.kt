@@ -64,6 +64,7 @@ object GameRenderer {
         val zp = ZoneMap.phaseAt(e.roadPosition, e.route)
         val snow = env.season.weight(Season.Winter)
         drawEnvironment(e, pal, zp, timeSec, snow)
+        drawLongShadows(e, env.time.weight(DayTime.Evening))
         e.scenery.forEach { drawScenery(it, pal, snow) }
         bestLineY?.let { drawBestLine(e, it) }
         e.obstacles.forEach { drawObstacle(it) }
@@ -154,10 +155,42 @@ object GameRenderer {
 
     // --- Time of day (GAME_SPEC §16.3) ---
 
+    /** Evening: everything tall throws a long shadow away from the sun, to the right. */
+    private fun DrawScope.drawLongShadows(e: GameEngine, evening: Float) {
+        if (evening < 0.01f) return
+        val c = Color(0xFF1C0E2E).copy(alpha = 0.32f * evening)
+        fun shadow(x: Float, y: Float, w: Float, h: Float, length: Float) {
+            val l = x - w / 2; val t = y - h / 2; val down = length * 0.35f
+            drawPath(androidx.compose.ui.graphics.Path().apply {
+                moveTo(l, t); lineTo(l + w, t); lineTo(l + w + length, t + down)
+                lineTo(l + w + length, t + h + down); lineTo(l + length, t + h + down); lineTo(l, t + h); close()
+            }, c)
+        }
+        for (s in e.scenery) {
+            val length = when (s.type) {
+                SceneryType.Building -> 60f
+                SceneryType.House, SceneryType.Cottage -> 40f
+                SceneryType.Bush, SceneryType.Rock, SceneryType.Person -> 12f
+                SceneryType.Umbrella -> 16f
+                else -> 30f
+            }
+            val narrow = if (s.type == SceneryType.Cactus) 0.4f else if (length == 30f) 0.7f else 1f
+            shadow(s.x, s.y, s.w * narrow, s.h * narrow, length)
+        }
+        for (v in e.traffic) shadow(v.x, v.y, v.w, v.h - 6, if (v.type.slow) 24f else 16f)
+        shadow(e.player.x, e.player.y, e.player.w, e.player.h - 6, 16f)
+    }
+
     private fun DrawScope.drawLighting(e: GameEngine, p: Phase<DayTime>, playerHidden: Boolean) {
         val evening = p.weight(DayTime.Evening)
         val night = p.weight(DayTime.Night)
-        if (evening > 0.01f) drawRect(Color(0xFFFF8A3D).copy(alpha = 0.16f * evening), Offset.Zero, Size(e.worldW, e.worldH))
+        if (evening > 0.01f) {
+            drawRect(Color(0xFFFF6A1F).copy(alpha = 0.24f * evening), Offset.Zero, Size(e.worldW, e.worldH))
+            // The low sun shines in from the left, in fading bands.
+            val band = e.worldW / 10
+            for (i in 0 until 6) r(Color(0xFFFFB347).copy(alpha = 0.16f * (1 - i / 6f) * evening), i * band, 0f, band, e.worldH)
+            drawHouseLights(e, 0.6f * evening)
+        }
         if (night > 0.01f) {
             drawRect(Color(0xFF070B1E).copy(alpha = 0.62f * night), Offset.Zero, Size(e.worldW, e.worldH))
             // Headlight beams and glowing tail lights, drawn over the dark overlay.
