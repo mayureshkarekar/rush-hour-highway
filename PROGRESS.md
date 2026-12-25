@@ -4,7 +4,7 @@ _Last updated: 2026-12-25_
 
 ## Current state
 - Mobile app (`Mobile/`): all screens and navigation from `APP_FLOW.md` done; pixel theme and font bundled.
-- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 163 unit tests.
+- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 180 unit tests.
 - Gameplay additions: 3-2-1 countdown before traffic, cars overtake trucks, reposition after 3 crashes in 5 s (APP_FLOW §6).
 - UI: exit confirmation (Back on Home + Exit button), new control layout (◀ BRK … NOS ▶), drawn pause icon.
 - Android: sound + vibration via `AndroidFeedback.kt`. Engine tone reworked to a soft hum; user to confirm it sounds right.
@@ -15,7 +15,8 @@ _Last updated: 2026-12-25_
 ## Next steps
 1. Restore `GAME_SPEC.md` (deleted with the web files) and put it at the root; `Mobile/README.md` and `Mobile/APP_FLOW.md` link to `../GAME_SPEC.md`.
 2. Add GitHub Actions CI (tests + Android build).
-3. Review of 2026-12-25, still open: near-miss feedback and combos, difficulty that keeps rising after 1 km, crash scene before Game Over, coins, missions, best score per level, music, night/winter/evening looks, keep the screen on.
+3. Shop: spend wallet coins to unlock vehicles, colours and scenes (needs a "spend" action and saved unlocks in `GameRepository`).
+   Other open review items: missions, best score per level, scene banners, music, night/winter/evening looks, keep the screen on.
 4. iOS sound (AVAudioEngine) and hiding the status bar — `MainViewController.kt`.
 5. Play Store prep: release signing, R8, versionCode/versionName, store assets, privacy policy.
 
@@ -23,6 +24,7 @@ _Last updated: 2026-12-25_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-25: coins + wallet, near-miss coins with combo, difficulty that keeps rising, crash scene, "only x from your best". Tests: `CoinTest`, `RisingDifficultyTest`. Saved-run format is now version 3.
 - 2026-12-25: 3-2-1 countdown; must-fix items from the review: full run saved and resumed, steering survives thumb slips, one hit per vehicle, HUD panel + hidden status bar, edge-only crash glow + Less flashing setting.
 - 2026-12-25: obstacles three times rarer (150-300 m); road-edge slowdown, damage and warning removed, tractors are the hazard there. Tests: `RoadEdgeTest` replaces `EdgeRidingTest`.
 - 2026-12-24: dividers have obstacles (cones, barrels, barriers) instead of the warning; the edge keeps its slowdown and damage. Tests: `ObstacleTest`, `EdgeRidingTest` (was `LaneRidingTest`).

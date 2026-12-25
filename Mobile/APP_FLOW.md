@@ -27,7 +27,7 @@ Splash ──► Home ──► Game ──► Pause ──► (Resume → Game 
 | 2b | **Settings** | • Sound: On / Off (default On)<br>• Vibration: On / Off (default On)<br>• Less flashing: On / Off (default Off): no crash glow, and the protected car fades instead of blinking<br>• Season: **Automatic** (default) / Summer / Winter / Autumn / Rainy<br>• Time: **Automatic** (default) / Morning / Evening / Night<br>• Distance Unit: Kilometers / Meters (default Meters) | Saved instantly. Back → Home |
 | 3 | **Game** | Road, traffic, health & nitro bars, distance (chosen unit), pause button (two bars, top right), touch controls: ◀ and BRK bottom-left, NOS and ▶ bottom-right, 20dp apart. A button stays held until the finger lifts, even off the button; sliding from one arrow to the other changes direction. Status bar hidden (Android) | Pause button or app backgrounded → **Pause** (no idle auto-pause)<br>Health 0 → **Game Over**<br>Run state saved continuously for Resume |
 | 4 | **Pause** | • Resume<br>• Restart<br>• Home | Resume → Game<br>Restart → **confirm dialog** ("Restart? Current run will be lost." Yes / No) → new run<br>Home → Home (run kept → Resume shown) |
-| 5 | **Game Over** | • Distance<br>• Time<br>• Near misses<br>• All-time best (+ "NEW BEST!" badge) | Play Again → new run<br>Home → Home (no Resume; saved run cleared) |
+| 5 | **Game Over** | • Distance<br>• Time<br>• Near misses<br>• Coins earned and total<br>• All-time best (+ "NEW BEST!" badge, or "ONLY x FROM YOUR BEST!" within 20%) | Play Again → new run<br>Home → Home (no Resume; saved run cleared) |
 
 ## 3. Resume rules
 
@@ -72,6 +72,10 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | A 3-2-1-GO! countdown starts every new run (the car already drives); traffic and obstacles start on GO. Not on Resume | 3 s (`TRAFFIC_START_DELAY_S`) |
 | After a crash the car blinks and is unhurt for 2 s, driving through what it hit; one vehicle never hits twice in a row | `INVULN_FRAMES`, `TrafficCar.ghost` |
 | Crashes glow red at the screen edges only | `FLASH_*` |
+| Coins: a row of 5 in the middle of an open lane every 60-140 m, 1 coin each. The wallet gets them when the run ends or is replaced (New Game, Restart). Nothing to buy yet: meant for unlocking vehicles, colours and scenes | `COIN*`, `GameRepository.coins()` |
+| Near miss: +15 m and as many coins as the combo. The combo grows with each near miss within 5 s, up to x5; a crash ends it | `NM_*`, `COMBO_*` |
+| Difficulty keeps rising with distance (half strength at 6 km, never quite full): up to +45% top speed, 2.2x weavers, 3 more vehicles at once. Obstacles don't increase | `RAMP_*` |
+| Fatal crash: the result is recorded at once, then a 2 s scene (zoom, spinning wreck, fire, "WRECKED!"); a tap skips it after 0.5 s; Back or leaving the app goes to Game Over | `CRASH_SCENE_*` |
 | Cars, taxis and weavers overtake slower trucks, buses and tractors via a free neighbouring lane (left first), never alongside the player | `OVERTAKE_LOOKAHEAD`, `OVERTAKE_CLEARANCE` |
 | 3 crashes within 5 s move the car to the clearest lane, clear nearby traffic, 2 s invulnerability, "CLEAR LANE!" message | `CRASH_STREAK_COUNT`, `CRASH_STREAK_WINDOW_S`, `REPOSITION_*` |
 | Speed by vehicle, slowest first: tractor 1-1.5, truck 1.8-2.8, bus 2-2.9, blue car 3-3.8, green 4-4.8, taxi 4.2-5.6, yellow 5-5.8, purple 6-7; orange weaver 5.5-8. All grow together with distance, up to 70% of the player's top speed, so the order holds and every type keeps appearing | `TrafficType`, `CarModel`, `TRAFFIC_GROWTH`, `TRAFFIC_MAX_SPEED_RATIO` |
