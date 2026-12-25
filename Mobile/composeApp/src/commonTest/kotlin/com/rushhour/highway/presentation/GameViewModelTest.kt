@@ -138,6 +138,19 @@ class GameViewModelTest {
         assertEquals(3, v.hud!!.countdown)
     }
 
+    @Test fun crashEffectsFadeDuringTheResumeCountdown() {
+        val v = vm()
+        v.run(4 * 60)
+        v.engine!!.traffic.clear()
+        v.engine!!.player.invuln = 0f
+        v.crashIntoCar()
+        v.resume(); v.run(1)
+        assertTrue(v.shakeFrames > 0 && v.flashAlpha > 0)
+        v.resume(); v.countDownToResume(); v.run(60)
+        assertEquals(0f, v.shakeFrames)
+        assertEquals(0f, v.flashAlpha)
+    }
+
     @Test fun theStartCountdownIsNotDoubled() {
         val v = vm()
         v.run(60)

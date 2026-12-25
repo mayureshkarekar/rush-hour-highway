@@ -227,6 +227,7 @@ class GameViewModel(
         if (lastFrameNanos != 0L && engine != null && !engine.isGameOver) {
             val dt = ((nowNanos - lastFrameNanos) / FRAME_NANOS).coerceAtMost(GC.MAX_DT)
             if (waiting(dt)) {
+                fadeCrashEffects(dt)
                 lastFrameNanos = nowNanos
                 frame++
                 return
@@ -237,8 +238,7 @@ class GameViewModel(
             val before = engine.distance
             engine.step(input, dt, events)
             if (bestMeters > 0 && before < bestMeters && engine.distance >= bestMeters) announceBest(engine)
-            if (shakeFrames > 0) shakeFrames = maxOf(0f, shakeFrames - dt)
-            if (flashAlpha > 0) flashAlpha = maxOf(0f, flashAlpha - GC.FLASH_DECAY * dt)
+            fadeCrashEffects(dt)
             popup?.let { it.life -= dt; if (it.life <= 0) popup = null }
             updateBanner(dt)
             onProgress()
@@ -264,6 +264,11 @@ class GameViewModel(
         }
     }
 
+    private fun fadeCrashEffects(frames: Float) {
+        shakeFrames = maxOf(0f, shakeFrames - frames)
+        flashAlpha = maxOf(0f, flashAlpha - GC.FLASH_DECAY * frames)
+    }
+
     fun show(banner: Banner) {
         if (banners.isEmpty()) bannerFramesLeft = GC.BANNER_S * 60
         banners += banner
@@ -287,8 +292,7 @@ class GameViewModel(
     private fun updateCrashScene(frames: Float) {
         val progress = crashProgress ?: return
         if (progress >= 1f) return
-        shakeFrames = maxOf(0f, shakeFrames - frames)
-        flashAlpha = maxOf(0f, flashAlpha - GC.FLASH_DECAY * frames)
+        fadeCrashEffects(frames)
         crashProgress = minOf(1f, progress + frames / (GC.CRASH_SCENE_S * 60))
         if (crashProgress == 1f) onGameOver()
     }

@@ -15,6 +15,7 @@ Mobile/                     Gradle + Xcode project (keep these files together)
         model/              GameSettings + setting enums, Difficulty
         engine/             GameConfig (all tuning), GameEngine (sim step), Model (entities/state),
                             Zones (City/Village/Jungle/Bridge/Hills), Environment (season/time, visual only)
+        music/              RetroTune (the tune) and TunePlayer (its synth); platforms only output the samples
         port/               platform interfaces: GameAudio, Haptics (+ No-op versions)
         repository/         GameRepository interface (settings, best score, saved run)
         usecase/            StartRun, FinishRun
