@@ -266,9 +266,20 @@ private fun NarrowWarning(session: GameViewModel, unit: DistanceUnit) {
 private fun NewsBanner(session: GameViewModel, unit: DistanceUnit) {
     session.frame
     val banner = session.banner ?: return
-    val (title, coins) = when (banner) {
-        is Banner.Scene -> "${banner.zone.name.uppercase()} - ${formatDistance(banner.meters.toDouble(), unit)}" to banner.coins
-        is Banner.MissionDone -> "DONE: ${missionText(banner.mission, unit)}" to banner.mission.reward
+    val title: String
+    val detail: String?
+    val coins: Int
+    when (banner) {
+        is Banner.Scene -> {
+            title = "${banner.zone.name.uppercase()} - ${formatDistance(banner.meters.toDouble(), unit)}"
+            detail = null
+            coins = banner.coins
+        }
+        is Banner.MissionDone -> {
+            title = "MISSION COMPLETED"
+            detail = missionText(banner.mission, unit)
+            coins = banner.mission.reward
+        }
     }
     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 164.dp), contentAlignment = Alignment.TopCenter) {
         Row(
@@ -276,7 +287,10 @@ private fun NewsBanner(session: GameViewModel, unit: DistanceUnit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge, color = Pixel.Good)
+            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title, style = MaterialTheme.typography.labelLarge, color = Pixel.Good)
+                if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.Text)
+            }
             CoinCount(coins.toLong(), prefix = "+")
         }
     }

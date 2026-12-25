@@ -23,7 +23,8 @@ _Last updated: 2026-12-25_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
-- 2026-12-25: looks (all in `GameRenderer`): night headlight and bright car, winter snow banks and tyre tracks, orange evening with long shadows, worn village road, rutted dirt track in the hills.
+- 2026-12-25: rejected by the user: the warm headlight, snow and tyre tracks on the road. Snow stays on the road edges only. Mission banner has the title "MISSION COMPLETED" with the mission below.
+- 2026-12-25: looks (all in `GameRenderer`): bright car at night, winter snow banks, orange evening with long shadows, worn village road, rutted dirt track in the hills.
 - 2026-12-25: best score per level (the old shared one went to the level in use), best-distance line, scene banners (+5 coins), missions and daily challenge. `App` now needs a `Calendar` from each platform. Never rename a `Goal` (names are stored).
 - 2026-12-25: shop prices raised: cars 500-1,500, colours 200-1,000, scenes 1,500-4,500; everything costs 15,750 (about 13 hours at the bot's 20 coins a minute).
 - 2026-12-25: coins go into the wallet as they are earned. A saved run remembers how many (`SavedRun.coinsBanked`, format version 5; 3 and 4 still load).

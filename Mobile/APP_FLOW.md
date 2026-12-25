@@ -68,7 +68,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 - **Automatic (default):** about 65% of runs start on a summer day, the rest in any other random season and time of day (`SUMMER_DAY_CHANCE`), then changes **gradually during the run**.
 - **Automatic pace:** time of day changes every 5 km (Morning → Evening → Night), season every 10 km (Summer → Rainy → Autumn → Winter), measured on the distance shown in the HUD; each fades in over the last 500 m; values in `EnvConfig` (`GameConfig.kt`).
 - **Manual:** the chosen season/time is fixed for the whole run.
-- **Looks:** night keeps the player's car bright with a warm headlight; winter has snow banks and tyre tracks; evening lights the roadside orange with long shadows, but the road and vehicles are only lightly tinted because a car's colour tells its speed.
+- **Looks:** night keeps the player's car bright; winter has snow along the road edges only; evening lights the roadside orange with long shadows, but the road and vehicles are only lightly tinted because a car's colour tells its speed.
 
 ## 6. Gameplay rules added on mobile (not in the web GAME_SPEC)
 

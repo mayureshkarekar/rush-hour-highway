@@ -221,23 +221,7 @@ object GameRenderer {
             }
             drawHouseLights(e, night)
             e.traffic.forEach { lights(it.x, it.y, it.w, it.h, beamAlpha = 0.03f) }
-            if (!playerHidden) {
-                lights(e.player.x, e.player.y, e.player.w, e.player.h, beamAlpha = 0f)
-                drawHeadlight(e.player.x, e.player.y - e.player.h / 2, e.player.w, night)
-            }
-        }
-    }
-
-    /** Warm beam in pixel rows that widens and fades out ahead of the car, with a brighter core. */
-    private fun DrawScope.drawHeadlight(cx: Float, top: Float, w: Float, night: Float) {
-        val rows = 22
-        for (i in 0 until rows) {
-            val far = i / rows.toFloat()
-            val half = w / 2 + far * 40
-            val fade = (1 - far) * (1 - far) * night
-            val y = top - (i + 1) * 8f
-            r(Color(0xFFFFC56B).copy(alpha = 0.30f * fade), cx - half, y, half * 2, 8f)
-            r(Color(0xFFFFE3A3).copy(alpha = 0.28f * fade), cx - half * 0.6f, y, half * 1.2f, 8f)
+            if (!playerHidden) lights(e.player.x, e.player.y, e.player.w, e.player.h, beamAlpha = 0.2f)
         }
     }
 
@@ -317,7 +301,7 @@ object GameRenderer {
         val village = zp.weight(Zone.Village)
         // Gravel in the village and earth in the hills instead of a painted curb.
         val edge = mix(mix(Color.White, Color(0xFFB5A585), village), Color(0xFF5A3E22), hills)
-        val road = mix(roadColor(pal, zp), Color.White, 0.2f * snow) // a thin layer of snow
+        val road = roadColor(pal, zp)
         // Road and edges in pixel strips: where a lane drops, its edge slants in along the road. A straight road is one strip,
         // which saves hundreds of rectangles per frame. (Lane drops are much longer than the screen, so its ends tell.)
         val narrow = e.narrowAtY(0f)
@@ -341,8 +325,6 @@ object GameRenderer {
         }
         if (village > 0.01f) drawVillageRoad(e, village)
         if (hills > 0.01f) drawDirtRoad(e, hills, snow)
-        val tracks = snow * (1 - hills) // the dirt track has its ruts
-        if (tracks > 0.01f) drawTyreTracks(e, roadColor(pal, zp), tracks)
         var y = -GC.DASH_PERIOD + e.roadOffset
         val stripe = mix(mix(CurbRed, Color(0xFF96866A), village), Color(0xFF4A321C), hills)
         val dash = Color.White.copy(alpha = 1f - 0.6f * hills)
@@ -446,20 +428,6 @@ object GameRenderer {
         }
         drawPath(rims, slush)
         drawPath(banks, white)
-    }
-
-    /** Bare road where wheels have run: two broken lines in every lane. */
-    private fun DrawScope.drawTyreTracks(e: GameEngine, bare: Color, snow: Float) {
-        val tracks = bare.copy(alpha = 0.75f * snow)
-        rows(e, 64f) { n, y ->
-            val l = e.roadLeftAt(y); val rt = e.roadRightAt(y)
-            for (lane in 0 until GC.LANES) for (wheel in 0..1) {
-                if (hash(n, 35 + lane * 2 + wheel) < 0.15f) continue
-                val x = e.laneCenter(lane) + (if (wheel == 0) -15f else 8f) + floor(hash(n.floorDiv(2), 41 + lane) * 3f) * 2f
-                if (x < l || x + 7 > rt) continue
-                r(tracks, x, y, 7f, 64f)
-            }
-        }
     }
 
     private fun lighten(c: Color, t: Float) = mix(c, Color.White, t)
