@@ -37,7 +37,6 @@ import com.rushhour.highway.domain.model.Vehicle
 import com.rushhour.highway.presentation.ShopStatus
 import com.rushhour.highway.ui.components.CoinCount
 import com.rushhour.highway.ui.components.PixelButton
-import com.rushhour.highway.ui.components.PixelIcon
 import com.rushhour.highway.ui.components.PixelChip
 import com.rushhour.highway.ui.components.PixelScreen
 import com.rushhour.highway.ui.components.menuWidth
@@ -81,7 +80,7 @@ fun ShopScreen(
             }
         }
         Spacer(Modifier.height(20.dp))
-        PixelButton("Back", onBack, icon = PixelIcon.Back)
+        PixelButton("Back", onBack)
     }
 }
 

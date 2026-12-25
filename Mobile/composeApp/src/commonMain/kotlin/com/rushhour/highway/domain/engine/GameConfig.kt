@@ -89,6 +89,23 @@ object ZoneConfig {
     const val NARROW_LENGTH_M = 350f
 }
 
+/** The road behind the main menu, which drives itself. */
+object MenuConfig {
+    /** Calm cruising speed (spec px per frame). */
+    const val SPEED = 6f
+    /** Fastest speed while being careful. */
+    const val CRAWL = 2.5f
+    /** Driven before the menu shows, so there is traffic from the start. */
+    const val WARM_UP_S = 12
+    /** Frames until a crash below which the car changes lane, or brakes when no lane is better. */
+    const val DODGE_FRAMES = 140f
+    const val BRAKE_FRAMES = 35f
+    /** Road (spec px) the car likes to keep free ahead. */
+    const val MIN_GAP = 40f
+    /** Darkens the road, so the menu stays readable. */
+    const val DIM = 0.4f
+}
+
 /** Shop prices in coins. */
 object ShopConfig {
     const val PICKUP = 150

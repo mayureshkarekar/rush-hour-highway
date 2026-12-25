@@ -61,10 +61,10 @@ fun GameOverScreen(
             }
         }
         Spacer(Modifier.height(24.dp))
-        PixelButton("Play Again", onPlayAgain, color = Pixel.Primary, icon = PixelIcon.Restart)
+        PixelButton("Play Again", onPlayAgain, color = Pixel.Primary)
         Spacer(Modifier.height(14.dp))
         PixelButton("Shop", onShop, icon = PixelIcon.Coin)
         Spacer(Modifier.height(14.dp))
-        PixelButton("Home", onHome, icon = PixelIcon.Home)
+        PixelButton("Home", onHome)
     }
 }

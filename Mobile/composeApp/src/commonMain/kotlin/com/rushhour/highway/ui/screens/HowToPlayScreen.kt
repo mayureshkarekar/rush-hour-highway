@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rushhour.highway.ui.components.PixelButton
-import com.rushhour.highway.ui.components.PixelIcon
 import com.rushhour.highway.ui.components.PixelPanel
 import com.rushhour.highway.ui.components.menuWidth
 import com.rushhour.highway.ui.components.PixelScreen
@@ -59,7 +58,7 @@ fun HowToPlayScreen(onBack: () -> Unit) {
             }
         }
         Spacer(Modifier.height(20.dp))
-        PixelButton("Back", onBack, icon = PixelIcon.Back)
+        PixelButton("Back", onBack)
     }
 }
 

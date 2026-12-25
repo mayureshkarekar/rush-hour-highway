@@ -26,8 +26,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,7 +51,7 @@ fun PixelButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier.menuWidth(),
     color: Color = Pixel.Panel,
-    /** Shown at the left edge, so the icons of a menu line up. */
+    /** Shown just before the text. */
     icon: PixelIcon? = null,
     /** Shows only [icon]; [text] is then read out by screen readers. */
     iconOnly: Boolean = false,
@@ -70,10 +72,10 @@ fun PixelButton(
                 .then(if (iconOnly) Modifier.semantics { contentDescription = text } else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            if (icon != null) {
-                PixelIconImage(icon, if (iconOnly) Modifier else Modifier.align(Alignment.CenterStart).padding(start = 16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) PixelIconImage(icon, size = 16.dp)
+                if (!iconOnly) Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Pixel.Text)
             }
-            if (!iconOnly) Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Pixel.Text)
         }
     }
 }
@@ -127,16 +129,16 @@ fun PixelStatusBar(label: String, value: Float, color: Color, modifier: Modifier
 
 /** Full-screen scaffold with a title and a column of content. */
 @Composable
-fun PixelScreen(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun PixelScreen(title: String?, modifier: Modifier = Modifier, background: Color = Pixel.Background, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxSize().background(Pixel.Background).padding(24.dp),
+        modifier.fillMaxSize().background(background).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         if (title != null) {
             Text(
                 title.uppercase(),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMedium.copy(shadow = Shadow(Color.Black, Offset(6f, 6f), 0f)),
                 color = Pixel.Accent,
                 textAlign = TextAlign.Center,
             )
