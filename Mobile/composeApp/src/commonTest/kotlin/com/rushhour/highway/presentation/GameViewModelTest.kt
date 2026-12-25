@@ -199,10 +199,14 @@ class GameViewModelTest {
     @Test fun nearMissShowsItsRewardAndPlaysARisingSound() {
         val v = vm()
         val e = v.engine!!
-        for (i in 0..20) {
-            e.traffic.clear()
-            v.input.right = i % 10 in 1..4; v.input.left = i % 10 in 5..8 // dodging
-            if (i == 10 || i == 20) e.traffic += TrafficCar(e.player.x + GC.P_W + 10f, e.player.y + 40f, 2, TrafficType.Car, GC.P_W, GC.P_H, 3f, 0, 0f)
+        for (i in 0..60) { // twice: swerve out from right behind a car and past it
+            if (i % 30 == 1) {
+                e.traffic.clear()
+                e.player.x = e.laneCenter(1)
+                e.traffic += TrafficCar(e.player.x, e.player.y - GC.P_H - 70f, 1, TrafficType.Car, GC.P_W, GC.P_H, 3f, 0, 0f)
+            }
+            e.player.speed = 10f
+            v.input.right = i % 30 in 1..8
             v.onFrame(1L + i * FRAME)
         }
         val popup = assertNotNull(v.popup)

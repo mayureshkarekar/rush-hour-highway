@@ -30,7 +30,7 @@ internal object SavedRunCodec {
             recentCrashes.joinToString(";"),
             with(player) { row(x, speed, health, nitro, nitroLock, invuln) },
             with(stats) { row(crashes, healthPacks, coins, nearMisses, nearMissBonus, maxSpeed, elapsedSeconds) },
-            traffic.joinToString(";") { with(it) { row(x, y, targetX, lane, type, speed, cruiseSpeed, color, laneTimer, edgeSide ?: "", ghost, nmTracked, nmAwarded) } },
+            traffic.joinToString(";") { with(it) { row(x, y, targetX, lane, type, speed, cruiseSpeed, color, laneTimer, edgeSide ?: "", ghost, nmPassed, nmAwarded) } },
             obstacles.joinToString(";") { row(it.x, it.y, it.type) },
             packs.joinToString(";") { row(it.x, it.y, it.rotation) },
             coins.joinToString(";") { row(it.x, it.y) },

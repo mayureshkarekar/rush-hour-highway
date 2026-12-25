@@ -22,8 +22,9 @@ class CoinTest {
         assertEquals(1, e.coins.size, "the other coin stays on the road")
     }
 
-    @Test fun coinsComeInRowsInTheMiddleOfOpenLanes() {
-        for (seed in 1..5) {
+    @Test fun mostlySingleCoinsInTheMiddleOfOpenLanes() {
+        val sizes = mutableMapOf<Int, Int>()
+        for (seed in 1..10) {
             val e = engine(seed)
             var rows = 0
             var known = emptySet<Coin>()
@@ -34,7 +35,7 @@ class CoinTest {
                 known = e.coins.toSet()
                 if (new.isNotEmpty()) {
                     rows++
-                    assertEquals(GC.COIN_ROW, new.size)
+                    sizes[new.size] = (sizes[new.size] ?: 0) + 1
                     assertEquals(1, new.map { it.x }.toSet().size, "one lane")
                     assertTrue(e.stats.elapsedSeconds >= GC.TRAFFIC_START_DELAY_S, "after the countdown")
                 }
@@ -43,8 +44,10 @@ class CoinTest {
                     assertTrue(c.x > e.roadLeftAt(c.y) + GC.LANE_W / 3 && c.x < e.roadRightAt(c.y) - GC.LANE_W / 3, "never beside the road")
                 }
             }
-            assertTrue(rows >= 15, "$rows rows in 2 minutes")
+            assertTrue(rows >= 15, "$rows groups in 2 minutes")
         }
+        assertEquals(setOf(1, 3, 5), sizes.keys)
+        assertTrue(sizes.getValue(1) > 2 * sizes.getValue(3) && sizes.getValue(3) > sizes.getValue(5), "$sizes")
     }
 
     @Test fun coinsScrollWithTheRoadAndDisappearBelow() {

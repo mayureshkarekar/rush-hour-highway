@@ -165,15 +165,18 @@ object GC {
     const val PACK_INTERVAL_M = 1000f
     const val PACK_HEAL = 50f
 
-    // Near miss
-    const val NM_MAX_GAP = 16f
+    // Near miss: a close cut around a vehicle. Either swerving out from right behind it and passing,
+    // or cutting in right in front of it after passing. Driving along beside it earns nothing.
+    /** Bumper to bumper distance (spec px) at which the player must leave or enter the vehicle's path. */
+    const val NM_CUT_GAP = 90f
+    /** The player counts as heading for a vehicle from this far away. */
+    const val NM_APPROACH = 250f
+    /** The pass must follow the swerve, and the cut in the pass, within this time. */
+    const val NM_CUT_S = 1.2f
     const val NM_BONUS = 15f
-    const val NM_PASS_OFFSET = 8f
     /** Another near miss within this time raises the combo; each near miss pays as many coins as the combo. */
-    const val COMBO_S = 5f
+    const val COMBO_S = 8f
     const val COMBO_MAX = 5
-    /** Coins and combo need this much steering (spec px, a car width) since the last near miss, so parking beside traffic earns nothing. */
-    const val COMBO_MIN_STEER = 30f
 
     // Effects
     const val SHAKE_FRAMES = 22f
@@ -290,11 +293,12 @@ object GC {
     /** A lane counts as busy if traffic is this far ahead of the car or closer (spec px). */
     const val REPOSITION_LOOKAHEAD = 300f
 
-    // Coins: rows in the middle of a lane. Banked in the wallet when the run ends.
-    /** Road between two rows (meters), random within the range. */
-    const val COINS_EVERY_MIN_M = 60f
-    const val COINS_EVERY_MAX_M = 140f
-    const val COIN_ROW = 5
+    // Coins: small groups in the middle of a lane. Banked in the wallet when the run ends.
+    /** Road between two groups (meters), random within the range. */
+    const val COINS_EVERY_MIN_M = 80f
+    const val COINS_EVERY_MAX_M = 200f
+    /** Coins in a group and how often it comes up (shares add up to 1). */
+    val COIN_GROUPS = listOf(1 to 0.70f, 3 to 0.22f, 5 to 0.08f)
     const val COIN_GAP = 50f
     const val COIN_SIZE = 20f
     /** Collected from this much further away, so grazing one counts. */

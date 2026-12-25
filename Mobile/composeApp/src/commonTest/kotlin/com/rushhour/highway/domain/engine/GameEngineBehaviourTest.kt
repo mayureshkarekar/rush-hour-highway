@@ -193,81 +193,116 @@ class GameEngineBehaviourTest {
 
     // --- Near misses ---
 
-    @Test fun nearMissAwardsBonusOnce() {
+    /**
+     * Drives with one other car on the road, which starts [gap] px straight ahead and [side] px to the right, in the middle of its lane;
+     * [steer] gives the direction (-1, 0, 1) for each frame.
+     */
+    private fun GameEngine.driveWith(gap: Float, side: Float = 0f, frames: Int = 60, ev: GameEvents = none, steer: (Int, TrafficCar) -> Int): TrafficCar {
+        player.x = laneCenter(1) - side
+        val other = car(laneCenter(1), player.y - GC.P_H - gap, 3f)
+        traffic.clear(); addTraffic(other)
+        for (f in 0 until frames) {
+            traffic.retainAll { it === other }; obstacles.clear(); coins.clear()
+            player.speed = 10f
+            val dir = steer(f, other)
+            step(GameInput().apply { left = dir < 0; right = dir > 0 }, 1f, ev)
+        }
+        return other
+    }
+
+    /** Swerves out from right behind a car and past it; stops at the reward. */
+    private fun GameEngine.cutPast() {
+        player.x = laneCenter(1)
+        val before = stats.nearMisses
+        val other = car(player.x, player.y - GC.P_H - 70f, 3f)
+        traffic.clear(); addTraffic(other)
+        var f = 0
+        while (stats.nearMisses == before && f++ < 60) {
+            traffic.retainAll { it === other }; obstacles.clear(); coins.clear()
+            player.speed = 10f
+            step(GameInput().apply { right = f < 9 }, 1f, none)
+        }
+        traffic.clear()
+        assertEquals(before + 1, stats.nearMisses)
+        assertEquals(0, stats.crashes)
+    }
+
+    @Test fun lateSwerveIsANearMissOnce() {
         val e = engine()
         var bonuses = 0f
         val ev = object : GameEvents { override fun onNearMiss(bonus: Float) { bonuses += bonus } }
-        // Adjacent car 10 px to the side, already just behind the player.
-        e.addTraffic(car(e.player.x + GC.P_W + 10f, e.player.y + 40f, 3f, lane = 2))
-        val before = e.distance
-        e.step(GameInput(), 1f, ev)
-        assertEquals(1, e.stats.nearMisses)
+        val road = e.roadPosition
+        e.driveWith(gap = 70f, ev = ev) { f, _ -> if (f < 8) 1 else if (f in 30..36) -1 else 0 }
+        assertEquals(1, e.stats.nearMisses, "swerving back doesn't count the same car again")
         assertEquals(GC.NM_BONUS, bonuses)
-        assertEquals(before + (10f - GC.DECEL) * GC.DIST_MULT + GC.NM_BONUS, e.distance, 0.001f)
-
-        e.step(GameInput(), 1f, ev)
-        assertEquals(1, e.stats.nearMisses, "same car is not counted twice")
+        assertEquals(e.roadPosition + GC.NM_BONUS, e.distance, 0.01f)
+        assertTrue(e.roadPosition > road)
+        assertEquals(1, e.stats.coins)
     }
 
-    /** A car that has just been passed closely. */
-    private fun GameEngine.passClosely(dodging: Boolean = true) {
-        traffic.clear()
-        if (dodging) for (toRight in listOf(true, false)) repeat(5) { step(GameInput().apply { right = toRight; left = !toRight }, 1f, none); traffic.clear() }
-        addTraffic(car(player.x + GC.P_W + 10f, player.y + 40f, 3f, lane = 2))
-        step(GameInput(), 1f, none)
-        traffic.clear()
+    @Test fun cuttingInCloseAfterOvertakingIsANearMiss() {
+        val e = engine()
+        e.driveWith(gap = -30f, side = GC.P_W + 12f) { _, other -> if (other.y - e.player.y > GC.P_H && e.player.x < other.x) 1 else 0 }
+        assertEquals(1, e.stats.nearMisses)
+        assertEquals(0, e.stats.crashes)
+    }
+
+    @Test fun stayingBesideOtherCarsIsNoNearMiss() {
+        for (side in listOf(2f, 10f, 30f)) {
+            val e = engine()
+            e.driveWith(gap = 100f, side = GC.P_W + side) { _, _ -> 0 }
+            assertEquals(0, e.stats.nearMisses, "passing straight, $side px apart")
+            assertEquals(0, e.stats.coins)
+            assertEquals(0, e.stats.crashes)
+        }
+    }
+
+    @Test fun wigglingBesideACarIsNoNearMiss() {
+        val e = engine()
+        e.driveWith(gap = 150f, side = GC.P_W - 3f) { f, other -> if (e.player.y - other.y > GC.P_H + 60f) 0 else if (f % 4 < 3) -1 else 1 }
+        assertEquals(0, e.stats.nearMisses, "never really in its way")
+        assertEquals(0, e.stats.crashes)
+    }
+
+    @Test fun earlyLaneChangeIsNoNearMiss() {
+        val e = engine()
+        e.driveWith(gap = 220f) { f, _ -> if (f < 24) 1 else 0 }
+        assertEquals(0, e.stats.nearMisses)
+    }
+
+    @Test fun aCarChangingLanesByItselfIsNoNearMiss() {
+        val e = engine()
+        e.driveWith(gap = 70f) { _, other -> other.x += 6f; other.targetX = other.x; 0 }
+        assertEquals(0, e.stats.nearMisses)
+        assertEquals(0, e.stats.crashes)
     }
 
     @Test fun quickNearMissesBuildAComboThatPaysCoins() {
         val e = engine()
         for (n in 1..GC.COMBO_MAX + 2) {
             val before = e.stats.coins
-            e.passClosely()
+            e.cutPast()
             assertEquals(minOf(n, GC.COMBO_MAX), e.combo)
             assertEquals(minOf(n, GC.COMBO_MAX), e.stats.coins - before, "near miss $n")
         }
     }
 
-    @Test fun parkingBesideTrafficEarnsNoCoinsOrCombo() {
-        val e = engine()
-        repeat(5) { e.passClosely(dodging = false) }
-        assertEquals(5, e.stats.nearMisses)
-        assertEquals(0, e.stats.coins)
-        assertEquals(0, e.combo)
-    }
-
-    @Test fun leaningOnTheRoadEdgeIsNotSteering() {
-        val e = engine()
-        e.player.x = e.roadLeft + GC.P_W / 2
-        repeat(60) { e.traffic.clear(); e.step(GameInput().apply { left = true }, 1f, none) }
-        e.passClosely(dodging = false)
-        assertEquals(1, e.stats.nearMisses)
-        assertEquals(0, e.stats.coins)
-    }
-
     @Test fun comboEndsAfterAPause() {
         val e = engine()
-        e.passClosely(); e.passClosely()
+        e.cutPast(); e.cutPast()
         repeat((GC.COMBO_S * 60).toInt() - 2) { e.traffic.clear(); e.coins.clear(); e.step(GameInput(), 1f, none) }
         assertEquals(2, e.combo)
         repeat(3) { e.traffic.clear(); e.step(GameInput(), 1f, none) }
         assertEquals(0, e.combo)
-        e.passClosely()
+        e.cutPast()
         assertEquals(1, e.combo)
     }
 
     @Test fun crashEndsTheCombo() {
         val e = engine()
-        e.passClosely(); e.passClosely()
+        e.cutPast(); e.cutPast()
         e.crashOnce(none)
         assertEquals(0, e.combo)
-    }
-
-    @Test fun distantCarIsNotANearMiss() {
-        val e = engine()
-        e.addTraffic(car(e.player.x + GC.P_W + 40f, e.player.y + 40f, 3f, lane = 2))
-        e.step(GameInput(), 1f, none)
-        assertEquals(0, e.stats.nearMisses)
     }
 
     // --- Traffic ---

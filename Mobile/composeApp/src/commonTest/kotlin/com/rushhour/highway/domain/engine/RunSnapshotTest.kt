@@ -19,9 +19,13 @@ class RunSnapshotTest {
         coins += Coin(200f, 350f)
         stats.coins = 17
         obstacles += Obstacle(laneCenter(0) + GC.LANE_W / 2, 100f, ObstacleType.Barrels)
-        for (toRight in listOf(true, false)) repeat(5) { step(GameInput().apply { right = toRight; left = !toRight }, 1f, none) }
-        traffic += TrafficCar(player.x + GC.P_W + 10f, player.y + 40f, 2, TrafficType.Car, GC.P_W, GC.P_H, 3f, 0, 0f)
-        step(GameInput(), 1f, none) // near miss: combo running
+        // Near miss: swerve out from right behind a car, so a combo is running.
+        val others = traffic.toList()
+        traffic.clear()
+        player.x = laneCenter(1); player.invuln = 0f
+        traffic += TrafficCar(player.x, player.y - GC.P_H - 70f, 1, TrafficType.Car, GC.P_W, GC.P_H, 3f, 0, 0f)
+        repeat(30) { player.speed = 10f; step(GameInput().apply { right = it < 8 }, 1f, none) }
+        traffic += others
         player.nitro = 12f; player.nitroLock = true
     }
 

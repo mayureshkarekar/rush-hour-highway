@@ -61,7 +61,9 @@ class TrafficSpeedTest {
             for (n in new) for (o in e.traffic) if (o !== n) {
                 val sameLane = (lanesBefore[o] ?: o.lane) == e.nearestLane(n)
                 val min = if (sameLane) GC.SPAWN_GAP_SAME_LANE else GC.SPAWN_GAP_OTHER_LANE
-                assertTrue(abs(o.y - n.y) > min - 15f, "$level: only ${abs(o.y - n.y)} apart") // they move in the spawn frame
+                // They move in the spawn frame, apart from each other by no more than the fastest traffic does.
+                val moved = e.player.maxSpeed * GC.TRAFFIC_MAX_SPEED_RATIO
+                assertTrue(abs(o.y - n.y) > min - moved, "$level: only ${abs(o.y - n.y)} apart")
             }
         }
     }

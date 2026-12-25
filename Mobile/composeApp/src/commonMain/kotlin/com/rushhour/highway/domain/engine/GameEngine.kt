@@ -36,10 +36,8 @@ class GameEngine(
     /** Near misses in quick succession, up to [GC.COMBO_MAX]; 0 when none is running. A crash ends it. */
     var combo = 0; private set
     private var comboLeft = 0f
-    /** Coins paid for the latest near miss; 0 when the player was just parked beside traffic. */
-    var nearMissCoins = 0; private set
-    /** Distance steered since the last near miss. */
-    private var steered = 0f
+    /** How far the player moved sideways in this frame. */
+    private var sideStep = 0f
 
     var roadOffset = 0f; private set
     var distance = 0f; private set
@@ -190,7 +188,7 @@ class GameEngine(
         if (left) x -= GC.SIDE_SPEED * dt
         if (right) x += GC.SIDE_SPEED * dt
         x = x.coerceIn(roadLeft + w / 2, roadRight - w / 2)
-        steered += abs(x - from)
+        sideStep = x - from
     }
 
     private fun endRunIfDead(events: GameEvents) {
@@ -262,9 +260,9 @@ class GameEngine(
         nextObstacleAt = roadPosition + GC.OBSTACLE_EVERY_MIN_M + rng.nextFloat() * (GC.OBSTACLE_EVERY_MAX_M - GC.OBSTACLE_EVERY_MIN_M)
     }
 
-    /** A row of coins in a lane that is open along the whole row. */
+    /** A group of coins in a lane that is open along the whole group. */
     private fun spawnCoins() {
-        val rows = List(GC.COIN_ROW) { GC.COIN_SPAWN_Y - it * GC.COIN_GAP }
+        val rows = List(pickShare(GC.COIN_GROUPS)) { GC.COIN_SPAWN_Y - it * GC.COIN_GAP }
         val open = (0 until GC.LANES).filter { lane -> rows.all { lane in openLanesAtY(it) } }
         val x = laneCenter(open.random(rng))
         rows.forEach { coins += Coin(x, it) }
@@ -274,11 +272,13 @@ class GameEngine(
     /** The line between [lane] and the next one to the right. */
     private fun dividerX(lane: Int) = laneCenter(lane) + GC.LANE_W / 2
 
-    private fun pickScenery(zone: Zone): SceneryType? {
-        val mix = SCENERY_MIX[zone] ?: return null
+    private fun pickScenery(zone: Zone): SceneryType? = SCENERY_MIX[zone]?.let(::pickShare)
+
+    /** Picks one option at random; the shares add up to 1. */
+    private fun <T> pickShare(options: List<Pair<T, Float>>): T {
         val roll = rng.nextFloat()
         var upTo = 0f
-        return mix.firstOrNull { upTo += it.second; roll < upTo }?.first ?: mix.last().first
+        return (options.firstOrNull { upTo += it.second; roll < upTo } ?: options.last()).first
     }
 
     private fun randomSize(min: Float, extra: Float) = if (extra > 0f) min + rng.nextFloat() * extra else min
@@ -449,16 +449,12 @@ class GameEngine(
 
             if (t.y > worldH + GC.T_OFF_BOTTOM || t.y < GC.T_OFF_TOP) { it.remove(); continue }
 
-            if (processNearMiss(t)) {
+            if (isNearMiss(t, dt)) {
                 stats.nearMisses++
                 stats.nearMissBonus += GC.NM_BONUS
-                if (steered >= GC.COMBO_MIN_STEER) {
-                    combo = min(combo + 1, GC.COMBO_MAX)
-                    comboLeft = GC.COMBO_S
-                    stats.coins += combo
-                    nearMissCoins = combo
-                } else nearMissCoins = 0
-                steered = 0f
+                combo = min(combo + 1, GC.COMBO_MAX)
+                comboLeft = GC.COMBO_S
+                stats.coins += combo
                 distance += GC.NM_BONUS
                 events.onNearMiss(GC.NM_BONUS)
             }
@@ -529,16 +525,30 @@ class GameEngine(
     private fun laneClearFor(t: TrafficCar, lane: Int) =
         laneFree(t, lane) && !(laneOf(player.x) == lane && alongside(t, player))
 
-    private fun processNearMiss(t: TrafficCar): Boolean {
+    /** True in the frame the player completes a close cut around [t]; at most once per vehicle. */
+    private fun isNearMiss(t: TrafficCar, dt: Float): Boolean {
         if (t.nmAwarded) return false
-        if (!overlaps(player, t)) {
-            val gapX = abs(player.x - t.x) - (player.w + t.w) / 2
-            val gapY = abs(player.y - t.y) - (player.h + t.h) / 2
-            if (hypot(max(0f, gapX), max(0f, gapY)) <= GC.NM_MAX_GAP) t.nmTracked = true
+        val apart = abs(player.x - t.x)
+        val inPath = apart < (player.w + t.w) / 2
+        val inLine = apart < (player.w + t.w) / 4 // really heading for it, not just grazing its side
+        val ahead = player.y - t.y - (player.h + t.h) / 2 // free road between the two; negative beside or past it
+        val behind = t.y - player.y - (player.h + t.h) / 2
+        val steering = sideStep != 0f
+        t.nmTimeLeft -= dt / 60f
+
+        if (ahead >= 0) {
+            t.nmPassed = false
+            if (inLine && ahead <= GC.NM_APPROACH) t.nmAimedAt = true
+            // Swerving out late: remember it until the pass.
+            if (t.nmAimedAt && t.nmWasInPath && !inPath && steering && ahead <= GC.NM_CUT_GAP) t.nmTimeLeft = GC.NM_CUT_S
         }
-        if (!t.nmTracked || t.y <= player.y + player.h / 2 + GC.NM_PASS_OFFSET) return false
-        t.nmAwarded = true
-        return true
+        t.nmWasInPath = inPath
+        if (behind < 0) return false
+        val cut = if (t.nmPassed) inLine && steering && behind <= GC.NM_CUT_GAP else !inPath
+        val awarded = cut && t.nmTimeLeft > 0
+        if (!t.nmPassed) { t.nmPassed = true; t.nmTimeLeft = GC.NM_CUT_S } // cutting in still counts from here
+        t.nmAwarded = awarded
+        return awarded
     }
 
     private fun separateTraffic() {

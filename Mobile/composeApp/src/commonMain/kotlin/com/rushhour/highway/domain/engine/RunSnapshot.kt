@@ -32,7 +32,7 @@ data class StatsState(
 data class VehicleState(
     val x: Float, val y: Float, val targetX: Float, val lane: Int, val type: TrafficType,
     val speed: Float, val cruiseSpeed: Float, val color: Long, val laneTimer: Float, val edgeSide: Side?,
-    val ghost: Boolean, val nmTracked: Boolean, val nmAwarded: Boolean,
+    val ghost: Boolean, val nmPassed: Boolean, val nmAwarded: Boolean,
 )
 
 data class ObstacleState(val x: Float, val y: Float, val type: ObstacleType)
@@ -60,10 +60,10 @@ internal fun RunStats.apply(s: StatsState) {
 }
 
 internal fun TrafficCar.state() =
-    VehicleState(x, y, targetX, lane, type, speed, cruiseSpeed, color, laneTimer, edgeSide, ghost, nmTracked, nmAwarded)
+    VehicleState(x, y, targetX, lane, type, speed, cruiseSpeed, color, laneTimer, edgeSide, ghost, nmPassed, nmAwarded)
 internal fun VehicleState.toEntity() = TrafficCar(x, y, lane, type, type.w, type.h, cruiseSpeed, color, laneTimer).also {
     it.speed = speed; it.targetX = targetX; it.edgeSide = edgeSide
-    it.ghost = ghost; it.nmTracked = nmTracked; it.nmAwarded = nmAwarded
+    it.ghost = ghost; it.nmPassed = nmPassed; it.nmAwarded = nmAwarded
 }
 
 internal fun Obstacle.state() = ObstacleState(x, y, type)

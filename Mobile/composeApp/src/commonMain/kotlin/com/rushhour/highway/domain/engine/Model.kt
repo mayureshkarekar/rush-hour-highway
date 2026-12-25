@@ -35,8 +35,15 @@ class TrafficCar(
     var edgeSide: Side? = null
     /** Already hit the player, who now drives through it; can hit again once the two are apart. */
     var ghost = false
-    var nmTracked = false
+    /** Near miss (see GameEngine.isNearMiss): paid out already, or impossible because the two touched. */
     var nmAwarded = false
+    /** The player is past it. */
+    var nmPassed = false
+    /** The player was heading straight for it. */
+    var nmAimedAt = false
+    var nmWasInPath = false
+    /** Seconds left to complete the cut. */
+    var nmTimeLeft = 0f
 }
 
 /** Stands still on a lane divider. */
