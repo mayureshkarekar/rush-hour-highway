@@ -275,6 +275,18 @@ class AppViewModelTest {
         }
     }
 
+    @Test fun bestBelongsToTheLevelThatWasDriven() {
+        repo.submitScore(Difficulty.Hard, 50)
+        val v = vm().apply { updateSettings(settings.copy(difficulty = Difficulty.Hard)) }.playing()
+        v.updateSettings(v.settings.copy(difficulty = Difficulty.Easy)) // applies from the next run
+        v.run.engine!!.setDistance(321f)
+        v.onGameOver()
+        assertTrue(v.isNewBest)
+        assertEquals(321L, v.runBest)
+        assertEquals(0L, v.bestScore, "the menu shows the chosen level's best")
+        assertEquals(321L, repo.bestScore(Difficulty.Hard))
+    }
+
     @Test fun coinsOfARunGoToTheWallet() {
         val v = vm().playing()
         v.run.engine!!.stats.coins = 25
@@ -302,7 +314,7 @@ class AppViewModelTest {
         assertEquals(Screen.Game, v.screen, "the scene plays first")
         assertFalse(v.inGame, "engine sound stops")
         assertFalse(repo.hasSavedRun())
-        assertEquals(321L, repo.bestScore())
+        assertEquals(321L, repo.bestScore(Difficulty.Normal))
         assertEquals(7L, repo.coins())
         v.onGameOver()
         assertEquals(Screen.GameOver, v.screen)
@@ -321,7 +333,7 @@ class AppViewModelTest {
     }
 
     @Test fun nearBestIsShownOnlyWhenItWasClose() {
-        repo.submitScore(1000)
+        repo.submitScore(Difficulty.Normal, 1000)
         fun missedBy(meters: Float): Long? {
             val v = vm().playing()
             v.run.engine!!.setDistance(meters)
@@ -334,7 +346,7 @@ class AppViewModelTest {
     }
 
     @Test fun shorterRunIsNotANewBest() {
-        repo.submitScore(1000)
+        repo.submitScore(Difficulty.Normal, 1000)
         val v = vm().playing()
         v.run.engine!!.setDistance(10f)
         v.onGameOver()

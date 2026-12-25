@@ -53,17 +53,32 @@ class KeyValueGameRepositoryTest {
         assertFalse(s.soundOn, "non-'true' text reads as false")
     }
 
+    @Test fun eachLevelHasItsOwnBest() {
+        assertTrue(repo.submitScore(Difficulty.Easy, 900))
+        assertTrue(repo.submitScore(Difficulty.Hard, 200))
+        assertEquals(listOf(900L, 0L, 200L), Difficulty.entries.map { repo.bestScore(it) })
+    }
+
+    @Test fun theOldSharedBestGoesToTheChosenLevel() {
+        repo.saveSettings(GameSettings(difficulty = Difficulty.Hard))
+        store.putString("highway_highscore", "10750")
+        val updated = KeyValueGameRepository(store)
+        assertEquals(listOf(0L, 0L, 10750L), Difficulty.entries.map { updated.bestScore(it) })
+        updated.saveSettings(GameSettings(difficulty = Difficulty.Easy))
+        assertEquals(0L, KeyValueGameRepository(store).bestScore(Difficulty.Easy), "moved once")
+    }
+
     @Test fun bestScoreStartsAtZero() {
-        assertEquals(0L, repo.bestScore())
+        assertEquals(0L, repo.bestScore(Difficulty.Normal))
     }
 
     @Test fun onlyHigherScoresBecomeBest() {
-        assertTrue(repo.submitScore(500))
-        assertFalse(repo.submitScore(500), "equal is not a new best")
-        assertFalse(repo.submitScore(300))
-        assertEquals(500L, repo.bestScore())
-        assertTrue(repo.submitScore(501))
-        assertEquals(501L, repo.bestScore())
+        assertTrue(repo.submitScore(Difficulty.Normal, 500))
+        assertFalse(repo.submitScore(Difficulty.Normal, 500), "equal is not a new best")
+        assertFalse(repo.submitScore(Difficulty.Normal, 300))
+        assertEquals(500L, repo.bestScore(Difficulty.Normal))
+        assertTrue(repo.submitScore(Difficulty.Normal, 501))
+        assertEquals(501L, repo.bestScore(Difficulty.Normal))
     }
 
     @Test fun walletAddsUpAndIsKept() {
@@ -76,7 +91,7 @@ class KeyValueGameRepositoryTest {
 
     @Test fun corruptBestScoreReadsAsZero() {
         store.putString("highway_highscore", "abc")
-        assertEquals(0L, repo.bestScore())
+        assertEquals(0L, repo.bestScore(Difficulty.Normal))
     }
 
     private fun savedRun(): SavedRun {

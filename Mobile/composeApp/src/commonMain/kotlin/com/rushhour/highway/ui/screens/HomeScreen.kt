@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.rushhour.highway.domain.model.Paint
+import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.ui.format.formatDistance
 import com.rushhour.highway.ui.components.CoinCount
@@ -29,6 +30,7 @@ fun HomeScreen(
     paint: Paint,
     canResume: Boolean,
     bestMeters: Long,
+    level: Difficulty,
     coins: Long,
     unit: DistanceUnit,
     onResume: () -> Unit,
@@ -41,7 +43,7 @@ fun HomeScreen(
 ) {
     MenuStreetArt(Color(paint.argb), Modifier.fillMaxSize().background(Pixel.Background))
     PixelScreen(title = "Rush Hour Highway", background = Color.Transparent) {
-        Text("BEST ${formatDistance(bestMeters.toDouble(), unit)}", style = MaterialTheme.typography.bodyLarge, color = Pixel.Text)
+        Text("${level.label.uppercase()} BEST ${formatDistance(bestMeters.toDouble(), unit)}", style = MaterialTheme.typography.bodyLarge, color = Pixel.Text)
         Spacer(Modifier.height(20.dp))
         if (canResume) {
             PixelButton("Resume", onResume, color = Pixel.Primary)

@@ -57,14 +57,14 @@ class FinishRunTest {
 
     @Test fun recordsNewBestAndClearsSavedRun() {
         repo.saveRun(someRun())
-        assertTrue(finishRun(1234.9f))
-        assertEquals(1234L, repo.bestScore())
+        assertTrue(finishRun(Difficulty.Normal, 1234.9f))
+        assertEquals(1234L, repo.bestScore(Difficulty.Normal))
         assertFalse(repo.hasSavedRun())
     }
 
     @Test fun lowerScoreIsNotANewBest() {
-        finishRun(500f)
-        assertFalse(finishRun(400f))
-        assertEquals(500L, repo.bestScore())
+        finishRun(Difficulty.Normal, 500f)
+        assertFalse(finishRun(Difficulty.Normal, 400f))
+        assertEquals(500L, repo.bestScore(Difficulty.Normal))
     }
 }
