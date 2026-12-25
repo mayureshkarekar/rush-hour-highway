@@ -66,6 +66,7 @@ object GameRenderer {
         drawEnvironment(e, pal, zp, timeSec, snow)
         drawLongShadows(e, env.time.weight(DayTime.Evening))
         e.scenery.forEach { drawScenery(it, pal, snow) }
+        drawSunset(e, env.time.weight(DayTime.Evening))
         bestLineY?.let { drawBestLine(e, it) }
         e.obstacles.forEach { drawObstacle(it) }
         e.coins.forEach { drawCoin(it, timeSec) }
@@ -155,6 +156,16 @@ object GameRenderer {
 
     // --- Time of day (GAME_SPEC §16.3) ---
 
+    /** Evening: warm light on both sides of the road, strongest towards the low sun on the left. */
+    private fun DrawScope.drawSunset(e: GameEngine, evening: Float) {
+        if (evening < 0.01f) return
+        val left = e.laneCenter(0) - GC.LANE_W / 2 - GC.CURB; val right = left + GC.ROAD_W + 2 * GC.CURB
+        r(Color(0xFFFF7A1F).copy(alpha = 0.38f * evening), 0f, 0f, left, e.worldH)
+        r(Color(0xFFFF6A2A).copy(alpha = 0.26f * evening), right, 0f, e.worldW - right, e.worldH)
+        val band = left / 5
+        for (i in 0 until 5) r(Color(0xFFFFC24D).copy(alpha = 0.35f * (1 - i / 5f) * evening), i * band, 0f, band, e.worldH)
+    }
+
     /** Evening: everything tall throws a long shadow away from the sun, to the right. */
     private fun DrawScope.drawLongShadows(e: GameEngine, evening: Float) {
         if (evening < 0.01f) return
@@ -185,10 +196,8 @@ object GameRenderer {
         val evening = p.weight(DayTime.Evening)
         val night = p.weight(DayTime.Night)
         if (evening > 0.01f) {
-            drawRect(Color(0xFFFF6A1F).copy(alpha = 0.24f * evening), Offset.Zero, Size(e.worldW, e.worldH))
-            // The low sun shines in from the left, in fading bands.
-            val band = e.worldW / 10
-            for (i in 0 until 6) r(Color(0xFFFFB347).copy(alpha = 0.16f * (1 - i / 6f) * evening), i * band, 0f, band, e.worldH)
+            // Only a light tint: a vehicle's colour tells its speed, so it must stay recognisable.
+            drawRect(Color(0xFFFF7A3D).copy(alpha = 0.10f * evening), Offset.Zero, Size(e.worldW, e.worldH))
             drawHouseLights(e, 0.6f * evening)
         }
         if (night > 0.01f) {
@@ -375,7 +384,7 @@ object GameRenderer {
             if (fits && kind < 0.28f) { // patch with a lighter rim
                 val w = 34 + hash(n, 53) * 26; val h = 22 + hash(n, 54) * 24
                 r(Color.White.copy(alpha = 0.07f * a), x - 2, y - 2, w + 4, h + 4)
-                r(Color(0xFF26262A).copy(alpha = 0.45f * a), x, y, w, h)
+                r(Color(0xFF26262A).copy(alpha = 0.22f * a), x, y, w, h)
             } else if (fits && kind < 0.75f) { // crack in pixel steps
                 for (k in 0 until 6) r(Color(0xFF211F1D).copy(alpha = 0.6f * a), x + floor(hash(n * 7 + k, 55) * 4) * 3 + k * 2, y + k * 6, 3f, 7f)
             }

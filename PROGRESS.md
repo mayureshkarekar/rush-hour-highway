@@ -15,7 +15,7 @@ _Last updated: 2026-12-25_
 ## Next steps
 1. Restore `GAME_SPEC.md` (deleted with the web files) and put it at the root; `Mobile/README.md` and `Mobile/APP_FLOW.md` link to `../GAME_SPEC.md`.
 2. Add GitHub Actions CI (tests + Android build).
-3. Open review items: countdown when resuming, bonus for Hard, guided first run, music, night/winter/evening looks, keep the screen on.
+3. Open review items: countdown when resuming, bonus for Hard, guided first run, music, keep the screen on.
 4. iOS sound (AVAudioEngine) and hiding the status bar — `MainViewController.kt`.
 5. Play Store prep: release signing, R8, versionCode/versionName, store assets, privacy policy.
 
@@ -23,6 +23,7 @@ _Last updated: 2026-12-25_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-25: looks (all in `GameRenderer`): night headlight and bright car, winter snow banks and tyre tracks, orange evening with long shadows, worn village road, rutted dirt track in the hills.
 - 2026-12-25: best score per level (the old shared one went to the level in use), best-distance line, scene banners (+5 coins), missions and daily challenge. `App` now needs a `Calendar` from each platform. Never rename a `Goal` (names are stored).
 - 2026-12-25: shop prices raised: cars 500-1,500, colours 200-1,000, scenes 1,500-4,500; everything costs 15,750 (about 13 hours at the bot's 20 coins a minute).
 - 2026-12-25: coins go into the wallet as they are earned. A saved run remembers how many (`SavedRun.coinsBanked`, format version 5; 3 and 4 still load).
