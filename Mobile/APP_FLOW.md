@@ -8,7 +8,7 @@ Gameplay rules: §6 below, with all numbers in `GameConfig.kt`. (The original we
 ## 1. Screen map
 
 ```
-Splash ──► Home ──► Game ──► Pause ──► (Resume → Game | Restart → confirm → Game | Home)
+Splash ──► Home ──► (New Game → Choose Mode) ──► Game ──► Pause ──► (Resume → Game | Restart → confirm → Game | Home)
             │ ▲        │
             │ │        └──► Game Over ──► (Play Again → Game | Home)
             │ └─────────────────────────────────────┘
@@ -23,14 +23,15 @@ Splash ──► Home ──► Game ──► Pause ──► (Resume → Game 
 | # | Screen | Contents | Behaviour / navigation |
 |---|---|---|---|
 | 1 | **Splash** | • Game logo<br>• Small vintage progress bar: segmented 8-bit blocks filling one at a time | Loads settings, best score and saved run → **Home** automatically |
-| 2 | **Home** | • **Resume** (only if an unfinished run exists)<br>• **New Game**<br>• **Shop**<br>• **How to Play**<br>• **Settings**<br>• **Exit** (Android only), last in the list<br>• Top left: **Missions**; top right: wallet coins<br>• Best score (one for all levels)<br>• Shop has a coin icon and Exit a door icon; no other menu button has one<br>• Dark background with pixel buildings, a traffic signal and passing cars along the bottom; the cars stop at red (`MenuStreet`, `MenuStreetArt`) | Resume → Game (continue saved run)<br>New Game → Game (fresh run; saved run discarded)<br>Exit or system Back → **confirm dialog** ("Exit the game?" Yes / No); Yes closes the app |
+| 2 | **Home** | • **Resume** (only if an unfinished run exists)<br>• **New Game**<br>• **Shop**<br>• **How to Play**<br>• **Settings**<br>• **Exit** (Android only), last in the list<br>• Top left: **Missions**; top right: wallet coins<br>• Best score of Classic (one for all levels)<br>• Shop has a coin icon and Exit a door icon; no other menu button has one<br>• Dark background with pixel buildings, a traffic signal and passing cars along the bottom; the cars stop at red (`MenuStreet`, `MenuStreetArt`) | Resume → Game (continue saved run)<br>New Game → **Choose Mode**<br>Exit or system Back → **confirm dialog** ("Exit the game?" Yes / No); Yes closes the app |
+| 2e | **Choose Mode** | Classic, Time Attack, Fuel Run, Rival Race, each with a short description and its own best | Tap a mode → Game (fresh run; saved run discarded)<br>Back → Home |
 | 2d | **Missions** | Daily challenge and three missions, each with progress and reward | Back → Home |
 | 2c | **Shop** | Wallet, and tabs **Cars**, **Colours**, **Scenes**. Each item shows a picture and its price, "In use" / "Tap to use", or On / Off for scenes. Too expensive: price greyed out | Tap a price → **confirm dialog** ("Buy X for N coins?"); a bought item is used at once<br>Tap an owned item → use it (scenes switch on or off)<br>Back → Home |
 | 2a | **How to Play** | Short list with pictures of what is on the road, and **Guided run** (a new run that explains the controls again) | Guided run → Game<br>Back → Home |
 | 2b | **Settings** | • Sound: On / Off (default On)<br>• Music: On / Off (default On, or Off for players who had the sound off); separate from Sound<br>• Vibration: On / Off (default On)<br>• Less flashing: On / Off (default Off): no crash glow, and the protected car fades instead of blinking<br>• Season: **Automatic** (default) / Summer / Winter / Autumn / Rainy<br>• Time: **Automatic** (default) / Morning / Evening / Night<br>• Distance Unit: Kilometers / Meters (default Meters) | Saved instantly. Back → Home |
-| 3 | **Game** | Road, traffic, health & nitro bars, distance (chosen unit), pause button (two bars, top right), touch controls: ◀ and BRK bottom-left, NOS and ▶ bottom-right, 20dp apart. A button stays held until the finger lifts, even off the button; sliding from one arrow to the other changes direction. Status bar hidden (Android). The screen stays on while driving, not while paused | Pause button or app backgrounded → **Pause** (no idle auto-pause)<br>Health 0 → **Game Over**<br>Run state saved continuously for Resume |
+| 3 | **Game** | Road, traffic, health & nitro bars, distance (chosen unit), pause button (two bars, top right), touch controls: ◀ and BRK bottom-left, NOS and ▶ bottom-right, 20dp apart. A button stays held until the finger lifts, even off the button; sliding from one arrow to the other changes direction. Status bar hidden (Android). The screen stays on while driving, not while paused | Pause button or app backgrounded → **Pause** (no idle auto-pause)<br>Run over (wrecked, time up, out of fuel, race won or lost) → short scene → **Game Over**<br>Run state saved continuously for Resume |
 | 4 | **Pause** | • Resume<br>• Restart<br>• Home | Resume → Game<br>Restart → **confirm dialog** ("Restart? Current run will be lost." Yes / No) → new run<br>Home → Home (run kept → Resume shown) |
-| 5 | **Game Over** | • Distance<br>• Time<br>• Near misses<br>• Coins earned, mission coins and total<br>• All-time best (+ "NEW BEST!" badge, or "ONLY x FROM YOUR BEST!" within 20%) | Play Again → new run<br>Shop → Shop<br>Home → Home (no Resume; saved run cleared) |
+| 5 | **Game Over** | • Distance<br>• Time<br>• Near misses<br>• Coins earned, mission coins and total<br>• All-time best (+ "NEW BEST!" badge, or "ONLY x FROM YOUR BEST!" within 20%) | Title says how the run ended; the best is that of the mode played. Play Again → new run in the same mode<br>Shop → Shop<br>Home → Home (no Resume; saved run cleared) |
 
 ## 3. Resume rules
 
@@ -84,6 +85,10 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | After a crash the car blinks and is unhurt for 2 s, driving through what it hit; one vehicle never hits twice in a row | `INVULN_FRAMES`, `TrafficCar.ghost` |
 | Crashes glow red at the screen edges only | `FLASH_*` |
 | Coins: groups in the middle of an open lane every 80-200 m: 1 coin (70%), 3 (22%) or 5 (8%). They go into the wallet the moment they are earned. Spent in the shop | `COIN*`, `GameRepository.coins()` |
+| Modes: Classic, Time Attack, Fuel Run, Rival Race. Same road, traffic, health, coins and missions; each keeps its own best. Restart, Play Again and Resume keep the mode. Only Classic has the guided first run | `GameMode`, `ModeConfig` |
+| Time Attack: 45 s on the clock, which starts with the traffic. A checkpoint every 750 m adds 16 s, each one 1 s less, at least 8 s; a near miss adds 1 s instead of meters. Best = distance | `TimeAttackClock` |
+| Fuel Run: a full tank lasts 40 s, half as long on NOS. Cans every 200-320 m refill 45% and get rarer with distance; a beep warns at 25%. Best = distance | `FuelTank` |
+| Rival Race: first to 5 km against a computer driver, who avoids traffic and is a little faster when far behind, slower when far ahead. Bumping costs speed, not health. A near miss refills 20% NOS instead of adding meters. Winning pays 50 coins (100 on Hard). Best = fastest win | `Rival`, `GameEngine.updateRival` |
 | Guided first run: on an empty road the player tries the arrows, BRK and NOS (each step ends once the button was held, or after 6 s), then the 3-2-1 countdown starts the traffic. Shown until finished once; not to players who already have a best distance | `GUIDE_*`, `DrivingGuide` |
 | Music plays in the menus only, not during a run (Android; iOS has no sound yet) | `RetroTune`, `TunePlayer` |
 | Hard pays double: every coin, near miss and new scene. Missions pay the same on every level | `Difficulty.coinMult` |

@@ -1,9 +1,11 @@
 package com.rushhour.highway.data
 
 import com.rushhour.highway.domain.engine.CoinState
+import com.rushhour.highway.domain.engine.ModeState
 import com.rushhour.highway.domain.engine.ObstacleState
 import com.rushhour.highway.domain.engine.PackState
 import com.rushhour.highway.domain.engine.PlayerState
+import com.rushhour.highway.domain.engine.RivalState
 import com.rushhour.highway.domain.engine.RunSnapshot
 import com.rushhour.highway.domain.engine.SceneryState
 import com.rushhour.highway.domain.engine.Side
@@ -18,8 +20,8 @@ import com.rushhour.highway.domain.model.SavedRun
  * Raise [VERSION] when the format changes; much older or damaged saves are then ignored.
  */
 internal object SavedRunCodec {
-    private const val VERSION = "5"
-    private const val PARTS = 12
+    private const val VERSION = "6"
+    private const val PARTS = 15
 
     fun encode(run: SavedRun): String = with(run.engine) {
         listOf(
@@ -35,6 +37,9 @@ internal object SavedRunCodec {
             scenery.joinToString(";") { with(it) { row(x, y, type, w, h, color, roofColor, walkSpeed, anim) } },
             route.joinToString(";"),
             run.coinsBanked,
+            modeState.cans.joinToString(";") { row(it.x, it.y) },
+            modeState.rival?.let { row(it.x, it.lane, it.position, it.speed, it.freeFor, it.heldFor) } ?: "",
+            with(modeState) { row(mode, timeLeft, checkpoints, fuel, nextCanAt) }, // last: never empty, so no storage can trim it away
         ).joinToString("\n")
     }
 
@@ -65,6 +70,13 @@ internal object SavedRunCodec {
                 coins = items(parts[8]) { CoinState(float(), float()) },
                 scenery = items(parts[9]) { SceneryState(float(), float(), enum(), float(), float(), long(), long(), float(), float()) },
                 route = items<Zone>(parts[10]) { enum() }.also { require(it.isNotEmpty()) },
+                modeState = with(Fields(parts[14])) {
+                    ModeState(
+                        enum(), float(), int(), float(), float(),
+                        cans = items(parts[12]) { CoinState(float(), float()) },
+                        rival = items(parts[13]) { RivalState(float(), int(), float(), float(), float(), float()) }.firstOrNull(),
+                    )
+                },
             ),
             coinsBanked = parts[11].toInt(),
         )
@@ -74,12 +86,19 @@ internal object SavedRunCodec {
         null
     }
 
-    /** Adds what older versions didn't have: the route (before 4) and the coins already in the wallet (before 5). */
-    private fun upgrade(parts: List<String>): List<String> = when (parts[0]) {
-        "3" -> listOf(VERSION) + parts.drop(1) + ZoneMap.ORDER.joinToString(";") + "0"
-        "4" -> listOf(VERSION) + parts.drop(1) + "0"
-        else -> parts
+    /** Adds what older versions didn't have: the route (before 4), the coins already in the wallet (before 5) and the mode (before 6). */
+    private fun upgrade(parts: List<String>): List<String> {
+        val added = when (parts[0]) {
+            "3" -> listOf(ZoneMap.ORDER.joinToString(";"), "0") + CLASSIC
+            "4" -> listOf("0") + CLASSIC
+            "5" -> CLASSIC
+            else -> return parts
+        }
+        return listOf(VERSION) + parts.drop(1) + added
     }
+
+    /** The mode parts of a Classic run. */
+    private val CLASSIC = listOf("", "", "Classic,0,0,0,0")
 
     private fun row(vararg fields: Any) = fields.joinToString(",")
 

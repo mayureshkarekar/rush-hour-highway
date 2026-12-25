@@ -7,6 +7,7 @@ import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.engine.Obstacle
 import com.rushhour.highway.domain.engine.ObstacleType
 import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.model.GameMode
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.Goal
 import com.rushhour.highway.domain.model.Mission
@@ -89,6 +90,47 @@ class AppViewModelTest {
         v.pause(); assertFalse(v.keepScreenOn, "a forgotten phone may lock")
         v.resumeFromPause(); assertTrue(v.keepScreenOn)
         v.onGameOver(); assertFalse(v.keepScreenOn)
+    }
+
+    // --- Modes ---
+
+    @Test fun newGameAsksForTheModeAndBackReturns() {
+        val v = vm().apply { onSplashFinished(); openModes() }
+        assertEquals(Screen.Modes, v.screen)
+        v.onBack()
+        assertEquals(Screen.Home, v.screen)
+    }
+
+    @Test fun restartPlayAgainAndResumeKeepTheMode() {
+        val v = vm().apply { onSplashFinished(); newGame(GameMode.FuelRun); run.ensureEngine(700, 1400) }
+        v.pause(); v.homeFromPause()
+        val later = reopened().apply { resumeSavedRun(); run.ensureEngine(700, 1400) }
+        assertEquals(GameMode.FuelRun, later.run.mode)
+        assertTrue(later.run.hud!!.fuel != null)
+        later.pause(); later.restart()
+        assertEquals(GameMode.FuelRun, later.run.mode)
+        later.onGameOver(); later.playAgain()
+        assertEquals(GameMode.FuelRun, later.run.mode)
+    }
+
+    @Test fun aModeHasItsOwnBestAndLeavesTheClassicOneAlone() {
+        repo.submitScore(500)
+        val v = vm().apply { onSplashFinished(); newGame(GameMode.TimeAttack); run.ensureEngine(700, 1400) }
+        assertEquals(0L, v.run.bestMeters, "no line on the road yet")
+        v.run.engine!!.setDistance(321f)
+        v.onGameOver()
+        assertTrue(v.isNewBest)
+        assertEquals(500L, v.bestScore)
+        assertEquals(321L, v.bests[GameMode.TimeAttack])
+        assertEquals(null, v.metersToBest)
+    }
+
+    @Test fun onlyClassicIsGuided() {
+        store.remove("guide.seen")
+        val v = vm().apply { onSplashFinished(); newGame(GameMode.RivalRace) }
+        assertEquals(null, v.run.guide)
+        v.newGame()
+        assertTrue(v.run.guide != null)
     }
 
     // --- Sound and vibration of the run ---

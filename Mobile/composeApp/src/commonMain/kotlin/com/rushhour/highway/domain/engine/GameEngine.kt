@@ -1,6 +1,8 @@
 package com.rushhour.highway.domain.engine
 
 import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.model.GameMode
+import com.rushhour.highway.domain.model.RunEnd
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
@@ -20,6 +22,7 @@ class GameEngine(
     val level: Difficulty = Difficulty.Normal,
     /** Scenes in driving order. Visual only. */
     val route: List<Zone> = ZoneMap.ORDER,
+    val mode: GameMode = GameMode.Classic,
 ) {
 
     var worldW = worldW; private set
@@ -41,7 +44,15 @@ class GameEngine(
     var roadOffset = 0f; private set
     var distance = 0f; private set
     var difficulty = 1f; private set
-    var isGameOver = false; private set
+    /** Why the run is over, or null while it goes on. */
+    var end: RunEnd? = null; private set
+    val isGameOver get() = end != null
+    /** Each only in its own mode, else null. */
+    var clock: TimeAttackClock? = if (mode == GameMode.TimeAttack) TimeAttackClock() else null; private set
+    var tank: FuelTank? = if (mode == GameMode.FuelRun) FuelTank() else null; private set
+    var rival: Rival? = if (mode == GameMode.RivalRace) Rival(worldW / 2 + GC.LANE_W, GC.LANES - 1) else null; private set
+    /** How many meters the player is ahead of the rival (negative: behind). */
+    val raceLead: Float? get() = rival?.let { roadPosition - it.position }
     /** Run time (s) at which traffic, obstacles and coins start; the guided first run puts it off. */
     var trafficStartsAt = GC.TRAFFIC_START_DELAY_S
     /** Long-term challenge, 0 at the start and ever closer to 1. */
@@ -61,6 +72,8 @@ class GameEngine(
     val narrow get() = ZoneMap.narrowAt(roadPosition)
     /** Road position at screen row [y]: rows above the player are further along the road. */
     fun distanceAtY(y: Float) = roadPosition + (player.y - y) * GC.DIST_MULT
+    /** Screen row of road position [d]. */
+    fun yAt(d: Float) = player.y - (d - roadPosition) / GC.DIST_MULT
     /** Narrowing at screen row [y]: the outer lane tapers off along the road, like a real lane drop. */
     fun narrowAtY(y: Float) = ZoneMap.narrowAt(distanceAtY(y))
     /** Which lane is closed at screen row [y], or null on the three-lane road. */
@@ -114,6 +127,8 @@ class GameEngine(
         obstacles.forEach { it.x += dx }
         coins.forEach { it.x += dx }
         scenery.forEach { it.x += dx }
+        tank?.cans?.forEach { it.x += dx }
+        rival?.let { it.x += dx }
         worldW = w; worldH = h
     }
 
@@ -169,6 +184,133 @@ class GameEngine(
         updateObstacles(dt, events)
         if (isGameOver) return
         updateTraffic(dt, events)
+        if (!isGameOver) updateMode(dt, trafficStarted, events)
+    }
+
+    // --- Modes ---
+
+    private fun updateMode(dt: Float, started: Boolean, events: GameEvents) {
+        if (started) clock?.let { c ->
+            c.step(dt / 60f, roadPosition)?.let { events.onCheckpoint(it.toInt()) }
+            if (c.isOver) finish(RunEnd.TimeUp, events)
+        }
+        if (started) tank?.let { updateFuel(it, dt, events) }
+        rival?.let { r ->
+            updateRival(r, dt)
+            if (roadPosition >= ModeConfig.RACE_M) {
+                stats.coins += ModeConfig.WIN_COINS * level.coinMult
+                finish(RunEnd.Won, events)
+            } else if (r.position >= ModeConfig.RACE_M) finish(RunEnd.Lost, events)
+        }
+    }
+
+    private fun updateFuel(tank: FuelTank, dt: Float, events: GameEvents) {
+        if (roadPosition >= tank.nextCanAt) {
+            // Not on top of coins, and in a lane that stays open.
+            val free = openLanesAtY(GC.COIN_SPAWN_Y).filter { lane -> coins.none { it.y < GC.PACK_SIZE && laneOf(it.x) == lane } }
+            tank.cans += FuelCan(laneCenter((free.ifEmpty { openLanesAtY(GC.COIN_SPAWN_Y).toList() }).random(rng)), GC.COIN_SPAWN_Y)
+            val spacing = ModeConfig.CAN_EVERY_MIN_M + rng.nextFloat() * (ModeConfig.CAN_EVERY_MAX_M - ModeConfig.CAN_EVERY_MIN_M)
+            tank.nextCanAt = roadPosition + spacing * (1 + ModeConfig.CAN_RAMP * ramp)
+        }
+        tank.cans.forEach { it.y += player.speed * dt }
+        tank.cans.removeAll { it.y > worldH + GC.COIN_OFF_BOTTOM }
+        if (tank.cans.removeAll { overlapsPadded(player, it, ModeConfig.CAN_PADDING) }) {
+            tank.refill()
+            events.onFuel()
+        }
+        if (tank.burn(dt / 60f, player.usingNitro)) events.onFuelLow()
+        if (tank.isEmpty) finish(RunEnd.OutOfFuel, events)
+    }
+
+    /** The rival looks for the free lane, waits behind what it can't pass and is held up now and then when out of sight. */
+    private fun updateRival(r: Rival, dt: Float) {
+        r.y = yAt(r.position)
+        val lead = r.position - roadPosition
+        val catchUp = when { lead > ModeConfig.RIVAL_CLOSE_M -> 1 - ModeConfig.RIVAL_CATCH_UP; lead < -ModeConfig.RIVAL_CLOSE_M -> 1 + ModeConfig.RIVAL_CATCH_UP; else -> 1f }
+        val free = topSpeed * ModeConfig.RIVAL_SPEED * catchUp
+        var wanted = free
+        val open = openLanesAtY(r.y - r.h)
+        r.lane = r.lane.coerceIn(open)
+        val inSight = r.y > GC.T_OFF_TOP && r.y < worldH + GC.T_OFF_BOTTOM
+        if (inSight) {
+            val room = rivalRoom(r, r.lane)
+            if (room < ModeConfig.RIVAL_LOOKAHEAD && r.x == laneCenter(r.lane)) {
+                listOf(r.lane - 1, r.lane + 1).filter { it in open && rivalMayEnter(r, it) }.maxByOrNull { rivalRoom(r, it) }
+                    ?.takeIf { rivalRoom(r, it) > room }?.let { r.lane = it }
+            }
+            val ahead = aheadOfRival(r)
+            if (ahead != null && r.y - ahead.y - (r.h + ahead.h) / 2 < GC.FOLLOW_GAP) wanted = min(free, speedOf(ahead))
+        } else if (r.heldFor > 0) {
+            r.heldFor -= dt / 60f
+            wanted = free * ModeConfig.RIVAL_HELD_SPEED
+        } else {
+            r.freeFor -= dt / 60f
+            if (r.freeFor <= 0) {
+                r.heldFor = ModeConfig.RIVAL_HELD_S
+                r.freeFor = ModeConfig.RIVAL_FREE_MIN_S + rng.nextFloat() * (ModeConfig.RIVAL_FREE_MAX_S - ModeConfig.RIVAL_FREE_MIN_S)
+            }
+        }
+        r.speed = if (r.speed < wanted) min(wanted, r.speed + GC.ACC * dt) else max(wanted, r.speed - GC.ACC * GC.BRAKE_MULT * dt)
+        val dx = laneCenter(r.lane) - r.x
+        if (abs(dx) <= GC.SIDE_SPEED * dt) r.x += dx else r.x += sign(dx) * GC.SIDE_SPEED * dt
+        r.position += r.speed * GC.DIST_MULT * dt
+        r.y = yAt(r.position)
+        if (inSight) {
+            aheadOfRival(r)?.let { stopBehind(r, it) }
+            bump(r)
+        }
+    }
+
+    private fun speedOf(b: Box2) = if (b is TrafficCar) b.speed else player.speed
+
+    private fun besideRival() = traffic + player
+
+    /** The nearest vehicle the rival would run into. */
+    private fun aheadOfRival(r: Rival) =
+        besideRival().filter { it.y < r.y && abs(it.x - r.x) < (it.w + r.w) / 2 }.maxByOrNull { it.y }
+
+    /** Free road ahead of the rival in [lane] (spec px). */
+    private fun rivalRoom(r: Rival, lane: Int): Float {
+        val x = laneCenter(lane)
+        val ahead = besideRival().filter { it.y < r.y && abs(it.x - x) < (it.w + r.w) / 2 }.maxByOrNull { it.y } ?: return Float.MAX_VALUE
+        return r.y - ahead.y - (r.h + ahead.h) / 2
+    }
+
+    private fun rivalMayEnter(r: Rival, lane: Int): Boolean {
+        val divider = dividerX(min(r.lane, lane))
+        val reach = r.speed * GC.LANE_W / GC.SIDE_SPEED + r.h
+        return besideRival().none { abs(it.x - laneCenter(lane)) < (it.w + r.w) / 2 && abs(it.y - r.y) < (it.h + r.h) / 2 + GC.MIN_CAR_GAP } &&
+            obstacles.none { abs(it.x - divider) < 1f && it.y > r.y - reach && it.y < r.y + r.h }
+    }
+
+    /** Traffic is never driven through; the player is handled by [bump]. */
+    private fun stopBehind(r: Rival, ahead: Box2) {
+        if (ahead === player || !overlaps(r, ahead)) return
+        r.y = ahead.y + (ahead.h + r.h) / 2
+        r.position = distanceAtY(r.y)
+        r.speed = min(r.speed, speedOf(ahead))
+    }
+
+    /** The two cars touch: the one behind loses some speed, or both are pushed apart sideways. */
+    private fun bump(r: Rival) {
+        if (!overlaps(player, r)) return
+        val deepX = (player.w + r.w) / 2 - abs(player.x - r.x)
+        val deepY = (player.h + r.h) / 2 - abs(player.y - r.y)
+        if (deepY < deepX) {
+            if (r.y < player.y) {
+                player.speed = max(0f, min(player.speed, r.speed - ModeConfig.BUMP_SLOWER))
+                r.position += deepY * GC.DIST_MULT
+            } else {
+                r.speed = max(0f, min(r.speed, player.speed - ModeConfig.BUMP_SLOWER))
+                r.position -= deepY * GC.DIST_MULT
+            }
+            r.y = yAt(r.position)
+        } else {
+            val away = if (r.x < player.x) -1 else 1
+            r.x = (r.x + away * deepX).coerceIn(roadLeftAt(r.y) + r.w / 2, roadRightAt(r.y) - r.w / 2)
+            val left = (player.w + r.w) / 2 - abs(player.x - r.x)
+            if (left > 0) player.x -= away * left
+        }
     }
 
     // --- Player (web Car.ts) ---
@@ -207,7 +349,11 @@ class GameEngine(
     private fun endRunIfDead(events: GameEvents) {
         if (player.health > 0) return
         player.health = 0f
-        isGameOver = true
+        finish(RunEnd.Wrecked, events)
+    }
+
+    private fun finish(why: RunEnd, events: GameEvents) {
+        end = why
         events.onGameOver()
     }
 
@@ -220,6 +366,7 @@ class GameEngine(
         val edge = if (type == TrafficType.Tractor) Side.entries.random(rng) else null
         val lane = when (edge) { Side.Left -> open.first; Side.Right -> open.last; null -> open.random(rng) }
         if (traffic.any { abs(it.y - y) < if (it.lane == lane) GC.SPAWN_GAP_SAME_LANE else GC.SPAWN_GAP_OTHER_LANE }) return
+        if (rival?.let { it.lane == lane && abs(it.y - y) < GC.SPAWN_GAP_SAME_LANE } == true) return
         val model = if (type == TrafficType.Car) CarModel.entries.random(rng) else null
         val speed = trafficSpeed(model?.minSpeed ?: type.minSpeed, model?.maxSpeed ?: type.maxSpeed)
         val timer = if (type == TrafficType.Weaver) GC.WEAVER_INIT_MIN + rng.nextFloat() * GC.WEAVER_INIT_RANGE else 0f
@@ -427,6 +574,8 @@ class GameEngine(
             } else {
                 t.speed = min(t.cruiseSpeed, t.speed + GC.TRAFFIC_ACC * dt)
             }
+            val r = rival ?: continue
+            if (r.y < t.y && t.y - r.y < (t.h + r.h) / 2 + GC.FOLLOW_GAP && abs(r.x - t.x) < (t.w + r.w) / 2) t.speed = min(t.speed, r.speed)
         }
     }
 
@@ -464,12 +613,10 @@ class GameEngine(
 
             if (isNearMiss(t, dt)) {
                 stats.nearMisses++
-                stats.nearMissBonus += GC.NM_BONUS
                 combo = min(combo + 1, GC.COMBO_MAX)
                 comboLeft = GC.COMBO_S
                 stats.coins += combo * level.coinMult
-                distance += GC.NM_BONUS
-                events.onNearMiss(GC.NM_BONUS)
+                events.onNearMiss(rewardNearMiss())
             }
 
             if (overlaps(player, t)) {
@@ -488,6 +635,13 @@ class GameEngine(
         keepDistance(dt)
         if (repositionDue && !isGameOver) reposition(events)
         repositionDue = false
+    }
+
+    /** Meters, except where these would be worth nothing: seconds in Time Attack, nitro in a race. */
+    private fun rewardNearMiss(): Float = when (mode) {
+        GameMode.TimeAttack -> ModeConfig.NEAR_MISS_S.also { clock?.add(it) }
+        GameMode.RivalRace -> ModeConfig.NEAR_MISS_NITRO.also { player.nitro = min(GC.MAX_NITRO, player.nitro + it) }
+        GameMode.Classic, GameMode.FuelRun -> GC.NM_BONUS.also { stats.nearMissBonus += it; distance += it }
     }
 
     private fun recordCrash() {
@@ -531,6 +685,7 @@ class GameEngine(
         // Road covered while crossing, plus some room.
         val reach = t.cruiseSpeed * GC.LANE_W / GC.T_LANE_CHANGE_SPEED + t.h
         return traffic.none { it !== t && it.lane == lane && alongside(t, it) } &&
+            rival?.let { it.lane == lane && alongside(t, it) } != true &&
             obstacles.none { abs(it.x - divider) < 1f && it.y > t.y - reach && it.y < t.y + t.h }
     }
 
@@ -582,11 +737,15 @@ class GameEngine(
         worldW, worldH, level, distance, roadOffset, lastMilestone, nextObstacleAt, nextCoinsAt, spawnsSinceTruck, narrowWarned, combo, comboLeft,
         recentCrashes.toList(), player.state(), stats.state(),
         traffic.map { it.state() }, obstacles.map { it.state() }, packs.map { it.state() }, coins.map { it.state() }, scenery.map { it.state() }, route,
+        ModeState(
+            mode, clock?.secondsLeft ?: 0f, clock?.checkpoints ?: 0, tank?.level ?: 0f, tank?.nextCanAt ?: 0f,
+            tank?.cans?.map { CoinState(it.x, it.y) }.orEmpty(), rival?.state(),
+        ),
     )
 
     companion object {
         /** Continues a saved run; call [resize] afterwards if the screen has another size now. */
-        fun restore(s: RunSnapshot, rng: Random = Random.Default) = GameEngine(s.worldW, s.worldH, rng, s.level, s.route).apply {
+        fun restore(s: RunSnapshot, rng: Random = Random.Default) = GameEngine(s.worldW, s.worldH, rng, s.level, s.route, s.modeState.mode).apply {
             distance = s.distance
             roadOffset = s.roadOffset
             lastMilestone = s.lastMilestone
@@ -604,6 +763,10 @@ class GameEngine(
             packs += s.packs.map { it.toEntity() }
             coins += s.coins.map { it.toEntity() }
             scenery += s.scenery.map { it.toEntity() }
+            val m = s.modeState
+            if (clock != null) clock = TimeAttackClock(m.timeLeft, m.checkpoints)
+            if (tank != null) tank = FuelTank(m.fuel, m.nextCanAt).apply { cans += m.cans.map { FuelCan(it.x, it.y) } }
+            if (rival != null && m.rival != null) rival = m.rival.toEntity().also { it.y = yAt(it.position) }
         }
     }
 

@@ -1,11 +1,14 @@
 package com.rushhour.highway.presentation
 
 import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.model.GameMode
+import com.rushhour.highway.domain.model.RunEnd
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
 import com.rushhour.highway.domain.engine.Coin
 import com.rushhour.highway.domain.engine.DayTime
 import com.rushhour.highway.domain.engine.GC
+import com.rushhour.highway.domain.engine.ModeConfig
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.port.HapticPattern
 import com.rushhour.highway.domain.port.Haptics
@@ -198,6 +201,43 @@ class GameViewModelTest {
         val fromRoad = e.roadLeft - item.x
         v.ensureEngine(1400, 1400)
         assertEquals(fromRoad, e.roadLeft - item.x, 0.1f)
+    }
+
+    private fun modeVm(mode: GameMode) = GameViewModel(mode = mode).also { it.audio = audio; it.haptics = haptics; it.ensureEngine(700, 1400) }
+
+    @Test fun hudShowsOnlyWhatTheModeNeeds() {
+        assertEquals(listOf(null, null, null), vm().hud!!.let { listOf(it.secondsLeft, it.fuel, it.raceLead) })
+        assertEquals(ModeConfig.TIME_START_S.toInt(), modeVm(GameMode.TimeAttack).hud!!.secondsLeft)
+        assertEquals(1f, modeVm(GameMode.FuelRun).hud!!.fuel)
+        val race = modeVm(GameMode.RivalRace).hud!!
+        assertEquals(0f, race.raceLead)
+        assertEquals(ModeConfig.RACE_M, race.metersToFinish)
+    }
+
+    @Test fun checkpointAndFinishLinesComeIntoSight() {
+        assertNull(vm().roadMark)
+        val time = modeVm(GameMode.TimeAttack)
+        assertNull(time.roadMark, "still far away")
+        time.engine!!.setDistance(ModeConfig.CHECKPOINT_EVERY_M - 10)
+        assertEquals(ModeConfig.CHECKPOINT_S.toInt(), time.roadMark!!.seconds)
+        val race = modeVm(GameMode.RivalRace)
+        race.engine!!.setDistance(ModeConfig.RACE_M - 10)
+        assertNotNull(race.roadMark)
+        assertNull(race.roadMark!!.seconds)
+    }
+
+    @Test fun winningARaceEndsWithoutAWreck() {
+        val v = modeVm(GameMode.RivalRace)
+        var over = 0
+        v.onGameOver = { over++ }
+        v.engine!!.setDistance(ModeConfig.RACE_M - 1)
+        v.run(30)
+        assertEquals(RunEnd.Won, v.end)
+        assertNotNull(v.endProgress)
+        assertNull(v.crashProgress)
+        assertTrue("gameOver" !in audio.calls && "heal" in audio.calls)
+        v.run(60 * 3, start = 60 * FRAME)
+        assertEquals(1, over)
     }
 
     @Test fun difficultyIsPassedToTheEngine() {
@@ -397,13 +437,13 @@ class GameViewModelTest {
         val v = vm()
         var gameOvers = 0
         v.onGameOver = { gameOvers++ }
-        v.skipCrashScene()
+        v.skipEndScene()
         assertEquals(0, gameOvers, "nothing to skip while driving")
         val crashedAt = v.wreck()
-        v.skipCrashScene()
+        v.skipEndScene()
         assertEquals(0, gameOvers, "a thumb still steering doesn't skip it")
         for (i in 1..(GC.CRASH_SCENE_SKIP_AFTER_S * 60).toInt() + 1) v.onFrame(crashedAt + i * FRAME)
-        v.skipCrashScene(); v.skipCrashScene()
+        v.skipEndScene(); v.skipEndScene()
         assertEquals(1, gameOvers)
     }
 

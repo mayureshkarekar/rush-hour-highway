@@ -4,12 +4,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.model.GameMode
+import com.rushhour.highway.domain.model.RunEnd
+import com.rushhour.highway.domain.model.RunResult
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
 import com.rushhour.highway.domain.engine.DayTime
 import com.rushhour.highway.domain.engine.EnvState
 import com.rushhour.highway.domain.engine.Environment
 import com.rushhour.highway.domain.engine.GC
+import com.rushhour.highway.domain.engine.ModeConfig
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.engine.GameEngine
 import com.rushhour.highway.domain.engine.GameEvents
@@ -34,7 +38,7 @@ import kotlin.math.floor
 /** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
 private const val FRAME_NANOS = 16_666_667f
 
-enum class PopupKind { Partial, Recovered, Full, ClearLane, NearMiss, NewBest }
+enum class PopupKind { Partial, Recovered, Full, ClearLane, NearMiss, NearMissTime, NearMissNitro, NewBest, Checkpoint, Fuel }
 
 /** Floating text over the car: healing (GAME_SPEC §8), being moved to a clear lane, passing the best distance, or a near miss with the [coins] it paid. Positions in spec px; the UI picks wording and colour from [kind]. */
 class Popup(val kind: PopupKind, val amount: Int, val x: Float, val y: Float, val coins: Int = 0) {
@@ -61,7 +65,19 @@ data class HudState(
     val coins: Int = 0,
     /** Near-miss combo, 0 when none is running. */
     val combo: Int = 0,
+    /** Time Attack: whole seconds left. */
+    val secondsLeft: Int? = null,
+    /** Fuel Run: 0..1. */
+    val fuel: Float? = null,
+    /** Time or fuel is nearly out. */
+    val runningOut: Boolean = false,
+    /** Rival Race: meters ahead of the rival (negative: behind), and meters to the finish. */
+    val raceLead: Float? = null,
+    val metersToFinish: Float? = null,
 )
+
+/** A line across the road at [y] (spec px): the next checkpoint with the [seconds] it adds, or the finish (null). */
+data class RoadMark(val y: Float, val seconds: Int?)
 
 /**
  * One run: the engine plus presentation-only state (screen effects, popup, input, scale).
@@ -81,8 +97,9 @@ class GameViewModel(
     private var coinsBanked: Int = 0,
     /** Explains the controls before the traffic starts. */
     guided: Boolean = false,
+    val mode: GameMode = GameMode.Classic,
 ) {
-    constructor(run: SavedRun) : this(run.startSeason, run.startTime, run.engine.level, run.engine.route, run.engine, run.coinsBanked)
+    constructor(run: SavedRun) : this(run.startSeason, run.startTime, run.engine.level, run.engine.route, run.engine, run.coinsBanked, mode = run.engine.modeState.mode)
 
     var engine: GameEngine? = null; private set
     /** Called for every coin and every near miss, which pays coins. */
@@ -113,8 +130,11 @@ class GameViewModel(
     var onRunEnded: () -> Unit = {}
     /** Called when the crash scene is over. */
     var onGameOver: () -> Unit = {}
-    /** The crash scene from 0 to 1, or null while driving. */
-    var crashProgress: Float? = null; private set
+    /** The scene at the end of a run from 0 to 1, or null while driving. */
+    var endProgress: Float? = null; private set
+    /** The same, but only when the car was wrecked: it burns. */
+    val crashProgress: Float? get() = endProgress.takeIf { engine?.end == RunEnd.Wrecked }
+    val end: RunEnd? get() = engine?.end
     /** Called after every driven frame. */
     var onProgress: () -> Unit = {}
     /** Called every [GC.AUTOSAVE_EVERY_S] seconds of driving. */
@@ -152,6 +172,23 @@ class GameViewModel(
             return y.takeIf { it > -GC.BEST_LINE_H && it < e.worldH + GC.BEST_LINE_H }
         }
 
+    /** The next checkpoint or the finish line, or null when none is in sight. */
+    val roadMark: RoadMark?
+        get() {
+            val e = engine ?: return null
+            val clock = e.clock
+            val mark = when {
+                clock != null -> RoadMark(e.yAt(clock.nextAt), clock.nextBonus.toInt())
+                e.rival != null -> RoadMark(e.yAt(ModeConfig.RACE_M), null)
+                else -> return null
+            }
+            return mark.takeIf { it.y > -GC.BEST_LINE_H && it.y < e.worldH + GC.BEST_LINE_H }
+        }
+
+    /** What the run achieved, once it has started. */
+    val result: RunResult
+        get() = RunResult(mode, engine?.distance ?: 0f, engine?.stats?.elapsedSeconds ?: 0f, engine?.end ?: RunEnd.Wrecked)
+
     /** Current season and time of day. Follows the distance shown in the HUD, so changes land on its 5 and 10 km marks. */
     val environment: EnvState
         get() = env.at(engine?.distance ?: 0f)
@@ -159,7 +196,14 @@ class GameViewModel(
     /** HUD values, or null before the engine exists. */
     val hud: HudState?
         get() = engine?.let {
-            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide, countdown(it), it.stats.coins, it.combo)
+            HudState(
+                it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide, countdown(it), it.stats.coins, it.combo,
+                secondsLeft = it.clock?.let { c -> ceil(c.secondsLeft).toInt() },
+                fuel = it.tank?.let { t -> t.level / ModeConfig.FUEL_FULL },
+                runningOut = it.clock?.let { c -> c.secondsLeft <= ModeConfig.TIME_LOW_S } ?: it.tank?.let { t -> t.level <= ModeConfig.FUEL_LOW } ?: false,
+                raceLead = it.raceLead,
+                metersToFinish = if (it.rival != null) (ModeConfig.RACE_M - it.roadPosition).coerceAtLeast(0f) else null,
+            )
         }
 
     private fun countdown(e: GameEngine): Int? {
@@ -176,7 +220,7 @@ class GameViewModel(
         scale = minOf(widthPx * GC.ROAD_SCREEN_SHARE / GC.ROAD_W, heightPx / GC.MIN_VIEW_H)
         val w = widthPx / scale
         val h = heightPx / scale
-        val e = engine ?: saved?.let { GameEngine.restore(it) } ?: GameEngine(w, h, level = level, route = route)
+        val e = engine ?: saved?.let { GameEngine.restore(it) } ?: GameEngine(w, h, level = level, route = route, mode = mode)
         e.resize(w, h, controlsPx / scale)
         engine = e
     }
@@ -247,7 +291,7 @@ class GameViewModel(
             if (framesToAutosave <= 0) { framesToAutosave = GC.AUTOSAVE_EVERY_S * 60; onAutosave() }
             if (!engine.isGameOver) audio.setEngine(engine.player.speed, engine.player.usingNitro)
         }
-        if (lastFrameNanos != 0L) updateCrashScene((nowNanos - lastFrameNanos) / FRAME_NANOS)
+        if (lastFrameNanos != 0L) updateEndScene((nowNanos - lastFrameNanos) / FRAME_NANOS)
         lastFrameNanos = nowNanos
         frame++
     }
@@ -290,19 +334,19 @@ class GameViewModel(
         haptics.play(HapticPattern.Heal)
     }
 
-    private fun updateCrashScene(frames: Float) {
-        val progress = crashProgress ?: return
+    private fun updateEndScene(frames: Float) {
+        val progress = endProgress ?: return
         if (progress >= 1f) return
         fadeCrashEffects(frames)
-        crashProgress = minOf(1f, progress + frames / (GC.CRASH_SCENE_S * 60))
-        if (crashProgress == 1f) onGameOver()
+        endProgress = minOf(1f, progress + frames / (GC.CRASH_SCENE_S * 60))
+        if (endProgress == 1f) onGameOver()
     }
 
-    /** A tap during the crash scene. Ignored at first, when the thumbs are still steering. */
-    fun skipCrashScene() {
-        val progress = crashProgress ?: return
+    /** A tap during the end scene. Ignored at first, when the thumbs are still steering. */
+    fun skipEndScene() {
+        val progress = endProgress ?: return
         if (progress >= 1f || progress * GC.CRASH_SCENE_S < GC.CRASH_SCENE_SKIP_AFTER_S) return
-        crashProgress = 1f
+        endProgress = 1f
         onGameOver()
     }
 
@@ -344,11 +388,32 @@ class GameViewModel(
 
         override fun onNearMiss(bonus: Float) {
             val e = engine ?: return
-            popup = Popup(PopupKind.NearMiss, bonus.toInt(), e.player.x, e.player.y, e.combo * level.coinMult)
+            val kind = when (mode) {
+                GameMode.TimeAttack -> PopupKind.NearMissTime
+                GameMode.RivalRace -> PopupKind.NearMissNitro
+                GameMode.Classic, GameMode.FuelRun -> PopupKind.NearMiss
+            }
+            popup = Popup(kind, bonus.toInt(), e.player.x, e.player.y, e.combo * level.coinMult)
             audio.nearMiss(e.combo)
             haptics.play(HapticPattern.NearMiss)
             onCoinsEarned()
         }
+
+        override fun onCheckpoint(seconds: Int) {
+            val p = engine?.player ?: return
+            popup = Popup(PopupKind.Checkpoint, seconds, p.x, p.y)
+            audio.heal()
+            haptics.play(HapticPattern.Heal)
+        }
+
+        override fun onFuel() {
+            val p = engine?.player ?: return
+            popup = Popup(PopupKind.Fuel, ModeConfig.CAN_FUEL.toInt(), p.x, p.y)
+            audio.heal()
+            haptics.play(HapticPattern.Heal)
+        }
+
+        override fun onFuelLow() = audio.alert()
 
         override fun onNarrowAhead() {
             audio.alert()
@@ -356,9 +421,14 @@ class GameViewModel(
         }
 
         override fun onGameOver() {
-            haptics.play(HapticPattern.GameOver)
-            audio.gameOver()
-            crashProgress = 0f
+            if (end == RunEnd.Won) {
+                haptics.play(HapticPattern.Heal)
+                audio.heal()
+            } else {
+                haptics.play(HapticPattern.GameOver)
+                audio.gameOver()
+            }
+            endProgress = 0f
             popup = null
             onRunEnded()
         }

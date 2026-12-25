@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import com.rushhour.highway.domain.engine.Coin
 import com.rushhour.highway.domain.engine.DayTime
 import com.rushhour.highway.domain.engine.EnvState
+import com.rushhour.highway.domain.engine.FuelCan
 import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.engine.GameEngine
 import com.rushhour.highway.domain.engine.HealthPack
@@ -43,6 +44,8 @@ object GameRenderer {
     private val HeadLight = Color(0xFFFFFFCC)
     private val TailLight = Color(0xFFFF3333)
     private val PackRed = Color(0xFFFF1744)
+    private val RivalColor = Color(0xFFF2F2F2)
+    private val FuelGreen = Color(0xFF1FA34A)
     private val CoinGold = Color(0xFFFFC928)
     /** How much of the player's car shows through the dark at night. */
     private const val NIGHT_CAR_ALPHA = 0.75f
@@ -60,8 +63,8 @@ object GameRenderer {
         }
     }
 
-    /** [crash]: progress of the crash scene, null while driving. [steady]: the protected car fades instead of blinking. [bestLineY]: where the best distance is, if in sight. */
-    fun DrawScope.drawWorld(e: GameEngine, env: EnvState, timeSec: Float, vehicle: Vehicle, paint: Paint, steady: Boolean = false, crash: Float? = null, bestLineY: Float? = null) {
+    /** [crash]: progress of the crash scene, null while driving. [steady]: the protected car fades instead of blinking. [bestLineY]: where the best distance is, if in sight. [markY]: the next checkpoint or the finish. */
+    fun DrawScope.drawWorld(e: GameEngine, env: EnvState, timeSec: Float, vehicle: Vehicle, paint: Paint, steady: Boolean = false, crash: Float? = null, bestLineY: Float? = null, markY: Float? = null) {
         val pal = palette(env.season)
         val zp = ZoneMap.phaseAt(e.roadPosition, e.route)
         val snow = env.season.weight(Season.Winter)
@@ -71,10 +74,13 @@ object GameRenderer {
         drawLongShadows(e, env.time.weight(DayTime.Evening), playerHidden = blinkHidden)
         e.scenery.forEach { drawScenery(it, pal, snow) }
         drawSunset(e, env.time.weight(DayTime.Evening))
-        bestLineY?.let { drawBestLine(e, it) }
+        bestLineY?.let { drawCheckeredLine(e, it, CoinGold) }
+        markY?.let { drawCheckeredLine(e, it, Color.White) }
         e.obstacles.forEach { drawObstacle(it) }
         e.coins.forEach { drawCoin(it, timeSec) }
         e.packs.forEach { drawPack(it) }
+        e.tank?.cans?.forEach { drawFuelCan(it) }
+        e.rival?.let { drawPlayerCar(it.x, it.y, Vehicle.Racer, RivalColor, nitro = false) }
         e.traffic.forEach { drawVehicle(it.x, it.y, it.w, it.h, Color(it.color), it.type, nitro = false) }
         val faded = crash == null && steady && p.invuln > 0
         if (faded) drawContext.canvas.saveLayer(Rect(Offset(p.x, p.y), p.h * 2), LayerPaint().apply { alpha = GC.GHOST_ALPHA })
@@ -95,6 +101,7 @@ object GameRenderer {
         val night = env.time.weight(DayTime.Night)
         if (night > 0.01f) {
             e.obstacles.forEach { drawReflectors(it, night) }
+            e.tank?.cans?.forEach { drawFuelCan(it, alpha = 0.85f * night) }
             // Coins shine through the dark, except under a vehicle.
             e.coins.forEach { c ->
                 if (e.traffic.any { overlaps(it, c) }) return@forEach
@@ -191,6 +198,7 @@ object GameRenderer {
             shadow(s.x, s.y, s.w * narrow, s.h * narrow, length)
         }
         for (v in e.traffic) shadow(v.x, v.y, v.w, v.h - 6, if (v.type.slow) 24f else 16f)
+        e.rival?.let { shadow(it.x, it.y, it.w, it.h - 6, 16f) }
         if (!playerHidden) shadow(e.player.x, e.player.y, e.player.w, e.player.h - 6, 16f)
     }
 
@@ -222,6 +230,7 @@ object GameRenderer {
             }
             drawHouseLights(e, night)
             e.traffic.forEach { lights(it.x, it.y, it.w, it.h, beamAlpha = 0.03f) }
+            e.rival?.let { lights(it.x, it.y, it.w, it.h, beamAlpha = 0.03f) }
             if (!playerHidden) lights(e.player.x, e.player.y, e.player.w, e.player.h, beamAlpha = 0.2f)
         }
     }
@@ -647,6 +656,18 @@ object GameRenderer {
         }
     }
 
+    /** Green jerrycan with a spout and a light cross on its side. */
+    fun DrawScope.drawFuelCan(c: FuelCan, alpha: Float = 1f) {
+        val l = c.x - c.w / 2; val t = c.y - c.h / 2
+        fun p(color: Color, x: Float, y: Float, w: Float, h: Float) = r(color.copy(alpha = color.alpha * alpha), l + x, t + y, w, h)
+        p(Color(0x4400E676), -4f, -4f, c.w + 8, c.h + 8) // glow
+        p(Color(0xFF0B3D1E), 0f, 6f, c.w, c.h - 6)
+        p(FuelGreen, 2f, 8f, c.w - 4, c.h - 10)
+        p(Color(0xFF0B3D1E), 2f, 0f, 14f, 3f); p(Color(0xFF0B3D1E), 2f, 0f, 3f, 7f); p(Color(0xFF0B3D1E), 13f, 0f, 3f, 7f) // handle
+        p(CoinGold, 19f, 1f, 5f, 6f) // cap
+        for (i in 0 until 6) { p(Color(0xFFE8FFE8), 5f + i * 2.6f, 11f + i * 2.6f, 3f, 3f); p(Color(0xFFE8FFE8), 18f - i * 2.6f, 11f + i * 2.6f, 3f, 3f) }
+    }
+
     /** The player's car spinning to a stop, scorched. */
     private fun DrawScope.drawWreck(x: Float, y: Float, vehicle: Vehicle, paint: Paint, t: Float) {
         val spin = 1 - (1 - t) * (1 - t) * (1 - t)
@@ -681,14 +702,14 @@ object GameRenderer {
     }
 
     /** Checkered line across the road, like a finish line. */
-    private fun DrawScope.drawBestLine(e: GameEngine, y: Float) {
+    private fun DrawScope.drawCheckeredLine(e: GameEngine, y: Float, light: Color) {
         val side = GC.BEST_LINE_H / 2
         val left = e.roadLeftAt(y); val right = e.roadRightAt(y)
         for (row in 0..1) {
             var x = left
             var i = row
             while (x < right) {
-                r(if (i % 2 == 0) CoinGold else Color(0xFF1A1426), x, y - side + row * side, minOf(side, right - x), side)
+                r(if (i % 2 == 0) light else Color(0xFF1A1426), x, y - side + row * side, minOf(side, right - x), side)
                 x += side; i++
             }
         }

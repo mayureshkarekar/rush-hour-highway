@@ -1,5 +1,6 @@
 package com.rushhour.highway.domain.repository
 
+import com.rushhour.highway.domain.model.GameMode
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.Garage
 import com.rushhour.highway.domain.model.MissionBoard
@@ -10,10 +11,10 @@ interface GameRepository {
     fun loadSettings(): GameSettings
     fun saveSettings(s: GameSettings)
 
-    /** Best distance in meters, whatever the level. */
-    fun bestScore(): Long
-    /** Saves the score if it beats the best. Returns true when it is a new best. */
-    fun submitScore(meters: Long): Boolean
+    /** Best of [mode], whatever the level: meters, or milliseconds where the fastest wins. 0 when there is none. */
+    fun bestScore(mode: GameMode = GameMode.Classic): Long
+    /** Saves the score if it beats the best of [mode]. Returns true when it is a new best. */
+    fun submitScore(score: Long, mode: GameMode = GameMode.Classic): Boolean
 
     /** True once the player has been through the guided first run. */
     fun guideSeen(): Boolean

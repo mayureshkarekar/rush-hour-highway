@@ -1,8 +1,7 @@
 package com.rushhour.highway.domain.engine
 
-import com.rushhour.highway.domain.model.Goal
-
 import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.model.Goal
 
 /** Ordinary cars: the colour tells how fast one drives, from slow blue to fast purple. */
 enum class CarModel(val color: Long, val minSpeed: Float, val maxSpeed: Float) {
@@ -149,6 +148,57 @@ object MissionConfig {
         Goal.Combo to 5,
         Goal.HealthPacks to 8,
     )
+}
+
+/** Time Attack, Fuel Run and Rival Race. Distances in meters. */
+object ModeConfig {
+    // Time Attack
+    const val TIME_START_S = 45f
+    const val CHECKPOINT_EVERY_M = 750f
+    /** The first checkpoint adds this many seconds, every further one [CHECKPOINT_LESS_S] less, down to the minimum. */
+    const val CHECKPOINT_S = 16f
+    const val CHECKPOINT_LESS_S = 1f
+    const val CHECKPOINT_MIN_S = 8f
+    /** A near miss adds this instead of meters. */
+    const val NEAR_MISS_S = 1f
+    /** The clock turns red from here on. */
+    const val TIME_LOW_S = 10f
+
+    // Fuel Run
+    const val FUEL_FULL = 100f
+    const val FUEL_PER_S = 2.5f
+    const val FUEL_NITRO_MULT = 2f
+    const val CAN_FUEL = 45f
+    const val FUEL_LOW = 25f
+    const val FIRST_CAN_M = 300f
+    const val CAN_EVERY_MIN_M = 200f
+    const val CAN_EVERY_MAX_M = 320f
+    /** Cans get rarer with distance: this share is added to their spacing at full long-term challenge. */
+    const val CAN_RAMP = 1f
+    const val CAN_W = 26f
+    const val CAN_H = 32f
+    const val CAN_PADDING = 10f
+
+    // Rival Race
+    const val RACE_M = 5_000f
+    /** Coins for winning, times the difficulty's coins. */
+    const val WIN_COINS = 50
+    /** A near miss refills this much nitro instead of adding meters. */
+    const val NEAR_MISS_NITRO = 20f
+    /** The rival's speed on a free road, as a share of the player's top speed without nitro. */
+    const val RIVAL_SPEED = 0.80f
+    /** Further apart than this, it drives this share slower (when ahead) or faster (when behind), to keep the race close. */
+    const val RIVAL_CLOSE_M = 60f
+    const val RIVAL_CATCH_UP = 0.12f
+    /** It looks this far ahead for a free lane (spec px). */
+    const val RIVAL_LOOKAHEAD = 260f
+    /** Out of sight it is held up this often and long (s), driving this share of its speed. */
+    const val RIVAL_FREE_MIN_S = 3f
+    const val RIVAL_FREE_MAX_S = 7f
+    const val RIVAL_HELD_S = 1.2f
+    const val RIVAL_HELD_SPEED = 0.55f
+    /** Bumping into each other costs no health, only this much speed for the one behind. */
+    const val BUMP_SLOWER = 1.5f
 }
 
 /** Season and time of day. Visual only: physics never reads this (GAME_SPEC §16). */

@@ -6,6 +6,7 @@ import com.rushhour.highway.domain.engine.Season
 import com.rushhour.highway.domain.engine.Zone
 import com.rushhour.highway.domain.engine.ZoneMap
 import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.model.GameMode
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.repository.GameRepository
 import kotlin.random.Random
@@ -18,14 +19,14 @@ class StartRun(
     private val repo: GameRepository,
     private val rng: Random = Random.Default,
 ) {
-    operator fun invoke(settings: GameSettings): RunSetup {
+    operator fun invoke(settings: GameSettings, mode: GameMode = GameMode.Classic): RunSetup {
         repo.loadRun()?.let { repo.addCoins(it.coinsToBank) }
         repo.clearRun()
         val (season, time) = randomStart()
         // Bought scenes come first, in turns, so they are seen even on short runs.
         val route = repo.garage().scenes.map { it.zone }.shuffled(rng) + ZoneMap.ORDER
         // Players from before the guide existed have a best distance and know how to drive.
-        val guided = !repo.guideSeen() && repo.bestScore() == 0L
+        val guided = mode == GameMode.Classic && !repo.guideSeen() && repo.bestScore() == 0L
         return RunSetup(season, time, settings.difficulty, route, guided)
     }
 

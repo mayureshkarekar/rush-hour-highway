@@ -25,6 +25,7 @@ import com.rushhour.highway.ui.screens.GameScreen
 import com.rushhour.highway.ui.screens.HomeScreen
 import com.rushhour.highway.ui.screens.HowToPlayScreen
 import com.rushhour.highway.ui.screens.MissionsScreen
+import com.rushhour.highway.ui.screens.ModesScreen
 import com.rushhour.highway.ui.screens.PauseOverlay
 import com.rushhour.highway.ui.screens.SettingsScreen
 import com.rushhour.highway.ui.screens.ShopScreen
@@ -92,13 +93,15 @@ fun App(
                     coins = vm.coins,
                     unit = vm.settings.distanceUnit,
                     onResume = vm::resumeSavedRun,
-                    onNewGame = vm::newGame,
+                    onNewGame = vm::openModes,
                     onShop = vm::openShop,
                     onMissions = vm::openMissions,
                     onHowToPlay = vm::openHowToPlay,
                     onSettings = vm::openSettings,
                     onExit = if (controller.exitApp != null) vm::requestExit else null,
                 )
+
+                Screen.Modes -> ModesScreen(vm.bests, vm.settings.distanceUnit, onMode = vm::newGame, onBack = vm::backToHome)
 
                 Screen.HowToPlay -> HowToPlayScreen(vm.garage, onGuidedRun = vm::guidedRun, onBack = vm::backToHome)
 
@@ -145,13 +148,12 @@ fun App(
                 Screen.GameOver -> {
                     val engine = vm.run.engine
                     GameOverScreen(
-                        distanceMeters = (engine?.distance ?: 0f).toDouble(),
-                        elapsedSeconds = (engine?.stats?.elapsedSeconds ?: 0f).toDouble(),
+                        result = vm.run.result,
                         nearMisses = engine?.stats?.nearMisses ?: 0,
                         coinsEarned = engine?.stats?.coins ?: 0,
                         coinsTotal = vm.coins,
                         missionCoins = vm.missionCoins,
-                        bestMeters = vm.bestScore,
+                        best = vm.bests[vm.run.mode] ?: 0,
                         isNewBest = vm.isNewBest,
                         metersToBest = vm.metersToBest,
                         unit = vm.settings.distanceUnit,

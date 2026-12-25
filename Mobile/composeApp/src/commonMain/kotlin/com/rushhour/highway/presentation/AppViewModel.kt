@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rushhour.highway.domain.engine.GC
+import com.rushhour.highway.domain.model.GameMode
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.ShopItem
 import com.rushhour.highway.domain.repository.GameRepository
@@ -21,7 +22,7 @@ import com.rushhour.highway.domain.port.NoAudio
 import com.rushhour.highway.domain.port.NoHaptics
 
 /** Screens from Mobile/APP_FLOW.md. */
-enum class Screen { Splash, Home, HowToPlay, Settings, Shop, Missions, Game, GameOver }
+enum class Screen { Splash, Home, Modes, HowToPlay, Settings, Shop, Missions, Game, GameOver }
 
 /** What tapping a shop item can do right now. */
 enum class ShopStatus { TooExpensive, Affordable, Owned, InUse }
@@ -50,7 +51,11 @@ class AppViewModel(
     var run by mutableStateOf(GameViewModel()); private set
     var isNewBest by mutableStateOf(false); private set
     var canResume by mutableStateOf(repo.hasSavedRun()); private set
-    var bestScore by mutableStateOf(repo.bestScore()); private set
+    /** The best of every mode; see [GameMode.fastestWins] for its unit. */
+    var bests by mutableStateOf(loadBests()); private set
+    /** Best distance of Classic. */
+    val bestScore get() = bests.getValue(GameMode.Classic)
+    private fun loadBests() = GameMode.entries.associateWith { repo.bestScore(it) }
     /** How far the last run fell short of the best, when it was close; otherwise null. */
     var metersToBest by mutableStateOf<Long?>(null); private set
     /** Coins in the wallet, including those earned so far in the current run. */
@@ -96,6 +101,8 @@ class AppViewModel(
     // --- Navigation ---
 
     fun onSplashFinished() { screen = Screen.Home }
+    /** New Game: asks which mode to play. */
+    fun openModes() { screen = Screen.Modes }
     fun openHowToPlay() { screen = Screen.HowToPlay }
     fun openSettings() { screen = Screen.Settings }
     fun openShop() { screen = Screen.Shop }
@@ -110,18 +117,18 @@ class AppViewModel(
 
     // --- Runs ---
 
-    /** New Game, Restart and Play Again: a fresh run; any saved run is replaced. */
-    fun newGame() = start(guided = false)
+    /** A fresh run; any saved run is replaced. */
+    fun newGame(mode: GameMode = GameMode.Classic) = start(mode, guided = false)
     /** A new run that explains the controls first, also for players who have seen it. */
-    fun guidedRun() = start(guided = true)
+    fun guidedRun() = start(GameMode.Classic, guided = true)
 
-    private fun start(guided: Boolean) {
+    private fun start(mode: GameMode, guided: Boolean) {
         bankCoins()
-        val setup = startRun(settings)
+        val setup = startRun(settings, mode)
         coins = repo.coins()
         missions = refreshMissions(missions, replaceDone = true)
         missionCoins = 0
-        drive(GameViewModel(setup.season, setup.time, setup.difficulty, setup.route, guided = guided || setup.guided))
+        drive(GameViewModel(setup.season, setup.time, setup.difficulty, setup.route, guided = guided || setup.guided, mode = mode))
     }
 
     private fun drive(session: GameViewModel) {
@@ -133,7 +140,7 @@ class AppViewModel(
         session.onProgress = ::countMissions
         session.onGuideDone = repo::markGuideSeen
         counted = session.progress
-        session.bestMeters = bestScore
+        session.bestMeters = if (session.mode.fastestWins) 0 else bests.getValue(session.mode)
         runEnded = false
         run = session
         paused = false
@@ -168,8 +175,9 @@ class AppViewModel(
         coins = repo.coins()
     }
 
-    fun restart() = newGame()
-    fun playAgain() = newGame()
+    /** The same mode again. */
+    fun restart() = newGame(run.mode)
+    fun playAgain() = newGame(run.mode)
 
     /** Resume from Home: no pause dialog, just the countdown. */
     fun resumeSavedRun() {
@@ -191,13 +199,13 @@ class AppViewModel(
     private fun recordRun() {
         if (runEnded) return
         runEnded = true
-        val missedBy = bestScore - (run.engine?.distance ?: 0f).toLong()
-        metersToBest = missedBy.takeIf { it > 0 && it <= bestScore * GC.NEAR_BEST_SHARE }
+        val missedBy = run.bestMeters - run.result.meters.toLong()
+        metersToBest = missedBy.takeIf { it > 0 && it <= run.bestMeters * GC.NEAR_BEST_SHARE }
         bankCoins()
         countMissions()
         repo.saveMissions(missions)
-        isNewBest = finishRun(run.engine?.distance ?: 0f)
-        bestScore = repo.bestScore()
+        isNewBest = finishRun(run.result)
+        bests = loadBests()
         canResume = false
     }
 
@@ -237,7 +245,7 @@ class AppViewModel(
             Screen.Splash -> Unit
             Screen.Home -> showExitConfirm = !showExitConfirm
             Screen.Shop -> if (pendingPurchase != null) cancelPurchase() else backToHome()
-            Screen.HowToPlay, Screen.Settings, Screen.Missions, Screen.GameOver -> backToHome()
+            Screen.Modes, Screen.HowToPlay, Screen.Settings, Screen.Missions, Screen.GameOver -> backToHome()
             Screen.Game -> if (paused) resumeFromPause() else pause()
         }
     }

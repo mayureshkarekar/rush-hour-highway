@@ -1,6 +1,7 @@
 package com.rushhour.highway.domain.engine
 
 import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.model.GameMode
 
 /** Everything needed to continue a run exactly where it was. Immutable copies, safe to keep while driving on. */
 data class RunSnapshot(
@@ -18,7 +19,18 @@ data class RunSnapshot(
     val coins: List<CoinState>,
     val scenery: List<SceneryState>,
     val route: List<Zone>,
+    val modeState: ModeState = ModeState(),
 )
+
+/** The mode and what only it has: time left, fuel, the rival. Zero, empty or null in the other modes. */
+data class ModeState(
+    val mode: GameMode = GameMode.Classic,
+    val timeLeft: Float = 0f, val checkpoints: Int = 0,
+    val fuel: Float = 0f, val nextCanAt: Float = 0f, val cans: List<CoinState> = emptyList(),
+    val rival: RivalState? = null,
+)
+
+data class RivalState(val x: Float, val lane: Int, val position: Float, val speed: Float, val freeFor: Float, val heldFor: Float)
 
 data class PlayerState(
     val x: Float, val speed: Float, val health: Float, val nitro: Float, val nitroLock: Boolean, val invuln: Float,
@@ -74,6 +86,9 @@ internal fun PackState.toEntity() = HealthPack(x, y).also { it.rotation = rotati
 
 internal fun Coin.state() = CoinState(x, y)
 internal fun CoinState.toEntity() = Coin(x, y)
+
+internal fun Rival.state() = RivalState(x, lane, position, speed, freeFor, heldFor)
+internal fun RivalState.toEntity() = Rival(x, lane, position).also { it.speed = speed; it.freeFor = freeFor; it.heldFor = heldFor }
 
 internal fun SceneryItem.state() = SceneryState(x, y, type, w, h, color, roofColor, walkSpeed, anim)
 internal fun SceneryState.toEntity() =

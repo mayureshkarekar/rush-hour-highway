@@ -101,6 +101,7 @@ enum class HealKind { Partial, Recovered, Full }
 interface GameEvents {
     fun onCrash() {}
     fun onHeal(amount: Int, kind: HealKind) {}
+    /** [bonus] is in meters, seconds or nitro, depending on the mode. */
     fun onNearMiss(bonus: Float) {}
     fun onCoin() {}
     fun onGameOver() {}
@@ -108,6 +109,11 @@ interface GameEvents {
     fun onSceneReached(zone: Zone) {}
     /** Fired once, [ZoneConfig.NARROW_WARN_M] before the road narrows to two lanes. */
     fun onNarrowAhead() {}
+    /** Time Attack: a checkpoint added [seconds]. */
+    fun onCheckpoint(seconds: Int) {}
+    /** Fuel Run: picked up a can; the tank is getting empty. */
+    fun onFuel() {}
+    fun onFuelLow() {}
     /** Fired when [GC.CRASH_STREAK_COUNT] quick crashes move the car to a clear lane. */
     fun onReposition() {}
 }

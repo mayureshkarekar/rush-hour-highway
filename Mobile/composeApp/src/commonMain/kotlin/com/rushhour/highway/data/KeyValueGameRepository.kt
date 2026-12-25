@@ -1,6 +1,7 @@
 package com.rushhour.highway.data
 
 import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.model.GameMode
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.Garage
 import com.rushhour.highway.domain.model.MissionBoard
@@ -46,11 +47,13 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         store.putString(K_REDUCE_FLASHING, s.reduceFlashing.toString())
     }
 
-    override fun bestScore(): Long = store.getString(K_BEST)?.toLongOrNull() ?: 0L
+    private fun bestKey(mode: GameMode) = if (mode == GameMode.Classic) K_BEST else "best.mode.${mode.name}"
 
-    override fun submitScore(meters: Long): Boolean {
-        if (meters <= bestScore()) return false
-        store.putString(K_BEST, meters.toString())
+    override fun bestScore(mode: GameMode): Long = store.getString(bestKey(mode))?.toLongOrNull() ?: 0L
+
+    override fun submitScore(score: Long, mode: GameMode): Boolean {
+        if (!mode.beats(score, bestScore(mode))) return false
+        store.putString(bestKey(mode), score.toString())
         return true
     }
 

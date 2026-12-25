@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.sp
 import com.rushhour.highway.ui.format.formatDistance
 import com.rushhour.highway.ui.format.missionText
 import com.rushhour.highway.domain.model.DistanceUnit
+import com.rushhour.highway.domain.model.GameMode
+import com.rushhour.highway.domain.model.RunEnd
 import com.rushhour.highway.domain.engine.Side
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
@@ -76,6 +78,7 @@ import com.rushhour.highway.ui.game.GameRenderer.drawCrashGlow
 import com.rushhour.highway.ui.game.GameRenderer.drawWorld
 import com.rushhour.highway.ui.theme.Pixel
 import com.rushhour.highway.ui.theme.pixelFont
+import kotlin.math.abs
 import kotlin.random.Random
 
 /** Wording and colour of the popup over the car. */
@@ -84,6 +87,10 @@ private fun Popup.label(): Pair<String, Color> = when (kind) {
     PopupKind.Recovered -> "FULLY RECOVERED" to Color(0xFF00E676)
     PopupKind.Partial -> "+$amount HP" to Color(0xFF00E676)
     PopupKind.NearMiss -> "+$amount m" + (if (coins == 1) " +1 coin" else " +$coins coins") to Color(0xFFFFD23F)
+    PopupKind.NearMissTime -> "+$amount s" + (if (coins == 1) " +1 coin" else " +$coins coins") to Color(0xFFFFD23F)
+    PopupKind.NearMissNitro -> "+NOS" + (if (coins == 1) " +1 coin" else " +$coins coins") to Color(0xFFFFD23F)
+    PopupKind.Checkpoint -> "CHECKPOINT +$amount s" to Color(0xFF00E676)
+    PopupKind.Fuel -> "+FUEL" to Color(0xFF00E676)
     PopupKind.NewBest -> "NEW BEST!" to Color(0xFF00E676)
     PopupKind.ClearLane -> "CLEAR LANE!" to Color(0xFFFFEB3B)
 }
@@ -131,16 +138,22 @@ fun GameScreen(
             val shakeY = if (session.shakeFrames > 0) (Random.nextFloat() - 0.5f) * 2 * GC.SHAKE_INTENSITY else 0f
             val crash = session.crashProgress
             val bestY = session.bestLineY
+            val mark = session.roadMark
             val zoom = 1 + GC.CRASH_SCENE_ZOOM * easeOut(crash ?: 0f)
             scale(s * zoom, s * zoom, pivot = zoomPivot(engine.player.x * s, engine.player.y * s, s, zoom)) {
                 translate(shakeX, shakeY) {
-                    drawWorld(engine, session.environment, engine.stats.elapsedSeconds, vehicle, paint, steady = reduceFlashing, crash = crash, bestLineY = bestY)
+                    drawWorld(engine, session.environment, engine.stats.elapsedSeconds, vehicle, paint, steady = reduceFlashing, crash = crash, bestLineY = bestY, markY = mark?.y)
                     session.popup?.let { p ->
                         val (text, color) = p.label()
                         val progress = 1 - p.life / GC.POPUP_FRAMES
                         val alpha = minOf(1f, p.life / (GC.POPUP_FRAMES * 0.35f))
                         drawLabel(measurer, popupFont, s, text, color, p.x, p.y + GC.POPUP_OFFSET_Y - progress * GC.POPUP_RISE, alpha)
                     }
+                    if (mark != null && mark.y < engine.player.y - engine.player.h * 2) {
+                        val middle = (engine.roadLeftAt(mark.y) + engine.roadRightAt(mark.y)) / 2
+                        drawLabel(measurer, popupFont, s, mark.seconds?.let { "CHECKPOINT +$it s" } ?: "FINISH", Pixel.Text, middle, mark.y - GC.BEST_LINE_H * 1.3f)
+                    }
+                    engine.rival?.let { r -> drawLabel(measurer, popupFont, s, "RIVAL", Pixel.Text, r.x, r.y - r.h * 0.75f) }
                     // Gone before the line reaches the car, where "NEW BEST!" pops up.
                     if (bestY != null && bestY < engine.player.y - engine.player.h * 2) {
                         val middle = (engine.roadLeftAt(bestY) + engine.roadRightAt(bestY)) / 2 // of the open lanes
@@ -152,8 +165,8 @@ fun GameScreen(
             if (session.flashAlpha > 0) drawCrashGlow(session.flashAlpha)
         }
 
-        if (session.frame >= 0 && session.crashProgress != null) {
-            CrashScene(onTap = session::skipCrashScene)
+        if (session.frame >= 0 && session.endProgress != null) {
+            EndScene(session.end, onTap = session::skipEndScene)
         } else {
             Hud(session, unit, onPause)
             NarrowWarning(session, unit)
@@ -191,13 +204,24 @@ private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit)
         Column(Modifier.hudPanel(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PixelStatusBar("HP", hud.health, Pixel.Health)
             PixelStatusBar("NOS", hud.nitro, Pixel.Nitro)
+            hud.fuel?.let { PixelStatusBar("FUEL", it, if (hud.runningOut) Pixel.Primary else Pixel.Accent) }
+            hud.secondsLeft?.let { Text("TIME $it", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge, color = if (hud.runningOut) Pixel.Primary else Pixel.Good) }
+            hud.raceLead?.let { lead ->
+                Text(
+                    (if (lead >= 0) "1ST +" else "2ND -") + formatDistance(abs(lead).toDouble(), DistanceUnit.Meters),
+                    style = MaterialTheme.typography.titleMedium, color = if (lead >= 0) Pixel.Good else Pixel.Primary,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 CoinCount(hud.coins.toLong())
                 if (hud.combo > 1) Text("COMBO x${hud.combo}", style = MaterialTheme.typography.bodyMedium, color = Pixel.Good)
             }
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(formatDistance(hud.distanceMeters.toDouble(), unit), style = MaterialTheme.typography.titleMedium, color = Pixel.Text, modifier = Modifier.hudPanel())
+            Column(Modifier.hudPanel(), Arrangement.spacedBy(6.dp), Alignment.End) {
+                Text(formatDistance((hud.metersToFinish ?: hud.distanceMeters).toDouble(), unit), style = MaterialTheme.typography.titleMedium, color = Pixel.Text)
+                if (hud.metersToFinish != null) Text("TO FINISH", style = MaterialTheme.typography.bodyMedium, color = Pixel.TextDim)
+            }
             Box(
                 Modifier.padding(top = 8.dp).size(44.dp).background(Pixel.Panel).border(2.dp, Pixel.Border)
                     .clickable(onClick = onPause),
@@ -206,6 +230,9 @@ private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit)
         }
     }
 }
+
+/** The other modes have one more line in the HUD, which moves the messages below it down. */
+private fun GameViewModel.extraHud() = if (mode == GameMode.Classic) 0.dp else 24.dp
 
 private fun easeOut(t: Float) = 1 - (1 - t) * (1 - t)
 
@@ -219,17 +246,25 @@ private fun zoomPivot(x: Float, y: Float, s: Float, zoom: Float): Offset {
     return Offset(x * (1 - zoom) / (1 - total), y * (1 - zoom) / (1 - total))
 }
 
-/** Replaces the HUD and controls while the wreck burns; the game canvas below draws the scene itself. */
+/** Replaces the HUD and controls at the end of a run, e.g. while the wreck burns; the game canvas below draws the scene itself. */
 @Composable
-private fun CrashScene(onTap: () -> Unit) {
+private fun EndScene(end: RunEnd?, onTap: () -> Unit) {
+    val text = when (end) {
+        RunEnd.TimeUp -> "TIME UP!"
+        RunEnd.OutOfFuel -> "OUT OF FUEL!"
+        RunEnd.Won -> "YOU WIN!"
+        RunEnd.Lost -> "YOU LOSE!"
+        RunEnd.Wrecked, null -> "WRECKED!"
+    }
     Box(
         Modifier.fillMaxSize().pointerInput(onTap) { detectTapGestures { onTap() } }.padding(top = 200.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
         Text(
-            "WRECKED!",
+            text,
+            textAlign = TextAlign.Center,
             style = MaterialTheme.typography.displayLarge.copy(shadow = Shadow(Color.Black, Offset(8f, 8f), 0f)),
-            color = Pixel.Primary,
+            color = if (end == RunEnd.Won) Pixel.Good else Pixel.Primary,
         )
     }
 }
@@ -257,7 +292,7 @@ private fun NarrowWarning(session: GameViewModel, unit: DistanceUnit) {
     val hud = session.hud
     val meters = hud?.narrowAheadMeters
     val side = hud?.narrowAheadSide
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 96.dp), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 96.dp + session.extraHud()), contentAlignment = Alignment.TopCenter) {
         if (meters == null || side == null) return@Box
         if ((session.frame / 20) % 4 == 3L) return@Box
         Row(
@@ -294,7 +329,7 @@ private fun NewsBanner(session: GameViewModel, unit: DistanceUnit) {
             coins = banner.mission.reward
         }
     }
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 164.dp), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 164.dp + session.extraHud()), contentAlignment = Alignment.TopCenter) {
         Row(
             Modifier.widthIn(max = 320.dp).hudPanel(),
             verticalAlignment = Alignment.CenterVertically,

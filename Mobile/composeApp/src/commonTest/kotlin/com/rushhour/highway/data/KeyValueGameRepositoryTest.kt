@@ -7,7 +7,9 @@ import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.engine.Coin
 import com.rushhour.highway.domain.engine.DayTime
+import com.rushhour.highway.domain.engine.FuelCan
 import com.rushhour.highway.domain.engine.GameEngine
+import com.rushhour.highway.domain.model.GameMode
 import com.rushhour.highway.domain.engine.GameEvents
 import com.rushhour.highway.domain.engine.GameInput
 import com.rushhour.highway.domain.engine.HealthPack
@@ -120,11 +122,27 @@ class KeyValueGameRepositoryTest {
         val run = savedRun()
         repo.saveRun(run)
         val parts = store.getString("run.saved")!!.split("\n")
-        // Version 4 had no banked coins, version 3 no route either.
-        store.putString("run.saved", (listOf("4") + parts.drop(1).dropLast(1)).joinToString("\n"))
+        // Version 5 had no modes (three parts), version 4 no banked coins, version 3 no route either.
+        store.putString("run.saved", (listOf("5") + parts.drop(1).dropLast(3)).joinToString("\n"))
+        assertEquals(run, repo.loadRun())
+        store.putString("run.saved", (listOf("4") + parts.drop(1).dropLast(4)).joinToString("\n"))
         assertEquals(run.copy(coinsBanked = 0), repo.loadRun())
-        store.putString("run.saved", (listOf("3") + parts.drop(1).dropLast(2)).joinToString("\n"))
+        store.putString("run.saved", (listOf("3") + parts.drop(1).dropLast(5)).joinToString("\n"))
         assertEquals(run.copy(engine = run.engine.copy(route = ZoneMap.ORDER), coinsBanked = 0), repo.loadRun())
+    }
+
+    @Test fun runsOfEveryModeAreSavedAndRestored() {
+        for (mode in GameMode.entries) {
+            val e = GameEngine(571f, 1270f, Random(2), mode = mode)
+            repeat(60 * 12) { e.player.health = 80f; e.step(GameInput().apply { accelerate = true }, 1f, object : GameEvents {}) }
+            e.tank?.let { it.cans += FuelCan(200f, 300f) }
+            val run = SavedRun(Season.Winter, DayTime.Night, e.snapshot())
+            repo.saveRun(run)
+            assertEquals(run, repo.loadRun(), mode.name)
+            store.putString("run.saved", store.getString("run.saved")!!.trim())
+            assertEquals(run, repo.loadRun(), "${mode.name}, trimmed by the storage")
+            assertEquals(run.engine, GameEngine.restore(run.engine).snapshot(), mode.name)
+        }
     }
 
     @Test fun savedRunLifecycle() {
