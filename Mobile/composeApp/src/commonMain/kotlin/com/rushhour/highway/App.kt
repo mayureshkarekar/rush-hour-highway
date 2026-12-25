@@ -34,6 +34,8 @@ class AppController(
     val exitApp: (() -> Unit)? = null,
     /** Hides (true) or shows the status bar. */
     val setFullScreen: (Boolean) -> Unit = {},
+    /** Keeps the screen from dimming and locking (true), or leaves that to the phone. */
+    val setKeepScreenOn: (Boolean) -> Unit = {},
 ) {
     internal var onBackground: () -> Unit = {}
     internal var onBack: () -> Unit = {}
@@ -59,6 +61,7 @@ fun App(
         snapshotFlow { vm.settings.soundOn to vm.inGame }.collect { vm.syncAudio() }
     }
     LaunchedEffect(vm, controller) { snapshotFlow { vm.fullScreen }.collect { controller.setFullScreen(it) } }
+    LaunchedEffect(vm, controller) { snapshotFlow { vm.keepScreenOn }.collect { controller.setKeepScreenOn(it) } }
     controller.onBackground = vm::appWentToBackground
     controller.onBack = vm::onBack
 

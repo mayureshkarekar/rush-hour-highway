@@ -2,6 +2,7 @@ package com.rushhour.highway
 
 import android.content.Context
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -14,7 +15,7 @@ import com.rushhour.highway.data.KeyValueStore
 import java.util.TimeZone
 
 class MainActivity : ComponentActivity() {
-    private val controller = AppController(exitApp = { finish() }, setFullScreen = ::hideStatusBar)
+    private val controller = AppController(exitApp = { finish() }, setFullScreen = ::hideStatusBar, setKeepScreenOn = ::keepScreenOn)
     private val synth = AndroidSynth()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,6 +37,11 @@ class MainActivity : ComponentActivity() {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (hide) bars.hide(WindowInsetsCompat.Type.statusBars()) else bars.show(WindowInsetsCompat.Type.statusBars())
+    }
+
+    private fun keepScreenOn(on: Boolean) {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (on) window.addFlags(flag) else window.clearFlags(flag)
     }
 
     override fun onStart() {

@@ -80,6 +80,8 @@ class AppViewModel(
 
     /** The game screen hides the phone's status bar. */
     val fullScreen get() = screen == Screen.Game
+    /** The phone must not dim or lock while driving; a paused game may. */
+    val keepScreenOn get() = screen == Screen.Game && !paused
 
     /** Applies the Sound setting and mutes continuous tones outside driving. Call after state changes. */
     fun syncAudio() {

@@ -9,6 +9,7 @@ import platform.Foundation.localTimeZone
 import platform.Foundation.secondsFromGMT
 import platform.Foundation.timeIntervalSince1970
 import platform.Foundation.NSUserDefaults
+import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationWillResignActiveNotification
 import platform.UIKit.UIImpactFeedbackGenerator
 import platform.UIKit.UIImpactFeedbackStyle
@@ -19,7 +20,7 @@ import com.rushhour.highway.domain.port.Haptics
 
 fun MainViewController() = ComposeUIViewController {
     val controller = androidx.compose.runtime.remember {
-        AppController().also { c ->
+        AppController(setKeepScreenOn = { UIApplication.sharedApplication.idleTimerDisabled = it }).also { c ->
             NSNotificationCenter.defaultCenter.addObserverForName(
                 UIApplicationWillResignActiveNotification, null, null,
             ) { _ -> c.appWentToBackground() }

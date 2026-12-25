@@ -75,6 +75,16 @@ class AppViewModelTest {
         v.backToHome(); assertEquals(Screen.Home, v.screen)
     }
 
+    @Test fun theScreenStaysOnOnlyWhileDriving() {
+        val v = vm()
+        assertFalse(v.keepScreenOn)
+        v.playing()
+        assertTrue(v.keepScreenOn)
+        v.pause(); assertFalse(v.keepScreenOn, "a forgotten phone may lock")
+        v.resumeFromPause(); assertTrue(v.keepScreenOn)
+        v.onGameOver(); assertFalse(v.keepScreenOn)
+    }
+
     // --- Missions ---
 
     private fun coinMission(target: Int) = repo.saveMissions(
