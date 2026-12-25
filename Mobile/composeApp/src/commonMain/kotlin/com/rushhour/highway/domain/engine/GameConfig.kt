@@ -173,7 +173,6 @@ object GC {
     const val T_SPAWN_Y = -150f
     const val T_LANE_CHANGE_SPEED = 3f
     const val T_LANE_SNAP = 2f
-    const val T_PUSHBACK = 35f
     const val WEAVER_TIMER_MIN = 120f
     const val WEAVER_TIMER_RANGE = 120f
     const val WEAVER_INIT_MIN = 80f
@@ -212,7 +211,8 @@ object GC {
     // Collision
     const val MIN_DAMAGE = 6f
     const val DAMAGE_SPEED_FACTOR = 2f
-    const val INVULN_FRAMES = 45f
+    /** Blinking and unhurt after a crash (2 s): long enough to pull through the longest vehicle from a crawl. */
+    const val INVULN_FRAMES = 120f
     const val POST_CRASH_MIN_SPEED = 1f
     const val CRASH_SPEED_REDUCTION = 2f
 
@@ -230,7 +230,7 @@ object GC {
     const val CRASH_STREAK_COUNT = 3
     const val CRASH_STREAK_WINDOW_S = 5f
     /** Invulnerability after being repositioned (frames). */
-    const val REPOSITION_INVULN_FRAMES = 90f
+    const val REPOSITION_INVULN_FRAMES = 120f
     /** Traffic within this margin of the car's new spot is removed (spec px). */
     const val REPOSITION_CLEAR_PAD = 60f
     /** A lane counts as busy if traffic is this far ahead of the car or closer (spec px). */

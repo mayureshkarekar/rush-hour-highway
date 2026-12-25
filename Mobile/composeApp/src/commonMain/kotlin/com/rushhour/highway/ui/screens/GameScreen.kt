@@ -50,7 +50,7 @@ import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.presentation.Control
 import com.rushhour.highway.presentation.HeldControls
 import com.rushhour.highway.domain.port.Haptics
-import com.rushhour.highway.domain.engine.HealKind
+import com.rushhour.highway.presentation.PopupKind
 import com.rushhour.highway.presentation.GameViewModel
 import com.rushhour.highway.presentation.Popup
 import com.rushhour.highway.ui.components.PixelStatusBar
@@ -59,11 +59,12 @@ import com.rushhour.highway.ui.theme.Pixel
 import com.rushhour.highway.ui.theme.pixelFont
 import kotlin.random.Random
 
-/** Wording and colour of the heal popup. */
+/** Wording and colour of the popup over the car. */
 private fun Popup.label(): Pair<String, Color> = when (kind) {
-    HealKind.Full -> "HEALTH FULL" to Color(0xFFFFEB3B)
-    HealKind.Recovered -> "FULLY RECOVERED" to Color(0xFF00E676)
-    HealKind.Partial -> "+$amount HP" to Color(0xFF00E676)
+    PopupKind.Full -> "HEALTH FULL" to Color(0xFFFFEB3B)
+    PopupKind.Recovered -> "FULLY RECOVERED" to Color(0xFF00E676)
+    PopupKind.Partial -> "+$amount HP" to Color(0xFF00E676)
+    PopupKind.ClearLane -> "CLEAR LANE!" to Color(0xFFFFEB3B)
 }
 
 @Composable

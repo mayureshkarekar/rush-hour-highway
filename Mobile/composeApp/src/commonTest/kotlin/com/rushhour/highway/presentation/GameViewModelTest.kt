@@ -8,7 +8,6 @@ import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.port.HapticPattern
 import com.rushhour.highway.domain.port.Haptics
-import com.rushhour.highway.domain.engine.HealKind
 import com.rushhour.highway.domain.engine.HealthPack
 import com.rushhour.highway.domain.engine.Season
 import com.rushhour.highway.domain.engine.Side
@@ -166,7 +165,7 @@ class GameViewModelTest {
         e.packs += HealthPack(e.player.x, e.player.y)
         v.run(1)
         val popup = assertNotNull(v.popup)
-        assertEquals(HealKind.Partial, popup.kind)
+        assertEquals(PopupKind.Partial, popup.kind)
         assertEquals(50, popup.amount)
         assertTrue("heal" in audio.calls)
         assertTrue(HapticPattern.Heal in haptics.played)
@@ -180,9 +179,21 @@ class GameViewModelTest {
         val e = v.engine!!
         e.packs += HealthPack(e.player.x, e.player.y)
         v.run(1)
-        assertEquals(HealKind.Full, v.popup!!.kind)
+        assertEquals(PopupKind.Full, v.popup!!.kind)
         assertFalse("heal" in audio.calls)
         assertFalse(HapticPattern.Heal in haptics.played)
+    }
+
+    @Test fun movingToAClearLaneIsExplained() {
+        val v = vm()
+        for (i in 0..5) {
+            v.engine!!.player.invuln = 0f
+            v.engine!!.traffic.clear()
+            if (i in 1..3) v.crashIntoCar()
+            v.onFrame(1L + i * FRAME)
+        }
+        assertEquals(PopupKind.ClearLane, v.popup?.kind)
+        assertEquals(v.engine!!.player.x, v.popup!!.x)
     }
 
     @Test fun gameOverNotifiesOnceAndStopsTheLoop() {

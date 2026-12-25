@@ -410,15 +410,16 @@ class GameEngine(
             }
 
             if (overlaps(player, t)) {
-                if (player.invuln <= 0) {
+                if (player.invuln <= 0 && !t.ghost) {
                     val damage = max(GC.MIN_DAMAGE, floor(abs(player.speed - t.speed) * GC.DAMAGE_SPEED_FACTOR)) * level.damageMult
                     player.health -= damage
                     // Never faster than before, e.g. when a slow player touches a quick weaver.
                     player.speed = max(GC.POST_CRASH_MIN_SPEED, min(player.speed, t.speed - GC.CRASH_SPEED_REDUCTION))
                     crash(events)
                 }
-                t.y -= GC.T_PUSHBACK * dt
-            }
+                t.ghost = true
+                t.nmAwarded = true // driving through it is no near miss
+            } else t.ghost = false
         }
         separateTraffic()
         keepDistance(dt)

@@ -26,8 +26,10 @@ import kotlin.math.ceil
 /** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
 private const val FRAME_NANOS = 16_666_667f
 
-/** Floating heal text (GAME_SPEC §8). Positions in spec px; the UI picks wording and colour from [kind]. */
-class Popup(val kind: HealKind, val amount: Int, val x: Float, val y: Float) {
+enum class PopupKind { Partial, Recovered, Full, ClearLane }
+
+/** Floating text over the car: healing (GAME_SPEC §8), or being moved to a clear lane. Positions in spec px; the UI picks wording and colour from [kind]. */
+class Popup(val kind: PopupKind, val amount: Int, val x: Float, val y: Float) {
     var life = GC.POPUP_FRAMES
 }
 
@@ -144,8 +146,18 @@ class GameViewModel(
 
         override fun onHeal(amount: Int, kind: HealKind) {
             val p = engine?.player ?: return
-            popup = Popup(kind, amount, p.x, p.y)
+            val popupKind = when (kind) {
+                HealKind.Partial -> PopupKind.Partial
+                HealKind.Recovered -> PopupKind.Recovered
+                HealKind.Full -> PopupKind.Full
+            }
+            popup = Popup(popupKind, amount, p.x, p.y)
             if (kind != HealKind.Full) { audio.heal(); haptics.play(HapticPattern.Heal) }
+        }
+
+        override fun onReposition() {
+            val p = engine?.player ?: return
+            popup = Popup(PopupKind.ClearLane, 0, p.x, p.y)
         }
 
         override fun onNearMiss(bonus: Float) = haptics.play(HapticPattern.NearMiss)

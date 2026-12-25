@@ -33,6 +33,8 @@ class TrafficCar(
     val cruiseSpeed = speed
     /** Tractors only: the side of the road they keep to. */
     var edgeSide: Side? = null
+    /** Already hit the player, who now drives through it; can hit again once the two are apart. */
+    var ghost = false
     var nmTracked = false
     var nmAwarded = false
 }
