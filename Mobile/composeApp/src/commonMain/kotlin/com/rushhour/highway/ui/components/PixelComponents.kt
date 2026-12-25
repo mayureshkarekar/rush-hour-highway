@@ -102,7 +102,7 @@ fun PixelProgressBar(progress: Float, modifier: Modifier = Modifier, segments: I
 fun PixelStatusBar(label: String, value: Float, color: Color, modifier: Modifier = Modifier, segments: Int = 10) {
     val filled = kotlin.math.ceil(value.coerceIn(0f, 1f) * segments).toInt()
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = color, modifier = Modifier.width(44.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Pixel.Text, modifier = Modifier.width(44.dp))
         Row(
             Modifier.background(Pixel.Shadow.copy(alpha = 0.6f)).border(2.dp, Pixel.Border).padding(2.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),

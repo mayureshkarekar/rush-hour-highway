@@ -24,8 +24,8 @@ Splash ──► Home ──► Game ──► Pause ──► (Resume → Game 
 | 1 | **Splash** | • Game logo<br>• Small vintage progress bar: segmented 8-bit blocks filling one at a time | Loads settings, best score and saved run → **Home** automatically |
 | 2 | **Home** | • **Resume** (only if an unfinished run exists)<br>• **New Game**<br>• **How to Play**<br>• **Settings**<br>• **Exit** (Android only) | Resume → Game (continue saved run)<br>New Game → Game (fresh run; saved run discarded)<br>Exit or system Back → **confirm dialog** ("Exit the game?" Yes / No); Yes closes the app |
 | 2a | **How to Play** | Goal, touch controls (Left, Brake, Nitro, Right; the car drives itself), health packs, nitro, near misses, traffic types, changing seasons/time | Back → Home |
-| 2b | **Settings** | • Sound: On / Off (default On)<br>• Vibration: On / Off (default On)<br>• Season: **Automatic** (default) / Summer / Winter / Autumn / Rainy<br>• Time: **Automatic** (default) / Morning / Evening / Night<br>• Distance Unit: Kilometers / Meters (default Meters) | Saved instantly. Back → Home |
-| 3 | **Game** | Road, traffic, health & nitro bars, distance (chosen unit), pause button (two bars, top right), touch controls: ◀ and BRK bottom-left, NOS and ▶ bottom-right, 20dp apart | Pause button or app backgrounded → **Pause** (no idle auto-pause)<br>Health 0 → **Game Over**<br>Run state saved continuously for Resume |
+| 2b | **Settings** | • Sound: On / Off (default On)<br>• Vibration: On / Off (default On)<br>• Less flashing: On / Off (default Off): no crash glow, and the protected car fades instead of blinking<br>• Season: **Automatic** (default) / Summer / Winter / Autumn / Rainy<br>• Time: **Automatic** (default) / Morning / Evening / Night<br>• Distance Unit: Kilometers / Meters (default Meters) | Saved instantly. Back → Home |
+| 3 | **Game** | Road, traffic, health & nitro bars, distance (chosen unit), pause button (two bars, top right), touch controls: ◀ and BRK bottom-left, NOS and ▶ bottom-right, 20dp apart. A button stays held until the finger lifts, even off the button; sliding from one arrow to the other changes direction. Status bar hidden (Android) | Pause button or app backgrounded → **Pause** (no idle auto-pause)<br>Health 0 → **Game Over**<br>Run state saved continuously for Resume |
 | 4 | **Pause** | • Resume<br>• Restart<br>• Home | Resume → Game<br>Restart → **confirm dialog** ("Restart? Current run will be lost." Yes / No) → new run<br>Home → Home (run kept → Resume shown) |
 | 5 | **Game Over** | • Distance<br>• Time<br>• Near misses<br>• All-time best (+ "NEW BEST!" badge) | Play Again → new run<br>Home → Home (no Resume; saved run cleared) |
 
@@ -38,7 +38,7 @@ Splash ──► Home ──► Game ──► Pause ──► (Resume → Game 
 | Run ended in Game Over | No |
 | New Game started | Previous saved run discarded |
 
-Saved run = full simulation state (player, traffic, packs, distance, stats, season/time progress). Resuming continues driving immediately (no pause dialog).
+Saved run = full simulation state (player, traffic, packs, distance, stats, season/time progress). Resuming continues driving immediately (no pause dialog). Saved on every pause and every 5 s while driving (`AUTOSAVE_EVERY_S`, format in `data/SavedRunCodec.kt`); unreadable saves are ignored.
 
 ### Back button (Android)
 
@@ -69,13 +69,15 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 
 | Rule | Value (in `GameConfig.kt`) |
 |---|---|
-| No traffic at the start of a run | 4 s (`TRAFFIC_START_DELAY_S`) |
+| A 3-2-1-GO! countdown starts every new run (the car already drives); traffic and obstacles start on GO. Not on Resume | 3 s (`TRAFFIC_START_DELAY_S`) |
+| After a crash the car blinks and is unhurt for 2 s, driving through what it hit; one vehicle never hits twice in a row | `INVULN_FRAMES`, `TrafficCar.ghost` |
+| Crashes glow red at the screen edges only | `FLASH_*` |
 | Cars, taxis and weavers overtake slower trucks, buses and tractors via a free neighbouring lane (left first), never alongside the player | `OVERTAKE_LOOKAHEAD`, `OVERTAKE_CLEARANCE` |
-| 3 crashes within 5 s move the car to the clearest lane, clear nearby traffic, 1.5 s invulnerability | `CRASH_STREAK_COUNT`, `CRASH_STREAK_WINDOW_S`, `REPOSITION_*` |
+| 3 crashes within 5 s move the car to the clearest lane, clear nearby traffic, 2 s invulnerability, "CLEAR LANE!" message | `CRASH_STREAK_COUNT`, `CRASH_STREAK_WINDOW_S`, `REPOSITION_*` |
 | Speed by vehicle, slowest first: tractor 1-1.5, truck 1.8-2.8, bus 2-2.9, blue car 3-3.8, green 4-4.8, taxi 4.2-5.6, yellow 5-5.8, purple 6-7; orange weaver 5.5-8. All grow together with distance, up to 70% of the player's top speed, so the order holds and every type keeps appearing | `TrafficType`, `CarModel`, `TRAFFIC_GROWTH`, `TRAFFIC_MAX_SPEED_RATIO` |
 | Vehicles keep a 70 px gap to the one ahead in their lane (slowing down, then speeding up again when it's clear) and spawn at least 150 px apart along the road, 220 px in the same lane | `FOLLOW_GAP`, `SPAWN_GAP_*` |
 | Trucks and buses come one at a time: at least 2 other vehicles between them, and none within 500 px of another in any lane | `TRUCK_MIN_VEHICLES_BETWEEN`, `TRUCK_SPACING` |
-| Cones, barrels and barriers stand on the lane dividers, one every 150-300 m on a random divider with an open lane on both sides (none in the first 4 s). Hitting one is a crash: 12, 18 or 24 health (times the difficulty's damage) and half the speed. They are wide enough to leave no safe gap beside the traffic; vehicles don't change lanes into them | `ObstacleType`, `OBSTACLE_*` |
+| Cones, barrels and barriers stand on the lane dividers, one every 150-300 m on a random divider with an open lane on both sides (none during the countdown). Hitting one is a crash: 12, 18 or 24 health (times the difficulty's damage) and half the speed. They are wide enough to leave no safe gap beside the traffic; vehicles don't change lanes into them | `ObstacleType`, `OBSTACLE_*` |
 | One tractor at a time. Tractors keep to the left or right road edge, merge in at a lane closure and return to the edge after it; amber blinking light | `TRACTOR_EDGE_GAP` |
 | Scene changes every 3.5 km: City → Village → Jungle → Bridge → Hills, then repeats | `ZoneConfig.ZONE_M` |
 | Lane closures come in every scene: the first at 1.3 km, then every 1.75 km, each 350 m long, closing the right and left lane in turn; the warning names the lane that ends | `ZoneConfig.FIRST_NARROW_M`, `NARROW_*` |

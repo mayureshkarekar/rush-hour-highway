@@ -1,11 +1,11 @@
 # Progress
 
-_Last updated: 2026-12-24_
+_Last updated: 2026-12-25_
 
 ## Current state
 - Mobile app (`Mobile/`): all screens and navigation from `APP_FLOW.md` done; pixel theme and font bundled.
-- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 141 unit tests.
-- Gameplay additions: 4 s traffic-free start, cars overtake trucks, reposition after 3 crashes in 5 s (APP_FLOW §6).
+- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 163 unit tests.
+- Gameplay additions: 3-2-1 countdown before traffic, cars overtake trucks, reposition after 3 crashes in 5 s (APP_FLOW §6).
 - UI: exit confirmation (Back on Home + Exit button), new control layout (◀ BRK … NOS ▶), drawn pause icon.
 - Android: sound + vibration via `AndroidFeedback.kt`. Engine tone reworked to a soft hum; user to confirm it sounds right.
 - Repo cleaned on 2026-12-21: web version, build output and caches removed. Root now holds only `Mobile/` + these docs.
@@ -15,14 +15,15 @@ _Last updated: 2026-12-24_
 ## Next steps
 1. Restore `GAME_SPEC.md` (deleted with the web files) and put it at the root; `Mobile/README.md` and `Mobile/APP_FLOW.md` link to `../GAME_SPEC.md`.
 2. Add GitHub Actions CI (tests + Android build).
-3. Full saved-run snapshot, test-first (Resume currently only records that a run exists — `domain/usecase/StartRun.kt`). Today Resume after an app restart starts a fresh run.
-4. iOS sound (AVAudioEngine) — `MainViewController.kt`.
+3. Review of 2026-12-25, still open: near-miss feedback and combos, difficulty that keeps rising after 1 km, crash scene before Game Over, coins, missions, best score per level, music, night/winter/evening looks, keep the screen on.
+4. iOS sound (AVAudioEngine) and hiding the status bar — `MainViewController.kt`.
 5. Play Store prep: release signing, R8, versionCode/versionName, store assets, privacy policy.
 
 ## Open issues / decisions
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-25: 3-2-1 countdown; must-fix items from the review: full run saved and resumed, steering survives thumb slips, one hit per vehicle, HUD panel + hidden status bar, edge-only crash glow + Less flashing setting.
 - 2026-12-25: obstacles three times rarer (150-300 m); road-edge slowdown, damage and warning removed, tractors are the hazard there. Tests: `RoadEdgeTest` replaces `EdgeRidingTest`.
 - 2026-12-24: dividers have obstacles (cones, barrels, barriers) instead of the warning; the edge keeps its slowdown and damage. Tests: `ObstacleTest`, `EdgeRidingTest` (was `LaneRidingTest`).
 - 2026-12-24: driving on the road edge or a divider is no longer safe: slowdown, then damage, with banner, sound, vibration and sparks. Tests: `LaneRidingTest`.
