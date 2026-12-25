@@ -46,7 +46,7 @@ fun PauseOverlay(onResume: () -> Unit, onRestart: () -> Unit, onHome: () -> Unit
     }
     if (confirmRestart) {
         PixelConfirmDialog(
-            message = "Restart?\nCurrent run will be lost.",
+            message = "Restart?\nCurrent run will be lost.\nYou keep your coins.",
             onYes = { confirmRestart = false; onRestart() },
             onNo = { confirmRestart = false },
         )

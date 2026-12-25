@@ -16,6 +16,8 @@ class RunSnapshotTest {
         val gas = GameInput().apply { accelerate = true }
         repeat(60 * 25) { player.health = 60f; step(gas, 1f, none) }
         packs += HealthPack(200f, 300f)
+        coins += Coin(200f, 350f)
+        stats.coins = 17
         obstacles += Obstacle(laneCenter(0) + GC.LANE_W / 2, 100f, ObstacleType.Barrels)
         player.nitro = 12f; player.nitroLock = true
     }

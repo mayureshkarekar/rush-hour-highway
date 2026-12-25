@@ -38,6 +38,9 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         return true
     }
 
+    override fun coins(): Long = store.getString(K_COINS)?.toLongOrNull() ?: 0L
+    override fun addCoins(count: Int) = store.putString(K_COINS, (coins() + count).toString())
+
     override fun hasSavedRun(): Boolean = loadRun() != null
     override fun saveRun(run: SavedRun) = store.putString(K_SAVED_RUN, SavedRunCodec.encode(run))
     override fun loadRun(): SavedRun? = store.getString(K_SAVED_RUN)?.let(SavedRunCodec::decode)
@@ -55,6 +58,7 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         const val K_DIFFICULTY = "settings.difficulty"
         const val K_REDUCE_FLASHING = "settings.reduceFlashing"
         const val K_BEST = "highway_highscore"
+        const val K_COINS = "wallet.coins"
         const val K_SAVED_RUN = "run.saved"
     }
 }

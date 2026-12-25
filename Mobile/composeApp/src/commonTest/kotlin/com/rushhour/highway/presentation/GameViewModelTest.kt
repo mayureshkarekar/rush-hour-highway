@@ -3,6 +3,7 @@ package com.rushhour.highway.presentation
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
+import com.rushhour.highway.domain.engine.Coin
 import com.rushhour.highway.domain.engine.DayTime
 import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.port.GameAudio
@@ -33,6 +34,7 @@ private class FakeAudio : GameAudio {
     override fun heal() { calls += "heal" }
     override fun gameOver() { calls += "gameOver" }
     override fun alert() { calls += "alert" }
+    override fun coin() { calls += "coin" }
 }
 
 private class FakeHaptics : Haptics {
@@ -182,6 +184,15 @@ class GameViewModelTest {
 
         v.run(GC.POPUP_FRAMES.toInt() + 1, start = 1L + 2 * FRAME)
         assertNull(v.popup)
+    }
+
+    @Test fun coinPlaysASoundAndCountsInTheHud() {
+        val v = vm()
+        val e = v.engine!!
+        e.coins += Coin(e.player.x, e.player.y)
+        v.run(1)
+        assertTrue("coin" in audio.calls)
+        assertEquals(1, v.hud!!.coins)
     }
 
     @Test fun healAtFullHealthIsSilent() {

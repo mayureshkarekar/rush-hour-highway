@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.ui.format.formatDistance
+import com.rushhour.highway.ui.components.CoinCount
 import com.rushhour.highway.ui.components.PixelButton
 import com.rushhour.highway.ui.components.PixelScreen
 import com.rushhour.highway.ui.theme.Pixel
@@ -17,6 +18,7 @@ import com.rushhour.highway.ui.theme.Pixel
 fun HomeScreen(
     canResume: Boolean,
     bestMeters: Long,
+    coins: Long,
     unit: DistanceUnit,
     onResume: () -> Unit,
     onNewGame: () -> Unit,
@@ -27,6 +29,8 @@ fun HomeScreen(
 ) {
     PixelScreen(title = "Rush Hour Highway") {
         Text("BEST ${formatDistance(bestMeters.toDouble(), unit)}", style = MaterialTheme.typography.bodyLarge, color = Pixel.TextDim)
+        Spacer(Modifier.height(12.dp))
+        CoinCount(coins)
         Spacer(Modifier.height(28.dp))
         if (canResume) {
             PixelButton("Resume", onResume, color = Pixel.Primary)

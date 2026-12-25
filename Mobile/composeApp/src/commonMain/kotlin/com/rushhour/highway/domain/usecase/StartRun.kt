@@ -11,12 +11,13 @@ import kotlin.random.Random
 /** How a new run starts: season and time of day for Automatic (random), difficulty from settings. */
 data class RunSetup(val season: Season, val time: DayTime, val difficulty: Difficulty)
 
-/** Starts a new run and discards any saved one. */
+/** Starts a new run and discards any saved one, keeping its coins. */
 class StartRun(
     private val repo: GameRepository,
     private val rng: Random = Random.Default,
 ) {
     operator fun invoke(settings: GameSettings): RunSetup {
+        repo.loadRun()?.let { repo.addCoins(it.engine.stats.coins) }
         repo.clearRun()
         val (season, time) = randomStart()
         return RunSetup(season, time, settings.difficulty)

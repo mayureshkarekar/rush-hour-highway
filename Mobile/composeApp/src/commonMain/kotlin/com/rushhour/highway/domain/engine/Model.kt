@@ -51,6 +51,11 @@ class HealthPack(override var x: Float, override var y: Float) : Box2 {
     var rotation = 0f
 }
 
+class Coin(override var x: Float, override var y: Float) : Box2 {
+    override val w = GC.COIN_SIZE
+    override val h = GC.COIN_SIZE
+}
+
 class SceneryItem(
     override var x: Float,
     override var y: Float,
@@ -69,6 +74,7 @@ class SceneryItem(
 class RunStats {
     var crashes = 0
     var healthPacks = 0
+    var coins = 0
     var nearMisses = 0
     var nearMissBonus = 0f
     var maxSpeed = 0f
@@ -89,6 +95,7 @@ interface GameEvents {
     fun onCrash() {}
     fun onHeal(amount: Int, kind: HealKind) {}
     fun onNearMiss(bonus: Float) {}
+    fun onCoin() {}
     fun onGameOver() {}
     /** Fired once, [ZoneConfig.NARROW_WARN_M] before the road narrows to two lanes. */
     fun onNarrowAhead() {}

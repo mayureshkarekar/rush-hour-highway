@@ -12,6 +12,7 @@ interface GameAudio {
     fun gameOver()
     /** Short double-beep warning (road narrows ahead). */
     fun alert() {}
+    fun coin() {}
 }
 
 enum class HapticPattern(val timingsMs: LongArray) {

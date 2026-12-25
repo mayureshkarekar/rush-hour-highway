@@ -44,6 +44,8 @@ data class HudState(
     val narrowAheadSide: Side? = null,
     /** Seconds left before traffic starts (3, 2, 1), 0 for "GO!", then null. */
     val countdown: Int? = null,
+    /** Collected in this run. */
+    val coins: Int = 0,
 )
 
 /**
@@ -104,7 +106,7 @@ class GameViewModel(
     /** HUD values, or null before the engine exists. */
     val hud: HudState?
         get() = engine?.let {
-            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide, countdown(it.stats.elapsedSeconds))
+            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide, countdown(it.stats.elapsedSeconds), it.stats.coins)
         }
 
     private fun countdown(elapsed: Float): Int? {
@@ -172,6 +174,8 @@ class GameViewModel(
             popup = Popup(popupKind, amount, p.x, p.y)
             if (kind != HealKind.Full) { audio.heal(); haptics.play(HapticPattern.Heal) }
         }
+
+        override fun onCoin() = audio.coin()
 
         override fun onReposition() {
             val p = engine?.player ?: return

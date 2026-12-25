@@ -1,5 +1,6 @@
 package com.rushhour.highway.data
 
+import com.rushhour.highway.domain.engine.CoinState
 import com.rushhour.highway.domain.engine.ObstacleState
 import com.rushhour.highway.domain.engine.PackState
 import com.rushhour.highway.domain.engine.PlayerState
@@ -15,19 +16,20 @@ import com.rushhour.highway.domain.model.SavedRun
  * Raise [VERSION] when the format changes; older or damaged saves are then ignored.
  */
 internal object SavedRunCodec {
-    private const val VERSION = "1"
-    private const val PARTS = 9
+    private const val VERSION = "2"
+    private const val PARTS = 10
 
     fun encode(run: SavedRun): String = with(run.engine) {
         listOf(
             VERSION,
-            row(run.startSeason, run.startTime, worldW, worldH, level, distance, roadOffset, lastMilestone, nextObstacleAt, spawnsSinceTruck, narrowWarned),
+            row(run.startSeason, run.startTime, worldW, worldH, level, distance, roadOffset, lastMilestone, nextObstacleAt, nextCoinsAt, spawnsSinceTruck, narrowWarned),
             recentCrashes.joinToString(";"),
             with(player) { row(x, speed, health, nitro, nitroLock, invuln) },
-            with(stats) { row(crashes, healthPacks, nearMisses, nearMissBonus, maxSpeed, elapsedSeconds) },
+            with(stats) { row(crashes, healthPacks, coins, nearMisses, nearMissBonus, maxSpeed, elapsedSeconds) },
             traffic.joinToString(";") { with(it) { row(x, y, targetX, lane, type, speed, cruiseSpeed, color, laneTimer, edgeSide ?: "", ghost, nmTracked, nmAwarded) } },
             obstacles.joinToString(";") { row(it.x, it.y, it.type) },
             packs.joinToString(";") { row(it.x, it.y, it.rotation) },
+            coins.joinToString(";") { row(it.x, it.y) },
             scenery.joinToString(";") { with(it) { row(x, y, type, w, h, color, roofColor, walkSpeed, anim) } },
         ).joinToString("\n")
     }
@@ -43,10 +45,10 @@ internal object SavedRunCodec {
             run.enum(), run.enum(),
             RunSnapshot(
                 worldW = run.float(), worldH = run.float(), level = run.enum(), distance = run.float(), roadOffset = run.float(),
-                lastMilestone = run.int(), nextObstacleAt = run.float(), spawnsSinceTruck = run.int(), narrowWarned = run.bool(),
+                lastMilestone = run.int(), nextObstacleAt = run.float(), nextCoinsAt = run.float(), spawnsSinceTruck = run.int(), narrowWarned = run.bool(),
                 recentCrashes = items(parts[2]) { float() },
                 player = with(player) { PlayerState(float(), float(), float(), float(), bool(), float()) },
-                stats = with(stats) { StatsState(int(), int(), int(), float(), float(), float()) },
+                stats = with(stats) { StatsState(int(), int(), int(), int(), float(), float(), float()) },
                 traffic = items(parts[5]) {
                     VehicleState(
                         float(), float(), float(), int(), enum(), float(), float(), long(), float(),
@@ -55,7 +57,8 @@ internal object SavedRunCodec {
                 },
                 obstacles = items(parts[6]) { ObstacleState(float(), float(), enum()) },
                 packs = items(parts[7]) { PackState(float(), float(), float()) },
-                scenery = items(parts[8]) { SceneryState(float(), float(), enum(), float(), float(), long(), long(), float(), float()) },
+                coins = items(parts[8]) { CoinState(float(), float()) },
+                scenery = items(parts[9]) { SceneryState(float(), float(), enum(), float(), float(), long(), long(), float(), float()) },
             ),
         )
     } catch (_: IllegalArgumentException) { // also covers malformed numbers

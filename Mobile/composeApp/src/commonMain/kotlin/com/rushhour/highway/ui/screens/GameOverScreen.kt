@@ -24,6 +24,9 @@ fun GameOverScreen(
     distanceMeters: Double,
     elapsedSeconds: Double,
     nearMisses: Int,
+    /** Collected in this run, and the wallet after adding them. */
+    coinsEarned: Int,
+    coinsTotal: Long,
     bestMeters: Long,
     isNewBest: Boolean,
     unit: DistanceUnit,
@@ -40,6 +43,8 @@ fun GameOverScreen(
                 PixelRow("Distance", formatDistance(distanceMeters, unit), valueColor = Pixel.Accent)
                 PixelRow("Time", formatRunTime(elapsedSeconds))
                 PixelRow("Near miss", nearMisses.toString())
+                PixelRow("Coins", "+$coinsEarned", valueColor = Pixel.Accent)
+                PixelRow("Total coins", coinsTotal.toString())
                 PixelRow("All-time best", formatDistance(bestMeters.toDouble(), unit))
             }
         }

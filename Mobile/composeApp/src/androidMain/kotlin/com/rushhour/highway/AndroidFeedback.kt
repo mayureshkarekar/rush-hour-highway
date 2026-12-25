@@ -79,6 +79,11 @@ class AndroidSynth : GameAudio {
         play(Voice(2, 880.0, 880.0, 0.08, 0.12, 0.01, 0.14))
     }
 
+    override fun coin() {
+        play(Voice(2, 988.0, 988.0, 0.05, 0.07, 0.05, 0.0))
+        play(Voice(2, 1319.0, 1319.0, 0.14, 0.07, 0.01, 0.05))
+    }
+
     override fun gameOver() {
         listOf(150.0, 120.0, 90.0, 70.0).forEachIndexed { i, f -> play(Voice(2, f, f, 0.18, 0.15, 0.01, i * 0.2)) }
     }

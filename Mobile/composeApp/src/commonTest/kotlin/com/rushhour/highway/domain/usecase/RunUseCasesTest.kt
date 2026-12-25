@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-private fun someRun() = SavedRun(Season.Summer, DayTime.Morning, GameEngine(571f, 1270f).snapshot())
+private fun someRun() = SavedRun(Season.Summer, DayTime.Morning, GameEngine(571f, 1270f).apply { stats.coins = 9 }.snapshot())
 
 class StartRunTest {
     private val repo = KeyValueGameRepository(InMemoryKeyValueStore())
@@ -39,6 +39,9 @@ class StartRunTest {
         repo.saveRun(someRun())
         startRun(GameSettings())
         assertFalse(repo.hasSavedRun())
+        assertEquals(9L, repo.coins(), "its coins are kept")
+        startRun(GameSettings())
+        assertEquals(9L, repo.coins(), "but only once")
     }
 }
 
@@ -48,14 +51,15 @@ class FinishRunTest {
 
     @Test fun recordsNewBestAndClearsSavedRun() {
         repo.saveRun(someRun())
-        assertTrue(finishRun(1234.9f))
+        assertTrue(finishRun(1234.9f, coins = 12))
+        assertEquals(12L, repo.coins(), "the finished run's own count, not the older save")
         assertEquals(1234L, repo.bestScore())
         assertFalse(repo.hasSavedRun())
     }
 
     @Test fun lowerScoreIsNotANewBest() {
-        finishRun(500f)
-        assertFalse(finishRun(400f))
+        finishRun(500f, coins = 0)
+        assertFalse(finishRun(400f, coins = 0))
         assertEquals(500L, repo.bestScore())
     }
 }

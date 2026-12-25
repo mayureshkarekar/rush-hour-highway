@@ -28,6 +28,7 @@ class GameEngine(
     val traffic = mutableListOf<TrafficCar>()
     val packs = mutableListOf<HealthPack>()
     val obstacles = mutableListOf<Obstacle>()
+    val coins = mutableListOf<Coin>()
     val scenery = mutableListOf<SceneryItem>()
     val stats = RunStats()
 
@@ -71,6 +72,8 @@ class GameEngine(
     val roadW get() = roadRight - roadLeft
     /** Road position from which the next obstacle may appear. */
     private var nextObstacleAt = 0f
+    /** Road position from which the next row of coins may appear. */
+    private var nextCoinsAt = 0f
     private var narrowWarned = false
     /** Run times (s) of recent crashes, for the reposition rule. */
     private val recentCrashes = ArrayDeque<Float>()
@@ -91,6 +94,7 @@ class GameEngine(
         traffic.forEach { it.x += dx; it.targetX += dx }
         packs.forEach { it.x += dx }
         obstacles.forEach { it.x += dx }
+        coins.forEach { it.x += dx }
         worldW = w; worldH = h
     }
 
@@ -128,6 +132,7 @@ class GameEngine(
         if (trafficStarted && traffic.size < tCap && rng.nextFloat() < GC.TRAFFIC_CHANCE * level.trafficMult * difficulty * dt) spawnTraffic()
 
         if (trafficStarted && roadPosition >= nextObstacleAt) spawnObstacle()
+        if (trafficStarted && roadPosition >= nextCoinsAt) spawnCoins()
 
         if (narrowAheadMeters != null) {
             if (!narrowWarned) { narrowWarned = true; events.onNarrowAhead() }
@@ -135,6 +140,7 @@ class GameEngine(
 
         updateScenery(dt)
         updatePacks(dt, events)
+        updateCoins(dt, events)
         updateObstacles(dt, events)
         if (isGameOver) return
         updateTraffic(dt, events)
@@ -239,6 +245,15 @@ class GameEngine(
         nextObstacleAt = roadPosition + GC.OBSTACLE_EVERY_MIN_M + rng.nextFloat() * (GC.OBSTACLE_EVERY_MAX_M - GC.OBSTACLE_EVERY_MIN_M)
     }
 
+    /** A row of coins in a lane that is open along the whole row. */
+    private fun spawnCoins() {
+        val rows = List(GC.COIN_ROW) { GC.COIN_SPAWN_Y - it * GC.COIN_GAP }
+        val open = (0 until GC.LANES).filter { lane -> rows.all { lane in openLanesAtY(it) } }
+        val x = laneCenter(open.random(rng))
+        rows.forEach { coins += Coin(x, it) }
+        nextCoinsAt = roadPosition + GC.COINS_EVERY_MIN_M + rng.nextFloat() * (GC.COINS_EVERY_MAX_M - GC.COINS_EVERY_MIN_M)
+    }
+
     /** The line between [lane] and the next one to the right. */
     private fun dividerX(lane: Int) = laneCenter(lane) + GC.LANE_W / 2
 
@@ -328,6 +343,20 @@ class GameEngine(
         events.onCrash()
         recordCrash()
         endRunIfDead(events)
+    }
+
+    private fun updateCoins(dt: Float, events: GameEvents) {
+        val it = coins.iterator()
+        while (it.hasNext()) {
+            val c = it.next()
+            c.y += player.speed * dt
+            if (c.y > worldH + GC.COIN_OFF_BOTTOM) { it.remove(); continue }
+            if (overlapsPadded(player, c, GC.COIN_PADDING)) {
+                it.remove()
+                stats.coins++
+                events.onCoin()
+            }
+        }
     }
 
     private fun updatePacks(dt: Float, events: GameEvents) {
@@ -502,9 +531,9 @@ class GameEngine(
     // --- Saving ---
 
     fun snapshot() = RunSnapshot(
-        worldW, worldH, level, distance, roadOffset, lastMilestone, nextObstacleAt, spawnsSinceTruck, narrowWarned,
+        worldW, worldH, level, distance, roadOffset, lastMilestone, nextObstacleAt, nextCoinsAt, spawnsSinceTruck, narrowWarned,
         recentCrashes.toList(), player.state(), stats.state(),
-        traffic.map { it.state() }, obstacles.map { it.state() }, packs.map { it.state() }, scenery.map { it.state() },
+        traffic.map { it.state() }, obstacles.map { it.state() }, packs.map { it.state() }, coins.map { it.state() }, scenery.map { it.state() },
     )
 
     companion object {
@@ -514,6 +543,7 @@ class GameEngine(
             roadOffset = s.roadOffset
             lastMilestone = s.lastMilestone
             nextObstacleAt = s.nextObstacleAt
+            nextCoinsAt = s.nextCoinsAt
             spawnsSinceTruck = s.spawnsSinceTruck
             narrowWarned = s.narrowWarned
             recentCrashes += s.recentCrashes
@@ -522,6 +552,7 @@ class GameEngine(
             traffic += s.traffic.map { it.toEntity() }
             obstacles += s.obstacles.map { it.toEntity() }
             packs += s.packs.map { it.toEntity() }
+            coins += s.coins.map { it.toEntity() }
             scenery += s.scenery.map { it.toEntity() }
         }
     }

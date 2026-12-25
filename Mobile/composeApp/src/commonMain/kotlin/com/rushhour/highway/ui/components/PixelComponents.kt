@@ -144,6 +144,17 @@ fun PixelRow(label: String, value: String, modifier: Modifier = Modifier, valueC
     }
 }
 
+/** Small pixel coin followed by a number. */
+@Composable
+fun CoinCount(count: Long, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(14.dp).background(Color(0xFFFFC928)).border(2.dp, Color(0xFF7A4B00)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(width = 3.dp, height = 6.dp).background(Color(0xFFC98A00)))
+        }
+        Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = Pixel.Accent)
+    }
+}
+
 /** Modal yes/no dialog in pixel style. */
 @Composable
 fun PixelConfirmDialog(message: String, onYes: () -> Unit, onNo: () -> Unit) {

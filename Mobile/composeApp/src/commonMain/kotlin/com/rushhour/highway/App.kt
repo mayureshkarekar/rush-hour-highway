@@ -66,6 +66,7 @@ fun App(
                 Screen.Home -> HomeScreen(
                     canResume = vm.canResume,
                     bestMeters = vm.bestScore,
+                    coins = vm.coins,
                     unit = vm.settings.distanceUnit,
                     onResume = vm::resumeSavedRun,
                     onNewGame = vm::newGame,
@@ -110,6 +111,8 @@ fun App(
                         distanceMeters = (engine?.distance ?: 0f).toDouble(),
                         elapsedSeconds = (engine?.stats?.elapsedSeconds ?: 0f).toDouble(),
                         nearMisses = engine?.stats?.nearMisses ?: 0,
+                        coinsEarned = engine?.stats?.coins ?: 0,
+                        coinsTotal = vm.coins,
                         bestMeters = vm.bestScore,
                         isNewBest = vm.isNewBest,
                         unit = vm.settings.distanceUnit,

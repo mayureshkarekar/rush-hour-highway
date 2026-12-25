@@ -53,6 +53,7 @@ import com.rushhour.highway.domain.port.Haptics
 import com.rushhour.highway.presentation.PopupKind
 import com.rushhour.highway.presentation.GameViewModel
 import com.rushhour.highway.presentation.Popup
+import com.rushhour.highway.ui.components.CoinCount
 import com.rushhour.highway.ui.components.PixelStatusBar
 import com.rushhour.highway.ui.game.GameRenderer.drawCrashGlow
 import com.rushhour.highway.ui.game.GameRenderer.drawWorld
@@ -159,6 +160,7 @@ private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit)
         Column(Modifier.hudPanel(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PixelStatusBar("HP", hud.health, Pixel.Health)
             PixelStatusBar("NOS", hud.nitro, Pixel.Nitro)
+            CoinCount(hud.coins.toLong())
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(formatDistance(hud.distanceMeters.toDouble(), unit), style = MaterialTheme.typography.titleMedium, color = Pixel.Text, modifier = Modifier.hudPanel())

@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import com.rushhour.highway.domain.engine.Coin
 import com.rushhour.highway.domain.engine.DayTime
 import com.rushhour.highway.domain.engine.EnvState
 import com.rushhour.highway.domain.engine.GC
@@ -32,6 +33,7 @@ object GameRenderer {
     private val HeadLight = Color(0xFFFFFFCC)
     private val TailLight = Color(0xFFFF3333)
     private val PackRed = Color(0xFFFF1744)
+    private val CoinGold = Color(0xFFFFC928)
 
     /** Red glow in stepped frames along the screen edges, strongest at the outside. */
     fun DrawScope.drawCrashGlow(alpha: Float) {
@@ -54,6 +56,7 @@ object GameRenderer {
         val snow = env.season.weight(Season.Winter)
         e.scenery.forEach { drawScenery(it, pal, snow) }
         e.obstacles.forEach { drawObstacle(it) }
+        e.coins.forEach { drawCoin(it, timeSec) }
         e.packs.forEach { drawPack(it) }
         e.traffic.forEach { drawVehicle(it.x, it.y, it.w, it.h, Color(it.color), it.type, nitro = false) }
         val p = e.player
@@ -405,6 +408,19 @@ object GameRenderer {
             r(Color.White, p.x - p.w / 2, p.y - p.h / 2, p.w, p.h)
             r(PackRed, p.x - 3, p.y - p.h / 3, 6f, p.h / 3 * 2)
             r(PackRed, p.x - p.w / 3, p.y - 3, p.w / 3 * 2, 6f)
+        }
+    }
+
+    /** Spinning pixel coin: its width changes in steps. */
+    private fun DrawScope.drawCoin(c: Coin, timeSec: Float) {
+        val w = floatArrayOf(1f, 0.7f, 0.25f, 0.7f)[(timeSec * 8).toInt() % 4] * c.w
+        val l = c.x - w / 2; val t = c.y - c.h / 2
+        r(Color(0xFF7A4B00), l - 2, t, w + 4, c.h) // dark rim
+        r(Color(0xFF7A4B00), l, t - 2, w, c.h + 4)
+        r(CoinGold, l, t, w, c.h)
+        if (w > c.w / 2) {
+            r(Color(0xFFFFF3B0), l + 2, t + 2, 3f, c.h - 6)
+            r(Color(0xFFC98A00), c.x - 2, t + 5, 4f, c.h - 10)
         }
     }
 

@@ -37,6 +37,8 @@ class AppViewModel(
     var isNewBest by mutableStateOf(false); private set
     var canResume by mutableStateOf(repo.hasSavedRun()); private set
     var bestScore by mutableStateOf(repo.bestScore()); private set
+    /** Coins in the wallet, not counting the current run. */
+    var coins by mutableStateOf(repo.coins()); private set
     /** "Exit the game?" question on Home. */
     var showExitConfirm by mutableStateOf(false); private set
 
@@ -69,6 +71,7 @@ class AppViewModel(
     /** New Game, Restart and Play Again: a fresh run; any saved run is replaced. */
     fun newGame() {
         val setup = startRun(settings)
+        coins = repo.coins()
         drive(GameViewModel(setup.season, setup.time, setup.difficulty))
     }
 
@@ -93,7 +96,8 @@ class AppViewModel(
     }
 
     fun onGameOver() {
-        isNewBest = finishRun(run.engine?.distance ?: 0f)
+        isNewBest = finishRun(run.engine?.distance ?: 0f, run.engine?.stats?.coins ?: 0)
+        coins = repo.coins()
         bestScore = repo.bestScore()
         canResume = false
         paused = false

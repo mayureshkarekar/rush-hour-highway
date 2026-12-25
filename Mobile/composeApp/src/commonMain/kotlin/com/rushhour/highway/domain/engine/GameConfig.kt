@@ -242,6 +242,18 @@ object GC {
     /** A lane counts as busy if traffic is this far ahead of the car or closer (spec px). */
     const val REPOSITION_LOOKAHEAD = 300f
 
+    // Coins: rows in the middle of a lane. Banked in the wallet when the run ends.
+    /** Road between two rows (meters), random within the range. */
+    const val COINS_EVERY_MIN_M = 60f
+    const val COINS_EVERY_MAX_M = 140f
+    const val COIN_ROW = 5
+    const val COIN_GAP = 50f
+    const val COIN_SIZE = 20f
+    /** Collected from this much further away, so grazing one counts. */
+    const val COIN_PADDING = 10f
+    const val COIN_SPAWN_Y = -60f
+    const val COIN_OFF_BOTTOM = 40f
+
     // Health pack
     const val PACK_SIZE = 32f
     const val PACK_SPAWN_Y = -320f

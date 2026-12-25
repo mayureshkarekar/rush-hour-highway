@@ -179,6 +179,18 @@ class AppViewModelTest {
         assertFalse(repo.hasSavedRun())
     }
 
+    @Test fun coinsOfARunGoToTheWallet() {
+        val v = vm().playing()
+        v.run.engine!!.stats.coins = 25
+        v.onGameOver()
+        assertEquals(25L, v.coins)
+        v.playAgain(); v.run.ensureEngine(700, 1400)
+        v.run.engine!!.stats.coins = 5
+        v.pause(); v.restart()
+        assertEquals(30L, v.coins, "restarting keeps the coins")
+        assertEquals(30L, reopened().coins)
+    }
+
     @Test fun shorterRunIsNotANewBest() {
         repo.submitScore(1000)
         val v = vm().playing()
