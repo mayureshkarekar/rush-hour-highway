@@ -287,6 +287,15 @@ class AppViewModelTest {
         assertEquals(321L, repo.bestScore(Difficulty.Hard))
     }
 
+    @Test fun markerShowsTheBestOfTheDrivenLevel() {
+        repo.submitScore(Difficulty.Hard, 700)
+        val v = vm().playing()
+        assertEquals(0L, v.run.bestMeters)
+        v.updateSettings(v.settings.copy(difficulty = Difficulty.Hard))
+        v.newGame()
+        assertEquals(700L, v.run.bestMeters)
+    }
+
     @Test fun coinsOfARunGoToTheWallet() {
         val v = vm().playing()
         v.run.engine!!.stats.coins = 25

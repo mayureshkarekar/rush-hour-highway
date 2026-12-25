@@ -325,6 +325,34 @@ class GameViewModelTest {
         assertEquals(Side.Left, v.hud!!.narrowAheadSide)
     }
 
+    // --- Best-distance marker ---
+
+    @Test fun bestMarkerComesTowardsTheCarAndPassesIt() {
+        val v = vm().apply { bestMeters = 1000 }
+        val e = v.engine!!
+        assertNull(v.bestLineY, "far ahead")
+        e.setDistance(990f)
+        assertEquals(e.player.y - 10f / GC.DIST_MULT, v.bestLineY!!, 0.1f)
+        e.setDistance(1000f)
+        assertEquals(e.player.y, v.bestLineY!!, 0.1f)
+        e.setDistance(1500f)
+        assertNull(v.bestLineY, "far behind")
+    }
+
+    @Test fun noMarkerWithoutABest() {
+        assertNull(vm().bestLineY)
+    }
+
+    @Test fun passingTheBestIsAnnouncedOnce() {
+        val v = vm().apply { bestMeters = 1000 }
+        v.engine!!.setDistance(999.9f)
+        v.engine!!.player.speed = 10f
+        v.run(1)
+        assertEquals(PopupKind.NewBest, v.popup!!.kind)
+        v.run(GC.POPUP_FRAMES.toInt() + 5)
+        assertNull(v.popup)
+    }
+
     // --- Environment (season / time of day) ---
 
     @Test fun automaticEnvironmentStartsFromTheGivenValues() {

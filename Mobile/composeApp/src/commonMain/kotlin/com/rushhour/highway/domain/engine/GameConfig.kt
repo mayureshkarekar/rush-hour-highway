@@ -215,6 +215,8 @@ object GC {
     const val POPUP_FRAMES = 50f
     const val POPUP_RISE = 48f
     const val POPUP_OFFSET_Y = -20f
+    /** Checkered line across the road at the best distance. */
+    const val BEST_LINE_H = 20f
 
     // Difficulty & spawn
     const val DIFF_DIVISOR = 250f

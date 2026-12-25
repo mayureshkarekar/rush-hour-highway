@@ -56,13 +56,14 @@ object GameRenderer {
         }
     }
 
-    /** [crash]: progress of the crash scene, null while driving. [steady]: the protected car fades instead of blinking. */
-    fun DrawScope.drawWorld(e: GameEngine, env: EnvState, timeSec: Float, vehicle: Vehicle, paint: Paint, steady: Boolean = false, crash: Float? = null) {
+    /** [crash]: progress of the crash scene, null while driving. [steady]: the protected car fades instead of blinking. [bestLineY]: where the best distance is, if in sight. */
+    fun DrawScope.drawWorld(e: GameEngine, env: EnvState, timeSec: Float, vehicle: Vehicle, paint: Paint, steady: Boolean = false, crash: Float? = null, bestLineY: Float? = null) {
         val pal = palette(env.season)
         val zp = ZoneMap.phaseAt(e.roadPosition, e.route)
         drawEnvironment(e, pal, zp, timeSec)
         val snow = env.season.weight(Season.Winter)
         e.scenery.forEach { drawScenery(it, pal, snow) }
+        bestLineY?.let { drawBestLine(e, it) }
         e.obstacles.forEach { drawObstacle(it) }
         e.coins.forEach { drawCoin(it, timeSec) }
         e.packs.forEach { drawPack(it) }
@@ -541,6 +542,20 @@ object GameRenderer {
             val size = 12f * (1 - age) + 3
             val c = when { age < 0.3f -> Color(0xFFFFF3B0); age < 0.6f -> Color(0xFFFFA51F); else -> Color(0xFFE63946) }
             r(c.copy(alpha = 0.9f * (1 - age * 0.6f)), x + ((i * 7) % 9 - 4) * 3f - size / 2, y - age * 28 - size / 2, size, size)
+        }
+    }
+
+    /** Checkered line across the road, like a finish line. */
+    private fun DrawScope.drawBestLine(e: GameEngine, y: Float) {
+        val side = GC.BEST_LINE_H / 2
+        val left = e.roadLeftAt(y); val right = e.roadRightAt(y)
+        for (row in 0..1) {
+            var x = left
+            var i = row
+            while (x < right) {
+                r(if (i % 2 == 0) CoinGold else Color(0xFF1A1426), x, y - side + row * side, minOf(side, right - x), side)
+                x += side; i++
+            }
         }
     }
 

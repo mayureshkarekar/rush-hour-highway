@@ -30,9 +30,9 @@ import kotlin.math.ceil
 /** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
 private const val FRAME_NANOS = 16_666_667f
 
-enum class PopupKind { Partial, Recovered, Full, ClearLane, NearMiss }
+enum class PopupKind { Partial, Recovered, Full, ClearLane, NearMiss, NewBest }
 
-/** Floating text over the car: healing (GAME_SPEC §8), being moved to a clear lane, or a near miss with its [combo]. Positions in spec px; the UI picks wording and colour from [kind]. */
+/** Floating text over the car: healing (GAME_SPEC §8), being moved to a clear lane, passing the best distance, or a near miss with its [combo]. Positions in spec px; the UI picks wording and colour from [kind]. */
 class Popup(val kind: PopupKind, val amount: Int, val x: Float, val y: Float, val combo: Int = 0) {
     var life = GC.POPUP_FRAMES
 }
@@ -114,6 +114,18 @@ class GameViewModel(
         env = Environment(season, time, startSeason, startTime)
     }
 
+    /** Best distance on this level before the run; 0 when there is none. */
+    var bestMeters = 0L
+
+    /** Where the best distance lies on the screen (spec px), or null when it is out of sight. */
+    val bestLineY: Float?
+        get() {
+            val e = engine ?: return null
+            if (bestMeters <= 0) return null
+            val y = e.player.y - (bestMeters - e.distance) / GC.DIST_MULT
+            return y.takeIf { it > -GC.BEST_LINE_H && it < e.worldH + GC.BEST_LINE_H }
+        }
+
     /** Current season and time of day. Follows the distance shown in the HUD, so changes land on its 5 and 10 km marks. */
     val environment: EnvState
         get() = env.at(engine?.distance ?: 0f)
@@ -165,7 +177,9 @@ class GameViewModel(
             val dt = ((nowNanos - lastFrameNanos) / FRAME_NANOS).coerceAtMost(GC.MAX_DT)
             // Road Fighter style: the car always drives forward unless braking.
             input.accelerate = !input.brake
+            val before = engine.distance
             engine.step(input, dt, events)
+            if (bestMeters > 0 && before < bestMeters && engine.distance >= bestMeters) announceBest(engine)
             if (shakeFrames > 0) shakeFrames = maxOf(0f, shakeFrames - dt)
             if (flashAlpha > 0) flashAlpha = maxOf(0f, flashAlpha - GC.FLASH_DECAY * dt)
             popup?.let { it.life -= dt; if (it.life <= 0) popup = null }
@@ -176,6 +190,13 @@ class GameViewModel(
         if (lastFrameNanos != 0L) updateCrashScene((nowNanos - lastFrameNanos) / FRAME_NANOS)
         lastFrameNanos = nowNanos
         frame++
+    }
+
+    private fun announceBest(e: GameEngine) {
+        if (e.isGameOver) return
+        popup = Popup(PopupKind.NewBest, 0, e.player.x, e.player.y)
+        audio.heal()
+        haptics.play(HapticPattern.Heal)
     }
 
     private fun updateCrashScene(frames: Float) {

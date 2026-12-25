@@ -101,6 +101,7 @@ class AppViewModel(
         session.onAutosave = ::saveRun
         session.onRunEnded = ::recordRun
         session.onCoinsEarned = ::bankCoins
+        session.bestMeters = bests.getValue(session.level)
         runEnded = false
         run = session
         paused = false

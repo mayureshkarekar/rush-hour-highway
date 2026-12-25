@@ -31,13 +31,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,6 +74,7 @@ private fun Popup.label(): Pair<String, Color> = when (kind) {
     PopupKind.Recovered -> "FULLY RECOVERED" to Color(0xFF00E676)
     PopupKind.Partial -> "+$amount HP" to Color(0xFF00E676)
     PopupKind.NearMiss -> "+$amount m" + (if (combo == 1) " +1 coin" else " +$combo coins") to Color(0xFFFFD23F)
+    PopupKind.NewBest -> "NEW BEST!" to Color(0xFF00E676)
     PopupKind.ClearLane -> "CLEAR LANE!" to Color(0xFFFFEB3B)
 }
 
@@ -114,33 +119,18 @@ fun GameScreen(
             val shakeX = if (session.shakeFrames > 0) (Random.nextFloat() - 0.5f) * 2 * GC.SHAKE_INTENSITY else 0f
             val shakeY = if (session.shakeFrames > 0) (Random.nextFloat() - 0.5f) * 2 * GC.SHAKE_INTENSITY else 0f
             val crash = session.crashProgress
+            val bestY = session.bestLineY
             val zoom = 1 + GC.CRASH_SCENE_ZOOM * easeOut(crash ?: 0f)
             scale(s * zoom, s * zoom, pivot = zoomPivot(engine.player.x * s, engine.player.y * s, s, zoom)) {
                 translate(shakeX, shakeY) {
-                    drawWorld(engine, session.environment, engine.stats.elapsedSeconds, vehicle, paint, steady = reduceFlashing, crash = crash)
+                    drawWorld(engine, session.environment, engine.stats.elapsedSeconds, vehicle, paint, steady = reduceFlashing, crash = crash, bestLineY = bestY)
                     session.popup?.let { p ->
                         val (text, color) = p.label()
                         val progress = 1 - p.life / GC.POPUP_FRAMES
                         val alpha = minOf(1f, p.life / (GC.POPUP_FRAMES * 0.35f))
-                        val layout = measurer.measure(
-                            text,
-                            androidx.compose.ui.text.TextStyle(
-                                fontFamily = popupFont, fontSize = 11.sp, color = color,
-                                shadow = Shadow(Color.Black, Offset(2f, 2f), 0f),
-                            ),
-                        )
-                        // Text is measured in screen px; undo the world scale so it stays crisp-sized.
-                        scale(1 / s, 1 / s, pivot = Offset(p.x, p.y + GC.POPUP_OFFSET_Y - progress * GC.POPUP_RISE)) {
-                            drawText(
-                                layout,
-                                topLeft = Offset(
-                                    p.x - layout.size.width / 2f,
-                                    p.y + GC.POPUP_OFFSET_Y - progress * GC.POPUP_RISE - layout.size.height / 2f,
-                                ),
-                                alpha = alpha,
-                            )
-                        }
+                        drawLabel(measurer, popupFont, s, text, color, p.x, p.y + GC.POPUP_OFFSET_Y - progress * GC.POPUP_RISE, alpha)
                     }
+                    if (bestY != null && crash == null) drawLabel(measurer, popupFont, s, "YOUR BEST", Pixel.Accent, engine.worldW / 2, bestY - GC.BEST_LINE_H * 1.5f)
                 }
             }
             if (session.flashAlpha > 0) drawCrashGlow(session.flashAlpha)
@@ -154,6 +144,17 @@ fun GameScreen(
             Countdown(session)
             TouchControls(session.controls)
         }
+    }
+}
+
+/** Text centred on ([x], [y]) in the world. It is measured in screen px, so the world [scale] is undone to keep it crisp. */
+private fun DrawScope.drawLabel(measurer: TextMeasurer, font: FontFamily, scale: Float, text: String, color: Color, x: Float, y: Float, alpha: Float = 1f) {
+    val layout = measurer.measure(
+        text,
+        TextStyle(fontFamily = font, fontSize = 11.sp, color = color, shadow = Shadow(Color.Black, Offset(2f, 2f), 0f)),
+    )
+    scale(1 / scale, 1 / scale, pivot = Offset(x, y)) {
+        drawText(layout, topLeft = Offset(x - layout.size.width / 2f, y - layout.size.height / 2f), alpha = alpha)
     }
 }
 
