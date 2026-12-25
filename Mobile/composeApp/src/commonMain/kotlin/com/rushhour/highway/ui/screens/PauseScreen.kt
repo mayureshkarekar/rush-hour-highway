@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.rushhour.highway.ui.components.PixelButton
+import com.rushhour.highway.ui.components.PixelIcon
 import com.rushhour.highway.ui.components.PixelConfirmDialog
 import com.rushhour.highway.ui.components.PixelPanel
 import com.rushhour.highway.ui.components.menuWidth
@@ -36,11 +37,11 @@ fun PauseOverlay(onResume: () -> Unit, onRestart: () -> Unit, onHome: () -> Unit
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("PAUSED", style = MaterialTheme.typography.headlineMedium, color = Pixel.Accent)
                 Spacer(Modifier.height(24.dp))
-                PixelButton("Resume", onResume, Modifier.fillMaxWidth(), color = Pixel.Primary)
+                PixelButton("Resume", onResume, Modifier.fillMaxWidth(), color = Pixel.Primary, icon = PixelIcon.Play)
                 Spacer(Modifier.height(14.dp))
-                PixelButton("Restart", { confirmRestart = true }, Modifier.fillMaxWidth())
+                PixelButton("Restart", { confirmRestart = true }, Modifier.fillMaxWidth(), icon = PixelIcon.Restart)
                 Spacer(Modifier.height(14.dp))
-                PixelButton("Home", onHome, Modifier.fillMaxWidth())
+                PixelButton("Home", onHome, Modifier.fillMaxWidth(), icon = PixelIcon.Home)
             }
         }
     }

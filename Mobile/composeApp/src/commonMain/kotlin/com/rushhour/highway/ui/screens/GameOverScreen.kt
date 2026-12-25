@@ -15,6 +15,7 @@ import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.ui.format.formatDistance
 import com.rushhour.highway.ui.format.formatRunTime
 import com.rushhour.highway.ui.components.PixelButton
+import com.rushhour.highway.ui.components.PixelIcon
 import com.rushhour.highway.ui.components.PixelPanel
 import com.rushhour.highway.ui.components.PixelRow
 import com.rushhour.highway.ui.components.PixelScreen
@@ -60,10 +61,10 @@ fun GameOverScreen(
             }
         }
         Spacer(Modifier.height(24.dp))
-        PixelButton("Play Again", onPlayAgain, color = Pixel.Primary)
+        PixelButton("Play Again", onPlayAgain, color = Pixel.Primary, icon = PixelIcon.Restart)
         Spacer(Modifier.height(14.dp))
-        PixelButton("Shop", onShop)
+        PixelButton("Shop", onShop, icon = PixelIcon.Coin)
         Spacer(Modifier.height(14.dp))
-        PixelButton("Home", onHome)
+        PixelButton("Home", onHome, icon = PixelIcon.Home)
     }
 }

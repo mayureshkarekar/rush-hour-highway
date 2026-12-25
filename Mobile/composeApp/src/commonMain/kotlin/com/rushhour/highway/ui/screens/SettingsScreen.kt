@@ -21,6 +21,7 @@ import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
 import com.rushhour.highway.ui.components.PixelButton
+import com.rushhour.highway.ui.components.PixelIcon
 import com.rushhour.highway.ui.components.PixelChip
 import com.rushhour.highway.ui.components.PixelPanel
 import com.rushhour.highway.ui.components.menuWidth
@@ -44,7 +45,7 @@ fun SettingsScreen(settings: GameSettings, onChange: (GameSettings) -> Unit, onB
             }
         }
         Spacer(Modifier.height(20.dp))
-        PixelButton("Back", onBack)
+        PixelButton("Back", onBack, icon = PixelIcon.Back)
     }
 }
 

@@ -19,6 +19,7 @@ import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.ui.format.formatDistance
 import com.rushhour.highway.ui.components.CoinCount
 import com.rushhour.highway.ui.components.PixelButton
+import com.rushhour.highway.ui.components.PixelIcon
 import com.rushhour.highway.ui.components.PixelScreen
 import com.rushhour.highway.ui.theme.Pixel
 
@@ -40,22 +41,22 @@ fun HomeScreen(
         Text("BEST ${formatDistance(bestMeters.toDouble(), unit)}", style = MaterialTheme.typography.bodyLarge, color = Pixel.TextDim)
         Spacer(Modifier.height(28.dp))
         if (canResume) {
-            PixelButton("Resume", onResume, color = Pixel.Primary)
+            PixelButton("Resume", onResume, color = Pixel.Primary, icon = PixelIcon.Play)
             Spacer(Modifier.height(14.dp))
         }
-        PixelButton("New Game", onNewGame, color = if (canResume) Pixel.Panel else Pixel.Primary)
+        PixelButton("New Game", onNewGame, color = if (canResume) Pixel.Panel else Pixel.Primary, icon = PixelIcon.Car)
         Spacer(Modifier.height(14.dp))
-        PixelButton("Shop", onShop)
+        PixelButton("Shop", onShop, icon = PixelIcon.Coin)
         Spacer(Modifier.height(14.dp))
-        PixelButton("How to Play", onHowToPlay)
+        PixelButton("How to Play", onHowToPlay, icon = PixelIcon.Help)
         Spacer(Modifier.height(14.dp))
-        PixelButton("Settings", onSettings)
+        PixelButton("Settings", onSettings, icon = PixelIcon.Gear)
     }
     // Wallet and Exit, top right.
     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), contentAlignment = Alignment.TopEnd) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             CoinCount(coins)
-            if (onExit != null) PixelButton("Exit", onExit, Modifier.size(width = 84.dp, height = 48.dp))
+            if (onExit != null) PixelButton("Exit", onExit, Modifier.size(52.dp), icon = PixelIcon.Exit, iconOnly = true)
         }
     }
 }

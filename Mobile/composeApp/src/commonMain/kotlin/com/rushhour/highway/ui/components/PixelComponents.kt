@@ -28,6 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,6 +49,10 @@ fun PixelButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier.menuWidth(),
     color: Color = Pixel.Panel,
+    /** Shown at the left edge, so the icons of a menu line up. */
+    icon: PixelIcon? = null,
+    /** Shows only [icon]; [text] is then read out by screen readers. */
+    iconOnly: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -59,10 +66,14 @@ fun PixelButton(
                 .offset(shift, shift)
                 .background(color, RectangleShape)
                 .border(3.dp, Pixel.Border, RectangleShape)
-                .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+                .then(if (iconOnly) Modifier.semantics { contentDescription = text } else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Pixel.Text)
+            if (icon != null) {
+                PixelIconImage(icon, if (iconOnly) Modifier else Modifier.align(Alignment.CenterStart).padding(start = 16.dp))
+            }
+            if (!iconOnly) Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Pixel.Text)
         }
     }
 }

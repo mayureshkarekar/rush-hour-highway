@@ -4,7 +4,7 @@ _Last updated: 2026-12-25_
 
 ## Current state
 - Mobile app (`Mobile/`): all screens and navigation from `APP_FLOW.md` done; pixel theme and font bundled.
-- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 200 unit tests.
+- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 201 unit tests.
 - Gameplay additions: 3-2-1 countdown before traffic, cars overtake trucks, reposition after 3 crashes in 5 s (APP_FLOW §6).
 - UI: exit confirmation (Back on Home + Exit button), new control layout (◀ BRK … NOS ▶), drawn pause icon.
 - Android: sound + vibration via `AndroidFeedback.kt`. Engine tone reworked to a soft hum; user to confirm it sounds right.
@@ -23,6 +23,7 @@ _Last updated: 2026-12-25_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-25: pixel icons on all menu buttons, drawn as text grids in `ui/components/PixelIcons.kt`.
 - 2026-12-25: near miss = close cut only (swerve out late, or cut in after passing); coins in groups of 1/3/5, mostly 1; wallet and Exit at the top right of Home. A bot now earns about 20 coins a minute (was 35); shop prices unchanged.
 - 2026-12-25: shop: 5 cars, 6 colours, 3 extra scenes (Desert, Beach, Blossom), bought with wallet coins. A bot earns about 35 coins a minute without chasing them; everything costs 4,060. To add an item: `Shop.kt` + price in `ShopConfig` + drawing in `GameRenderer`; never rename an item (names are stored). Saved-run format is version 4; version 3 still loads.
 - 2026-12-25: coins + wallet, near-miss coins with combo, difficulty that keeps rising, crash scene, "only x from your best". Tests: `CoinTest`, `RisingDifficultyTest`. Saved-run format is now version 3.
