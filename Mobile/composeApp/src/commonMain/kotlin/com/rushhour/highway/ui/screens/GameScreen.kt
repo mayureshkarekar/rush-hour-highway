@@ -133,7 +133,8 @@ fun GameScreen(
                         val alpha = minOf(1f, p.life / (GC.POPUP_FRAMES * 0.35f))
                         drawLabel(measurer, popupFont, s, text, color, p.x, p.y + GC.POPUP_OFFSET_Y - progress * GC.POPUP_RISE, alpha)
                     }
-                    if (bestY != null && crash == null) drawLabel(measurer, popupFont, s, "YOUR BEST", Pixel.Accent, engine.worldW / 2, bestY - GC.BEST_LINE_H * 1.5f)
+                    // Gone before the line reaches the car, where "NEW BEST!" pops up.
+                    if (bestY != null && bestY < engine.player.y - engine.player.h * 2) drawLabel(measurer, popupFont, s, "YOUR BEST", Pixel.Accent, engine.worldW / 2, bestY - GC.BEST_LINE_H * 1.5f)
                 }
             }
             if (session.flashAlpha > 0) drawCrashGlow(session.flashAlpha)

@@ -64,8 +64,8 @@ private fun MissionItem(m: Mission, unit: DistanceUnit) {
 /** Short list for the pause panel. */
 @Composable
 fun MissionSummary(board: MissionBoard, unit: DistanceUnit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (m in board.all) Column {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        for (m in board.all) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(missionText(m, unit), style = MaterialTheme.typography.bodyMedium, color = Pixel.Text)
             Text(if (m.done) "DONE" else missionProgress(m, unit), style = MaterialTheme.typography.bodyMedium, color = if (m.done) Pixel.Good else Pixel.TextDim)
         }

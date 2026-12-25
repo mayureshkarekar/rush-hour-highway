@@ -4,7 +4,7 @@ _Last updated: 2026-12-25_
 
 ## Current state
 - Mobile app (`Mobile/`): all screens and navigation from `APP_FLOW.md` done; pixel theme and font bundled.
-- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 209 unit tests.
+- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 231 unit tests.
 - Gameplay additions: 3-2-1 countdown before traffic, cars overtake trucks, reposition after 3 crashes in 5 s (APP_FLOW §6).
 - UI: exit confirmation (Back on Home + Exit button), new control layout (◀ BRK … NOS ▶), drawn pause icon.
 - Android: sound + vibration via `AndroidFeedback.kt`. Engine tone reworked to a soft hum; user to confirm it sounds right.
@@ -15,7 +15,7 @@ _Last updated: 2026-12-25_
 ## Next steps
 1. Restore `GAME_SPEC.md` (deleted with the web files) and put it at the root; `Mobile/README.md` and `Mobile/APP_FLOW.md` link to `../GAME_SPEC.md`.
 2. Add GitHub Actions CI (tests + Android build).
-3. Open review items: missions, best score per level, scene banners, music, night/winter/evening looks, keep the screen on.
+3. Open review items: countdown when resuming, bonus for Hard, guided first run, music, night/winter/evening looks, keep the screen on.
 4. iOS sound (AVAudioEngine) and hiding the status bar — `MainViewController.kt`.
 5. Play Store prep: release signing, R8, versionCode/versionName, store assets, privacy policy.
 
@@ -23,6 +23,7 @@ _Last updated: 2026-12-25_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-25: best score per level (the old shared one went to the level in use), best-distance line, scene banners (+5 coins), missions and daily challenge. `App` now needs a `Calendar` from each platform. Never rename a `Goal` (names are stored).
 - 2026-12-25: shop prices raised: cars 500-1,500, colours 200-1,000, scenes 1,500-4,500; everything costs 15,750 (about 13 hours at the bot's 20 coins a minute).
 - 2026-12-25: coins go into the wallet as they are earned. A saved run remembers how many (`SavedRun.coinsBanked`, format version 5; 3 and 4 still load).
 - 2026-12-25: one round coin drawing (`PixelIcon.Coin`) for the road, counters, prices and Shop button.
