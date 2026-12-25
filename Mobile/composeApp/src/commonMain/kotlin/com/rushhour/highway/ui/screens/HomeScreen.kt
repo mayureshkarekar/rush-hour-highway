@@ -22,6 +22,7 @@ fun HomeScreen(
     unit: DistanceUnit,
     onResume: () -> Unit,
     onNewGame: () -> Unit,
+    onShop: () -> Unit,
     onHowToPlay: () -> Unit,
     onSettings: () -> Unit,
     /** Shown only where the platform can close the app (Android). */
@@ -37,6 +38,8 @@ fun HomeScreen(
             Spacer(Modifier.height(14.dp))
         }
         PixelButton("New Game", onNewGame, color = if (canResume) Pixel.Panel else Pixel.Primary)
+        Spacer(Modifier.height(14.dp))
+        PixelButton("Shop", onShop)
         Spacer(Modifier.height(14.dp))
         PixelButton("How to Play", onHowToPlay)
         Spacer(Modifier.height(14.dp))

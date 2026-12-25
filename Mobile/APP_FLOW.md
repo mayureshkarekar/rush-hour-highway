@@ -12,6 +12,7 @@ Splash ──► Home ──► Game ──► Pause ──► (Resume → Game 
             │ ▲        │
             │ │        └──► Game Over ──► (Play Again → Game | Home)
             │ └─────────────────────────────────────┘
+            ├──► Shop ──► (tap item → confirm → bought) ──► Home      (also from Game Over)
             ├──► How to Play ──► Home
             ├──► Settings    ──► Home
             └──► Exit (Android) ──► confirm ──► app closes
@@ -22,12 +23,13 @@ Splash ──► Home ──► Game ──► Pause ──► (Resume → Game 
 | # | Screen | Contents | Behaviour / navigation |
 |---|---|---|---|
 | 1 | **Splash** | • Game logo<br>• Small vintage progress bar: segmented 8-bit blocks filling one at a time | Loads settings, best score and saved run → **Home** automatically |
-| 2 | **Home** | • **Resume** (only if an unfinished run exists)<br>• **New Game**<br>• **How to Play**<br>• **Settings**<br>• **Exit** (Android only) | Resume → Game (continue saved run)<br>New Game → Game (fresh run; saved run discarded)<br>Exit or system Back → **confirm dialog** ("Exit the game?" Yes / No); Yes closes the app |
+| 2 | **Home** | • **Resume** (only if an unfinished run exists)<br>• **New Game**<br>• **Shop**<br>• **How to Play**<br>• **Settings**<br>• **Exit** (Android only) | Resume → Game (continue saved run)<br>New Game → Game (fresh run; saved run discarded)<br>Exit or system Back → **confirm dialog** ("Exit the game?" Yes / No); Yes closes the app |
+| 2c | **Shop** | Wallet, and tabs **Cars**, **Colours**, **Scenes**. Each item shows a picture and its price, "In use" / "Tap to use", or On / Off for scenes. Too expensive: price greyed out | Tap a price → **confirm dialog** ("Buy X for N coins?"); a bought item is used at once<br>Tap an owned item → use it (scenes switch on or off)<br>Back → Home |
 | 2a | **How to Play** | Goal, touch controls (Left, Brake, Nitro, Right; the car drives itself), health packs, nitro, near misses, traffic types, changing seasons/time | Back → Home |
 | 2b | **Settings** | • Sound: On / Off (default On)<br>• Vibration: On / Off (default On)<br>• Less flashing: On / Off (default Off): no crash glow, and the protected car fades instead of blinking<br>• Season: **Automatic** (default) / Summer / Winter / Autumn / Rainy<br>• Time: **Automatic** (default) / Morning / Evening / Night<br>• Distance Unit: Kilometers / Meters (default Meters) | Saved instantly. Back → Home |
 | 3 | **Game** | Road, traffic, health & nitro bars, distance (chosen unit), pause button (two bars, top right), touch controls: ◀ and BRK bottom-left, NOS and ▶ bottom-right, 20dp apart. A button stays held until the finger lifts, even off the button; sliding from one arrow to the other changes direction. Status bar hidden (Android) | Pause button or app backgrounded → **Pause** (no idle auto-pause)<br>Health 0 → **Game Over**<br>Run state saved continuously for Resume |
 | 4 | **Pause** | • Resume<br>• Restart<br>• Home | Resume → Game<br>Restart → **confirm dialog** ("Restart? Current run will be lost." Yes / No) → new run<br>Home → Home (run kept → Resume shown) |
-| 5 | **Game Over** | • Distance<br>• Time<br>• Near misses<br>• Coins earned and total<br>• All-time best (+ "NEW BEST!" badge, or "ONLY x FROM YOUR BEST!" within 20%) | Play Again → new run<br>Home → Home (no Resume; saved run cleared) |
+| 5 | **Game Over** | • Distance<br>• Time<br>• Near misses<br>• Coins earned and total<br>• All-time best (+ "NEW BEST!" badge, or "ONLY x FROM YOUR BEST!" within 20%) | Play Again → new run<br>Shop → Shop<br>Home → Home (no Resume; saved run cleared) |
 
 ## 3. Resume rules
 
@@ -46,6 +48,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 |---|---|
 | Home | Asks "Exit the game?" (Back again dismisses) |
 | How to Play, Settings, Game Over | → Home |
+| Shop | Dismisses the "Buy?" question, otherwise → Home |
 | Game | Pause; Back again resumes |
 
 ## 4. Theme
@@ -72,7 +75,8 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | A 3-2-1-GO! countdown starts every new run (the car already drives); traffic and obstacles start on GO. Not on Resume | 3 s (`TRAFFIC_START_DELAY_S`) |
 | After a crash the car blinks and is unhurt for 2 s, driving through what it hit; one vehicle never hits twice in a row | `INVULN_FRAMES`, `TrafficCar.ghost` |
 | Crashes glow red at the screen edges only | `FLASH_*` |
-| Coins: a row of 5 in the middle of an open lane every 60-140 m, 1 coin each. The wallet gets them when the run ends or is replaced (New Game, Restart). Nothing to buy yet: meant for unlocking vehicles, colours and scenes | `COIN*`, `GameRepository.coins()` |
+| Coins: a row of 5 in the middle of an open lane every 60-140 m, 1 coin each. The wallet gets them when the run ends or is replaced (New Game, Restart). Spent in the shop | `COIN*`, `GameRepository.coins()` |
+| Shop: looks only, every car is the same size and speed. Scenes that are on come first in a new run, in random order, then the standard route; a saved run keeps its route | `ShopConfig`, `Shop.kt`, `Garage` |
 | Near miss: +15 m and as many coins as the combo. The combo grows with each near miss within 5 s, up to x5; a crash ends it. Coins and combo need some steering since the last near miss, so parking beside traffic earns only the 15 m | `NM_*`, `COMBO_*` |
 | Difficulty keeps rising with distance (half strength at 6 km, never quite full): up to +45% top speed, 2.2x weavers, 3 more vehicles at once. Obstacles don't increase | `RAMP_*` |
 | Fatal crash: the result is recorded at once, then a 2 s scene (zoom, spinning wreck, fire, "WRECKED!"); a tap skips it after 0.5 s; Back or leaving the app goes to Game Over | `CRASH_SCENE_*` |

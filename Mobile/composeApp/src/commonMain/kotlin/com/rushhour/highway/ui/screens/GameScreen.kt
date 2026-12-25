@@ -54,6 +54,8 @@ import com.rushhour.highway.domain.port.Haptics
 import com.rushhour.highway.presentation.PopupKind
 import com.rushhour.highway.presentation.GameViewModel
 import com.rushhour.highway.presentation.Popup
+import com.rushhour.highway.domain.model.Paint
+import com.rushhour.highway.domain.model.Vehicle
 import com.rushhour.highway.ui.components.CoinCount
 import com.rushhour.highway.ui.components.PixelStatusBar
 import com.rushhour.highway.ui.game.GameRenderer.drawCrashGlow
@@ -77,6 +79,8 @@ fun GameScreen(
     unit: DistanceUnit,
     seasonSetting: SeasonSetting,
     timeSetting: TimeSetting,
+    vehicle: Vehicle,
+    paint: Paint,
     reduceFlashing: Boolean,
     paused: Boolean,
     audio: GameAudio,
@@ -113,7 +117,7 @@ fun GameScreen(
             val zoom = 1 + GC.CRASH_SCENE_ZOOM * easeOut(crash ?: 0f)
             scale(s * zoom, s * zoom, pivot = zoomPivot(engine.player.x * s, engine.player.y * s, s, zoom)) {
                 translate(shakeX, shakeY) {
-                    drawWorld(engine, session.environment, engine.stats.elapsedSeconds, steady = reduceFlashing, crash = crash)
+                    drawWorld(engine, session.environment, engine.stats.elapsedSeconds, vehicle, paint, steady = reduceFlashing, crash = crash)
                     session.popup?.let { p ->
                         val (text, color) = p.label()
                         val progress = 1 - p.life / GC.POPUP_FRAMES

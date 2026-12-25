@@ -19,6 +19,8 @@ class GameEngine(
     worldH: Float,
     private val rng: Random = Random.Default,
     val level: Difficulty = Difficulty.Normal,
+    /** Scenes in driving order. Visual only. */
+    val route: List<Zone> = ZoneMap.ORDER,
 ) {
 
     var worldW = worldW; private set
@@ -50,8 +52,8 @@ class GameEngine(
     private var lastMilestone = 0
     /** Road actually driven. Near-miss bonus counts for the score but must not make the road itself jump. */
     val roadPosition get() = distance - stats.nearMissBonus
-    /** Current zone (City, Village, Jungle, Bridge, Hills). */
-    val zone get() = ZoneMap.zoneAt(roadPosition)
+    /** Current scene. */
+    val zone get() = ZoneMap.zoneAt(roadPosition, route)
     /** 0 = three lanes, 1 = two lanes, at the player's position. */
     val narrow get() = ZoneMap.narrowAt(roadPosition)
     /** Road position at screen row [y]: rows above the player are further along the road. */
@@ -134,7 +136,7 @@ class GameEngine(
             packs += HealthPack(laneCenter(openLanesAtY(GC.PACK_SPAWN_Y).random(rng)), GC.PACK_SPAWN_Y)
         }
 
-        val z = ZoneMap.zoneAt(distanceAtY(GC.S_SPAWN_Y)) // zone where new scenery appears
+        val z = ZoneMap.zoneAt(distanceAtY(GC.S_SPAWN_Y), route) // zone where new scenery appears
         val dense = if (z == Zone.Jungle) GC.JUNGLE_DENSITY else 1f
         val cap = if (z == Zone.Jungle) GC.MAX_SCENERY * GC.JUNGLE_CAP_MULT else GC.MAX_SCENERY
         if (z != Zone.Bridge && scenery.size < cap && rng.nextFloat() < GC.SCENERY_CHANCE * dense * dt) spawnScenery(z)
@@ -285,7 +287,7 @@ class GameEngine(
         repeat(GC.S_RETRIES) {
             val type = pickScenery(zone) ?: return
             val w = randomSize(type.minW, type.extraW)
-            val h = if (type == SceneryType.Tree) w else randomSize(type.minH, type.extraH)
+            val h = if (type == SceneryType.Tree || type == SceneryType.CherryTree) w else randomSize(type.minH, type.extraH)
             val left = rng.nextBoolean()
             val overhang = if (type == SceneryType.Person) 0f else w * GC.S_OVERHANG
             val gap = if (type == SceneryType.Person) GC.PERSON_CURB_GAP else GC.S_SIDE_PADDING_MOBILE
@@ -310,7 +312,7 @@ class GameEngine(
             val color = when (type) {
                 SceneryType.Building -> GC.BUILDING_COLORS[rng.nextInt(GC.BUILDING_COLORS.size)]
                 SceneryType.House, SceneryType.Cottage -> GC.HOUSE_COLORS[rng.nextInt(GC.HOUSE_COLORS.size)]
-                SceneryType.Person -> GC.SHIRT_COLORS[rng.nextInt(GC.SHIRT_COLORS.size)]
+                SceneryType.Person, SceneryType.Umbrella -> GC.SHIRT_COLORS[rng.nextInt(GC.SHIRT_COLORS.size)]
                 else -> 0L
             }
             scenery += SceneryItem(x, y, type, w, h, color, GC.ROOF_COLORS[rng.nextInt(GC.ROOF_COLORS.size)]).apply {
@@ -556,12 +558,12 @@ class GameEngine(
     fun snapshot() = RunSnapshot(
         worldW, worldH, level, distance, roadOffset, lastMilestone, nextObstacleAt, nextCoinsAt, spawnsSinceTruck, narrowWarned, combo, comboLeft,
         recentCrashes.toList(), player.state(), stats.state(),
-        traffic.map { it.state() }, obstacles.map { it.state() }, packs.map { it.state() }, coins.map { it.state() }, scenery.map { it.state() },
+        traffic.map { it.state() }, obstacles.map { it.state() }, packs.map { it.state() }, coins.map { it.state() }, scenery.map { it.state() }, route,
     )
 
     companion object {
         /** Continues a saved run; call [resize] afterwards if the screen has another size now. */
-        fun restore(s: RunSnapshot, rng: Random = Random.Default) = GameEngine(s.worldW, s.worldH, rng, s.level).apply {
+        fun restore(s: RunSnapshot, rng: Random = Random.Default) = GameEngine(s.worldW, s.worldH, rng, s.level, s.route).apply {
             distance = s.distance
             roadOffset = s.roadOffset
             lastMilestone = s.lastMilestone

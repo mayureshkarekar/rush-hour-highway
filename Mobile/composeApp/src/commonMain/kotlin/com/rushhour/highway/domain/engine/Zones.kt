@@ -1,7 +1,9 @@
 package com.rushhour.highway.domain.engine
 
-/** Stretches of road the run passes through, in this order, then repeats. */
-enum class Zone(val label: String) { City("CITY"), Village("VILLAGE"), Jungle("JUNGLE"), Bridge("BRIDGE"), Hills("HILLS") }
+import kotlin.math.floor
+
+/** Scenes along the road. Every run passes through [ZoneMap.ORDER]; the others are unlocked in the shop. */
+enum class Zone { City, Village, Jungle, Bridge, Hills, Desert, Beach, Blossom }
 
 /** The side of the road whose outer lane closes. */
 enum class Side { Left, Right }
@@ -10,31 +12,21 @@ enum class Side { Left, Right }
 data class Narrowing(val start: Float, val end: Float, val side: Side)
 
 object ZoneMap {
-    /** Zones in driving order, with their lengths in meters. */
-    val ORDER = Zone.entries.map { it to ZoneConfig.ZONE_M }
-    val CYCLE_M = ORDER.sumOf { it.second.toDouble() }.toFloat()
+    /** The standard route, in driving order; it repeats. Each scene lasts [ZoneConfig.ZONE_M]. */
+    val ORDER = listOf(Zone.City, Zone.Village, Zone.Jungle, Zone.Bridge, Zone.Hills)
+    /** Lane closures repeat after this many meters, whatever the route: every scene has them in the same places. */
+    val CYCLE_M = ORDER.size * ZoneConfig.ZONE_M
 
     private fun local(d: Float): Float = ((d % CYCLE_M) + CYCLE_M) % CYCLE_M
 
-    fun zoneAt(d: Float): Zone {
-        var x = local(d)
-        for ((z, len) in ORDER) { if (x < len) return z; x -= len }
-        return ORDER.last().first
-    }
+    fun zoneAt(d: Float, route: List<Zone> = ORDER): Zone = phaseAt(d, route).from
 
     /** Zone mix at [d]: the last [ZoneConfig.BLEND_M] meters of a zone fade into the next one. */
-    fun phaseAt(d: Float): Phase<Zone> {
-        var x = local(d)
-        for ((i, pair) in ORDER.withIndex()) {
-            val (z, len) = pair
-            if (x < len) {
-                val next = ORDER[(i + 1) % ORDER.size].first
-                val t = ((x - (len - ZoneConfig.BLEND_M)) / ZoneConfig.BLEND_M).coerceIn(0f, 1f)
-                return Phase(z, next, t)
-            }
-            x -= len
-        }
-        return Phase(ORDER.last().first, ORDER.first().first, 0f)
+    fun phaseAt(d: Float, route: List<Zone> = ORDER): Phase<Zone> {
+        val i = floor(d / ZoneConfig.ZONE_M).toInt()
+        val into = d - i * ZoneConfig.ZONE_M
+        val t = ((into - (ZoneConfig.ZONE_M - ZoneConfig.BLEND_M)) / ZoneConfig.BLEND_M).coerceIn(0f, 1f)
+        return Phase(route[i.mod(route.size)], route[(i + 1).mod(route.size)], t)
     }
 
     /** Two-lane stretches of one zone cycle in driving order, closing the right and left lane in turn. */

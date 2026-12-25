@@ -22,6 +22,7 @@ import com.rushhour.highway.ui.screens.HomeScreen
 import com.rushhour.highway.ui.screens.HowToPlayScreen
 import com.rushhour.highway.ui.screens.PauseOverlay
 import com.rushhour.highway.ui.screens.SettingsScreen
+import com.rushhour.highway.ui.screens.ShopScreen
 import com.rushhour.highway.ui.screens.SplashScreen
 import com.rushhour.highway.ui.theme.PixelTheme
 
@@ -70,6 +71,7 @@ fun App(
                     unit = vm.settings.distanceUnit,
                     onResume = vm::resumeSavedRun,
                     onNewGame = vm::newGame,
+                    onShop = vm::openShop,
                     onHowToPlay = vm::openHowToPlay,
                     onSettings = vm::openSettings,
                     onExit = if (controller.exitApp != null) vm::requestExit else null,
@@ -83,12 +85,22 @@ fun App(
                     onBack = vm::backToHome,
                 )
 
+                Screen.Shop -> ShopScreen(
+                    coins = vm.coins,
+                    garage = vm.garage,
+                    status = vm::shopStatus,
+                    onItem = vm::onShopItem,
+                    onBack = vm::backToHome,
+                )
+
                 Screen.Game -> {
                     GameScreen(
                         session = vm.run,
                         unit = vm.settings.distanceUnit,
                         seasonSetting = vm.settings.season,
                         timeSetting = vm.settings.time,
+                        vehicle = vm.garage.vehicle,
+                        paint = vm.garage.paint,
                         reduceFlashing = vm.settings.reduceFlashing,
                         paused = vm.paused,
                         audio = audio,
@@ -118,9 +130,17 @@ fun App(
                         metersToBest = vm.metersToBest,
                         unit = vm.settings.distanceUnit,
                         onPlayAgain = vm::playAgain,
+                        onShop = vm::openShop,
                         onHome = vm::backToHome,
                     )
                 }
+            }
+            vm.pendingPurchase?.let { item ->
+                PixelConfirmDialog(
+                    message = "Buy ${item.label}\nfor ${item.price} coins?",
+                    onYes = vm::confirmPurchase,
+                    onNo = vm::cancelPurchase,
+                )
             }
             if (vm.showExitConfirm) {
                 PixelConfirmDialog(

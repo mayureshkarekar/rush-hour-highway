@@ -1,8 +1,5 @@
 package com.rushhour.highway.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +21,7 @@ import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
 import com.rushhour.highway.ui.components.PixelButton
+import com.rushhour.highway.ui.components.PixelChip
 import com.rushhour.highway.ui.components.PixelPanel
 import com.rushhour.highway.ui.components.menuWidth
 import com.rushhour.highway.ui.components.PixelScreen
@@ -58,7 +56,7 @@ private fun ToggleRow(label: String, on: Boolean, onToggle: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label.uppercase(), style = MaterialTheme.typography.titleMedium, color = Pixel.Text)
-        Chip(if (on) "ON" else "OFF", selected = on) { onToggle(!on) }
+        PixelChip(if (on) "ON" else "OFF", selected = on) { onToggle(!on) }
     }
 }
 
@@ -70,22 +68,8 @@ private fun <T> ChoiceRow(label: String, options: List<T>, selected: T, name: (T
         // Wraps manually in rows of 3 to stay readable on narrow phones.
         options.chunked(3).forEach { rowItems ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                rowItems.forEach { opt -> Chip(name(opt), selected = opt == selected) { onSelect(opt) } }
+                rowItems.forEach { opt -> PixelChip(name(opt), selected = opt == selected) { onSelect(opt) } }
             }
         }
     }
-}
-
-@Composable
-private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
-    Text(
-        text.uppercase(),
-        style = MaterialTheme.typography.bodyMedium,
-        color = if (selected) Pixel.Background else Pixel.Text,
-        modifier = Modifier
-            .background(if (selected) Pixel.Accent else Pixel.Background)
-            .border(2.dp, if (selected) Pixel.Accent else Pixel.TextDim)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-    )
 }

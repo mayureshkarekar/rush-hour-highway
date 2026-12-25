@@ -4,9 +4,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import com.rushhour.highway.domain.engine.Coin
 import com.rushhour.highway.domain.engine.DayTime
 import com.rushhour.highway.domain.engine.EnvState
@@ -16,6 +16,7 @@ import com.rushhour.highway.domain.engine.HealthPack
 import com.rushhour.highway.domain.engine.Obstacle
 import com.rushhour.highway.domain.engine.ObstacleType
 import com.rushhour.highway.domain.engine.Phase
+import com.rushhour.highway.domain.engine.SCENERY_MIX
 import com.rushhour.highway.domain.engine.SceneryItem
 import com.rushhour.highway.domain.engine.SceneryType
 import com.rushhour.highway.domain.engine.Season
@@ -24,6 +25,8 @@ import com.rushhour.highway.domain.engine.TrafficType
 import com.rushhour.highway.domain.engine.Zone
 import com.rushhour.highway.domain.engine.ZoneMap
 import com.rushhour.highway.domain.engine.overlaps
+import com.rushhour.highway.domain.model.Paint
+import com.rushhour.highway.domain.model.Vehicle
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
@@ -52,9 +55,9 @@ object GameRenderer {
     }
 
     /** [crash]: progress of the crash scene, null while driving. [steady]: the protected car fades instead of blinking. */
-    fun DrawScope.drawWorld(e: GameEngine, env: EnvState, timeSec: Float, steady: Boolean = false, crash: Float? = null) {
+    fun DrawScope.drawWorld(e: GameEngine, env: EnvState, timeSec: Float, vehicle: Vehicle, paint: Paint, steady: Boolean = false, crash: Float? = null) {
         val pal = palette(env.season)
-        val zp = ZoneMap.phaseAt(e.roadPosition)
+        val zp = ZoneMap.phaseAt(e.roadPosition, e.route)
         drawEnvironment(e, pal, zp, timeSec)
         val snow = env.season.weight(Season.Winter)
         e.scenery.forEach { drawScenery(it, pal, snow) }
@@ -65,9 +68,9 @@ object GameRenderer {
         val p = e.player
         val blinkHidden = crash == null && !steady && p.invuln > 0 && floor(p.invuln / 4).toInt() % 2 == 0
         val faded = crash == null && steady && p.invuln > 0
-        if (faded) drawContext.canvas.saveLayer(Rect(Offset(p.x, p.y), p.h * 2), Paint().apply { alpha = GC.GHOST_ALPHA })
-        if (crash != null) drawWreck(p.x, p.y, crash)
-        else if (!blinkHidden) drawVehicle(p.x, p.y, p.w, p.h, Color(GC.PLAYER_COLOR), TrafficType.Car, p.usingNitro)
+        if (faded) drawContext.canvas.saveLayer(Rect(Offset(p.x, p.y), p.h * 2), androidx.compose.ui.graphics.Paint().apply { alpha = GC.GHOST_ALPHA })
+        if (crash != null) drawWreck(p.x, p.y, vehicle, paint, crash)
+        else if (!blinkHidden) drawPlayerCar(p.x, p.y, vehicle, Color(paint.argb), p.usingNitro)
         if (faded) drawContext.canvas.restore()
 
         drawWeather(e, env.season, timeSec)
@@ -179,6 +182,36 @@ object GameRenderer {
         Zone.Jungle -> darken(mix(pal.grass, Color(0xFF14401A), 0.6f), 0.15f)
         Zone.Hills -> mix(pal.grass, Color(0xFF8A6A3E), 0.65f)
         Zone.Bridge -> Color(0xFF1F5E8C)
+        Zone.Desert -> dusted(Color(0xFFD9A860), pal)
+        Zone.Beach -> dusted(Color(0xFFEBD9A0), pal)
+        Zone.Blossom -> mix(pal.grass, Color(0xFF7DB06A), 0.5f)
+    }
+
+    /** Sand, lightly covered in winter. */
+    private fun dusted(sand: Color, pal: Palette) = mix(sand, Color.White, if (pal.grass.red > 0.8f) 0.35f else 0f)
+
+    /** Marks on the ground that scroll with the road: wind ripples, the shoreline, fallen petals. */
+    private fun DrawScope.drawGround(e: GameEngine, zp: Phase<Zone>, t: Float) {
+        val desert = zp.weight(Zone.Desert); val beach = zp.weight(Zone.Beach); val blossom = zp.weight(Zone.Blossom)
+        val scrolled = e.roadPosition / GC.DIST_MULT
+        val span = e.worldH + 40
+        fun marks(count: Int, salt: Int, draw: (Int, Float, Float) -> Unit) {
+            for (i in 0 until count) draw(i, hash(i, salt) * e.worldW, (hash(i, salt + 1) * span + scrolled) % span - 20)
+        }
+        if (desert > 0.01f) marks(46, 21) { i, x, y -> r(Color(0xFFB98544).copy(alpha = 0.55f * desert), x, y, 14f + hash(i, 23) * 16, 3f) }
+        if (beach > 0.01f) {
+            marks(40, 24) { _, x, y -> r(Color(0xFFCDB676).copy(alpha = 0.7f * beach), x, y, 5f, 3f) }
+            var y = -8f
+            while (y < e.worldH) { // the sea along the left edge, with waves washing in
+                val wave = 20f + 4f * floor(sin((y - scrolled % 100_000f) * 0.03f + t * 1.6f) * 2f)
+                r(Color(0xFF2E9CCA).copy(alpha = beach), 0f, y, wave, 8f)
+                r(Color.White.copy(alpha = 0.85f * beach), wave, y, 4f, 8f)
+                y += 8f
+            }
+        }
+        if (blossom > 0.01f) marks(110, 27) { i, x, y ->
+            r((if (i % 2 == 0) Color(0xFFFFB7D5) else Color(0xFFFFDCEA)).copy(alpha = 0.9f * blossom), x, y, 4f, 3f)
+        }
     }
 
     private fun roadFor(z: Zone, pal: Palette): Color = when (z) {
@@ -195,6 +228,7 @@ object GameRenderer {
         val rw = GC.ROAD_W
         r(zoneMix(zp) { groundFor(it, pal) }, 0f, 0f, e.worldW, h)
 
+        drawGround(e, zp, t)
         val water = zp.weight(Zone.Bridge)
         if (water > 0.01f) {
             // Scrolling ripples on the river.
@@ -273,6 +307,10 @@ object GameRenderer {
             SceneryType.Building -> drawBuilding(s, snow)
             SceneryType.Palm -> drawPalm(s, pal.bush)
             SceneryType.Rock -> drawRock(s, snow)
+            SceneryType.Cactus -> drawCactus(s)
+            SceneryType.CoconutPalm -> drawCoconutPalm(s)
+            SceneryType.Umbrella -> drawUmbrella(s)
+            SceneryType.CherryTree -> drawTree(s, Color(0xFFFF9CC4), snow)
         }
     }
 
@@ -300,6 +338,53 @@ object GameRenderer {
             val a = i * 1.2566f
             val ox = kotlin.math.cos(a) * s.w * 0.28f; val oy = kotlin.math.sin(a) * s.h * 0.22f
             drawCircle(if (i % 2 == 0) base else lighten(base, 0.12f), s.w * 0.22f, Offset(s.x + ox, s.y - s.h * 0.12f + oy))
+        }
+    }
+
+    private fun DrawScope.drawCactus(s: SceneryItem) {
+        val l = s.x - s.w / 2; val t = s.y - s.h / 2
+        val c = Color(0xFF3F8F46); val light = lighten(c, 0.2f)
+        r(Color.Black.copy(alpha = 0.2f), l + 4, t + s.h - 3, s.w, 5f)
+        r(c, s.x - 4, t, 8f, s.h)                                                  // trunk
+        r(c, l, t + s.h * 0.45f, s.w / 2, 5f); r(c, l, t + s.h * 0.2f, 5f, s.h * 0.25f + 5) // left arm
+        r(c, s.x, t + s.h * 0.6f, s.w / 2, 5f); r(c, l + s.w - 5, t + s.h * 0.35f, 5f, s.h * 0.25f + 5)
+        r(light, s.x - 2, t + 3, 2f, s.h - 6)
+        r(Color(0xFFFF6FA0), s.x - 2, t - 3, 4f, 4f)                               // flower
+    }
+
+    /** Seen from above: a ring of long leaves with coconuts in the middle. */
+    private fun DrawScope.drawCoconutPalm(s: SceneryItem) {
+        val leaf = Color(0xFF3DA35D)
+        for (i in 0 until 7) rotate(i * 51.4f + s.w, Offset(s.x, s.y)) {
+            r(Color.Black.copy(alpha = 0.18f), s.x, s.y + 1, s.w * 0.55f, 8f)
+            r(if (i % 2 == 0) leaf else darken(leaf, 0.2f), s.x, s.y - 4, s.w * 0.55f, 7f)
+            r(lighten(leaf, 0.3f), s.x + 4, s.y - 1, s.w * 0.45f, 1.5f)
+        }
+        r(Color(0xFF6B4226), s.x - 5, s.y - 4, 5f, 5f); r(Color(0xFF6B4226), s.x + 1, s.y, 5f, 5f)
+    }
+
+    /** Striped beach umbrella from above, beside a towel. */
+    private fun DrawScope.drawUmbrella(s: SceneryItem) {
+        val c = Color(s.color); val rad = s.w / 2
+        r(lighten(c, 0.6f), s.x + 2, s.y + 4, 13f, 24f)
+        drawCircle(Color.Black.copy(alpha = 0.2f), rad, Offset(s.x + 3, s.y + 4))
+        for (i in 0 until 8) drawArc(if (i % 2 == 0) c else Color.White, i * 45f, 45f, true, Offset(s.x - rad, s.y - rad), Size(rad * 2, rad * 2))
+        r(darken(c, 0.3f), s.x - 2, s.y - 2, 4f, 4f)
+    }
+
+    /** A small picture of a scene for the shop, filling a [w] x [h] spec px area. */
+    fun DrawScope.drawScenePreview(zone: Zone, w: Float, h: Float) {
+        val pal = seasonPalettes.getValue(Season.Summer)
+        r(groundFor(zone, pal), 0f, 0f, w, h)
+        r(CurbRed, w - 30, 0f, 4f, h)
+        r(roadFor(zone, pal), w - 26, 0f, 26f, h)
+        val kinds = SCENERY_MIX[zone].orEmpty().map { it.first }.filter { it != SceneryType.Person }
+        listOf(0.27f to 0.32f, 0.5f to 0.74f).forEachIndexed { i, (x, y) ->
+            val type = kinds.getOrNull(i % kinds.size.coerceAtLeast(1)) ?: return@forEachIndexed
+            val fit = minOf(1f, h * 0.55f / type.minH)
+            scale(fit, Offset(w * x, h * y)) {
+                drawScenery(SceneryItem(w * x, h * y, type, type.minW, type.minH, GC.SHIRT_COLORS[0], GC.ROOF_COLORS[0]), pal, 0f)
+            }
         }
     }
 
@@ -425,11 +510,11 @@ object GameRenderer {
     }
 
     /** The player's car spinning to a stop, scorched. */
-    private fun DrawScope.drawWreck(x: Float, y: Float, t: Float) {
+    private fun DrawScope.drawWreck(x: Float, y: Float, vehicle: Vehicle, paint: Paint, t: Float) {
         val spin = 1 - (1 - t) * (1 - t) * (1 - t)
         for (i in 0 until 4) r(Color(0x44000000), x - 14 + i * 7, y - 20 + i * 9, 10f, 10f) // skid marks
         rotate(GC.CRASH_SCENE_SPIN * spin, Offset(x, y)) {
-            drawVehicle(x, y, GC.P_W, GC.P_H, darken(Color(GC.PLAYER_COLOR), 0.45f * spin), TrafficType.Car, nitro = false)
+            drawPlayerCar(x, y, vehicle, darken(Color(paint.argb), 0.45f * spin), nitro = false)
         }
     }
 
@@ -562,6 +647,55 @@ object GameRenderer {
                 }
             }
         }
+        drawFlameAndLights(cx, cy, w, h, nitro)
+    }
+
+    /** The player's car in the chosen shape and colour; every shape fills the same space. */
+    fun DrawScope.drawPlayerCar(cx: Float, cy: Float, vehicle: Vehicle, body: Color, nitro: Boolean) {
+        val w = GC.P_W; val h = GC.P_H
+        val l = cx - w / 2; val t = cy - h / 2
+        val tyre = Color(0xFF1B1B1B)
+        when (vehicle) {
+            Vehicle.Classic -> return drawVehicle(cx, cy, w, h, body, TrafficType.Car, nitro)
+            Vehicle.Pickup -> {
+                r(body, l, t, w, h)
+                r(Glass, l + 3, t + 13, w - 6, 7f)                                 // windscreen, cab roof, rear window
+                r(lighten(body, 0.2f), l + 3, t + 20, w - 6, 7f)
+                r(Color(0xFF3A2C20), l + 3, t + 30, w - 6, h - 34)                 // open bed with planks and a crate
+                for (i in 1..3) r(Color(0xFF5C4733), l + 3 + i * 6, t + 30, 1.5f, h - 34)
+                r(Color(0xFFC79A5B), l + 6, t + 35, 10f, 10f); r(Color(0xFF8A6636), l + 6, t + 39, 10f, 2f)
+            }
+            Vehicle.Convertible -> {
+                r(body, l, t, w, h)
+                r(lighten(body, 0.25f), l + 4, t + 5, w - 8, 2f)
+                r(Glass, l + 3, t + 14, w - 6, 4f)
+                r(Color(0xFF4A2F22), l + 3, t + 18, w - 6, 20f)                    // open cabin
+                r(Color(0xFFD9B38C), l + 5, t + 22, 8f, 13f); r(Color(0xFFD9B38C), l + w - 13, t + 22, 8f, 13f) // seats
+                r(Color(0xFF3B2A1A), l + 6, t + 24, 6f, 6f)                        // driver
+                r(darken(body, 0.2f), l + 3, t + 41, w - 6, 6f)                    // folded roof
+            }
+            Vehicle.Muscle -> {
+                r(body, l, t, w, h)
+                r(tyre, cx - 6, t, 4f, h); r(tyre, cx + 2, t, 4f, h)               // stripes
+                r(darken(body, 0.4f), cx - 5, t + 6, 10f, 8f); r(Color(0xFFCFCFCF), cx - 4, t + 7, 8f, 2f) // air scoop
+                r(Glass, l + 3, t + 17, w - 6, 7f)
+                r(Glass, l + 5, t + h - 17, w - 10, 5f)
+                r(darken(body, 0.35f), l, t + h - 8, w, 4f)                        // spoiler
+            }
+            Vehicle.Racer -> {
+                for (side in listOf(l, l + w - 8)) { r(tyre, side, t + 9, 8f, 13f); r(tyre, side, t + h - 17, 8f, 15f) }
+                r(body, l, t, w, 5f)                                               // front wing
+                r(body, cx - 4, t, 8f, h - 4)                                      // nose and body
+                r(body, l + 6, t + 24, w - 12, 16f)
+                r(Color(0xFF1C1C1C), cx - 4, t + 21, 8f, 10f); r(Color.White, cx - 3, t + 23, 6f, 6f) // cockpit, helmet
+                r(darken(body, 0.35f), l, t + h - 6, w, 6f)                        // rear wing
+            }
+        }
+        drawFlameAndLights(cx, cy, w, h, nitro)
+    }
+
+    private fun DrawScope.drawFlameAndLights(cx: Float, cy: Float, w: Float, h: Float, nitro: Boolean) {
+        val l = cx - w / 2; val t = cy - h / 2
         if (nitro) {
             r(Color(0xFF00E5FF), cx - w / 4, cy + h / 2, w / 2, 10 + Random.nextFloat() * 10)
             r(Color.White, cx - w / 8, cy + h / 2, w / 4, 5 + Random.nextFloat() * 5)

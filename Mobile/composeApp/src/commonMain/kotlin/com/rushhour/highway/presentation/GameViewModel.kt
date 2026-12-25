@@ -23,6 +23,8 @@ import com.rushhour.highway.domain.engine.RunSnapshot
 import com.rushhour.highway.domain.engine.Season
 import com.rushhour.highway.domain.model.SavedRun
 import com.rushhour.highway.domain.engine.Side
+import com.rushhour.highway.domain.engine.Zone
+import com.rushhour.highway.domain.engine.ZoneMap
 import kotlin.math.ceil
 
 /** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
@@ -60,10 +62,12 @@ class GameViewModel(
     val startSeason: Season = Season.Summer,
     val startTime: DayTime = DayTime.Morning,
     val level: Difficulty = Difficulty.Normal,
+    /** Scenes in driving order. */
+    private val route: List<Zone> = ZoneMap.ORDER,
     /** A saved run to continue; null starts a fresh one. */
     private val saved: RunSnapshot? = null,
 ) {
-    constructor(run: SavedRun) : this(run.startSeason, run.startTime, run.engine.level, run.engine)
+    constructor(run: SavedRun) : this(run.startSeason, run.startTime, run.engine.level, run.engine.route, run.engine)
 
     var engine: GameEngine? = null; private set
     val input = GameInput()
@@ -126,7 +130,7 @@ class GameViewModel(
         scale = minOf(widthPx * GC.ROAD_SCREEN_SHARE / GC.ROAD_W, heightPx / GC.MIN_VIEW_H)
         val w = widthPx / scale
         val h = heightPx / scale
-        val e = engine ?: saved?.let { GameEngine.restore(it) } ?: GameEngine(w, h, level = level)
+        val e = engine ?: saved?.let { GameEngine.restore(it) } ?: GameEngine(w, h, level = level, route = route)
         e.resize(w, h)
         engine = e
     }

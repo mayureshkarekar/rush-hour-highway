@@ -51,6 +51,10 @@ enum class SceneryType(val minW: Float, val extraW: Float, val minH: Float, val 
     Building(60f, 20f, 90f, 60f),
     Palm(40f, 14f, 48f, 12f),
     Rock(22f, 22f, 16f, 14f),
+    Cactus(22f, 8f, 34f, 12f),
+    CoconutPalm(38f, 12f, 48f, 12f),
+    Umbrella(30f, 8f, 30f, 8f),
+    CherryTree(42f, 16f, 42f, 16f), // as wide as it is tall
 }
 
 /** What grows or stands beside the road in each zone, and how often (shares add up to 1). Nothing on the bridge. */
@@ -62,6 +66,9 @@ val SCENERY_MIX: Map<Zone, List<Pair<SceneryType, Float>>> = mapOf(
     ),
     Zone.Jungle to listOf(SceneryType.Tree to 0.35f, SceneryType.Palm to 0.25f, SceneryType.Bush to 0.20f, SceneryType.Pine to 0.20f),
     Zone.Hills to listOf(SceneryType.Rock to 0.40f, SceneryType.Pine to 0.35f, SceneryType.Bush to 0.25f),
+    Zone.Desert to listOf(SceneryType.Cactus to 0.60f, SceneryType.Rock to 0.40f),
+    Zone.Beach to listOf(SceneryType.CoconutPalm to 0.40f, SceneryType.Umbrella to 0.35f, SceneryType.Person to 0.25f),
+    Zone.Blossom to listOf(SceneryType.CherryTree to 0.60f, SceneryType.Cottage to 0.15f, SceneryType.Bush to 0.10f, SceneryType.Person to 0.15f),
 )
 
 /** Scenes and lane closures along the road, in meters. */
@@ -80,6 +87,24 @@ object ZoneConfig {
     /** Divides the zone cycle into an even number of stretches, so the sides keep alternating when it repeats. */
     const val NARROW_EVERY_M = 1_750f
     const val NARROW_LENGTH_M = 350f
+}
+
+/** Shop prices in coins. */
+object ShopConfig {
+    const val PICKUP = 150
+    const val CONVERTIBLE = 300
+    const val MUSCLE = 600
+    const val RACER = 1_200
+
+    const val WHITE = 50
+    const val TURQUOISE = 80
+    const val PINK = 120
+    const val LIME = 160
+    const val GOLD = 500
+
+    const val DESERT = 200
+    const val BEACH = 300
+    const val BLOSSOM = 400
 }
 
 /** Season and time of day. Visual only: physics never reads this (GAME_SPEC §16). */
@@ -308,7 +333,6 @@ object GC {
     /** The run is saved this often while driving, besides on every pause. */
     const val AUTOSAVE_EVERY_S = 5f
 
-    const val PLAYER_COLOR = 0xFFFF3333
     val HOUSE_COLORS = longArrayOf(0xFFCC6666, 0xFF6699CC, 0xFFCC9966, 0xFF99CC99)
     val ROOF_COLORS = longArrayOf(0xFF9C3A3A, 0xFF4A4A4A, 0xFF3E5C8A, 0xFF6B4226)
     val BUILDING_COLORS = longArrayOf(0xFF7A8794, 0xFF9C6B4E, 0xFF5E6B8A, 0xFFB0A48A, 0xFF6E7F6A)

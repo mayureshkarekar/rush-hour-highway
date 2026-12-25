@@ -12,6 +12,8 @@ import com.rushhour.highway.domain.engine.GameEvents
 import com.rushhour.highway.domain.engine.GameInput
 import com.rushhour.highway.domain.engine.HealthPack
 import com.rushhour.highway.domain.engine.Season
+import com.rushhour.highway.domain.engine.Zone
+import com.rushhour.highway.domain.engine.ZoneMap
 import com.rushhour.highway.domain.model.SavedRun
 import kotlin.random.Random
 import kotlin.test.Test
@@ -78,7 +80,7 @@ class KeyValueGameRepositoryTest {
     }
 
     private fun savedRun(): SavedRun {
-        val e = GameEngine(571f, 1270f, Random(2), Difficulty.Easy)
+        val e = GameEngine(571f, 1270f, Random(2), Difficulty.Easy, listOf(Zone.Desert) + ZoneMap.ORDER)
         repeat(60 * 20) { e.player.health = 80f; e.step(GameInput().apply { accelerate = true }, 1f, object : GameEvents {}) }
         e.packs += HealthPack(200f, 300f)
         e.coins += Coin(200f, 350f)
@@ -94,6 +96,14 @@ class KeyValueGameRepositoryTest {
             assertNull(repo.loadRun(), text.take(20))
             assertFalse(repo.hasSavedRun())
         }
+    }
+
+    @Test fun runsSavedBeforeTheShopStillLoad() {
+        val run = savedRun()
+        repo.saveRun(run)
+        val old = store.getString("run.saved")!!.split("\n")
+        store.putString("run.saved", (listOf("3") + old.drop(1).dropLast(1)).joinToString("\n"))
+        assertEquals(run.copy(engine = run.engine.copy(route = ZoneMap.ORDER)), repo.loadRun())
     }
 
     @Test fun savedRunLifecycle() {

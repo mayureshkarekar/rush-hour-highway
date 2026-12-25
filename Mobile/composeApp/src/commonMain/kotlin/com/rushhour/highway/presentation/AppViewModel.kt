@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.model.GameSettings
+import com.rushhour.highway.domain.model.ShopItem
 import com.rushhour.highway.domain.repository.GameRepository
+import com.rushhour.highway.domain.usecase.BuyItem
 import com.rushhour.highway.domain.usecase.FinishRun
 import com.rushhour.highway.domain.usecase.StartRun
 import com.rushhour.highway.domain.port.GameAudio
@@ -15,7 +17,10 @@ import com.rushhour.highway.domain.port.NoAudio
 import com.rushhour.highway.domain.port.NoHaptics
 
 /** Screens from Mobile/APP_FLOW.md. */
-enum class Screen { Splash, Home, HowToPlay, Settings, Game, GameOver }
+enum class Screen { Splash, Home, HowToPlay, Settings, Shop, Game, GameOver }
+
+/** What tapping a shop item can do right now. */
+enum class ShopStatus { TooExpensive, Affordable, Owned, InUse }
 
 /**
  * App-level state and rules from APP_FLOW: navigation, starting and ending runs, pause, resume,
@@ -30,6 +35,7 @@ class AppViewModel(
 ) {
     private val startRun = StartRun(repo)
     private val finishRun = FinishRun(repo)
+    private val buyItem = BuyItem(repo)
 
     var screen by mutableStateOf(Screen.Splash); private set
     var settings by mutableStateOf(repo.loadSettings()); private set
@@ -42,6 +48,10 @@ class AppViewModel(
     var metersToBest by mutableStateOf<Long?>(null); private set
     /** Coins in the wallet, not counting the current run. */
     var coins by mutableStateOf(repo.coins()); private set
+    /** Unlocked shop items and the ones in use. */
+    var garage by mutableStateOf(repo.garage()); private set
+    /** The shop item the "Buy?" question is about, or null. */
+    var pendingPurchase by mutableStateOf<ShopItem?>(null); private set
     /** "Exit the game?" question on Home. */
     var showExitConfirm by mutableStateOf(false); private set
 
@@ -69,6 +79,7 @@ class AppViewModel(
     fun onSplashFinished() { screen = Screen.Home }
     fun openHowToPlay() { screen = Screen.HowToPlay }
     fun openSettings() { screen = Screen.Settings }
+    fun openShop() { screen = Screen.Shop }
     fun backToHome() { screen = Screen.Home }
 
     // --- Runs ---
@@ -77,7 +88,7 @@ class AppViewModel(
     fun newGame() {
         val setup = startRun(settings)
         coins = repo.coins()
-        drive(GameViewModel(setup.season, setup.time, setup.difficulty))
+        drive(GameViewModel(setup.season, setup.time, setup.difficulty, setup.route))
     }
 
     private fun drive(session: GameViewModel) {
@@ -146,6 +157,7 @@ class AppViewModel(
         when (screen) {
             Screen.Splash -> Unit
             Screen.Home -> showExitConfirm = !showExitConfirm
+            Screen.Shop -> if (pendingPurchase != null) cancelPurchase() else backToHome()
             Screen.HowToPlay, Screen.Settings, Screen.GameOver -> backToHome()
             Screen.Game -> if (paused) resumeFromPause() else pause()
         }
@@ -158,6 +170,38 @@ class AppViewModel(
         showExitConfirm = false
         exitApp()
     }
+
+    // --- Shop ---
+
+    fun shopStatus(item: ShopItem): ShopStatus = when {
+        garage.isUsing(item) -> ShopStatus.InUse
+        garage.owns(item) -> ShopStatus.Owned
+        item.price <= coins -> ShopStatus.Affordable
+        else -> ShopStatus.TooExpensive
+    }
+
+    /** Asks before buying; uses an owned item (or switches a scene on or off) right away. */
+    fun onShopItem(item: ShopItem) {
+        when (shopStatus(item)) {
+            ShopStatus.Affordable -> pendingPurchase = item
+            ShopStatus.TooExpensive -> Unit
+            ShopStatus.InUse, ShopStatus.Owned -> {
+                garage = garage.using(item)
+                repo.saveGarage(garage)
+            }
+        }
+    }
+
+    fun confirmPurchase() {
+        val item = pendingPurchase ?: return
+        pendingPurchase = null
+        if (!buyItem(item)) return
+        coins = repo.coins()
+        garage = repo.garage()
+        audio.coin()
+    }
+
+    fun cancelPurchase() { pendingPurchase = null }
 
     // --- Settings ---
 

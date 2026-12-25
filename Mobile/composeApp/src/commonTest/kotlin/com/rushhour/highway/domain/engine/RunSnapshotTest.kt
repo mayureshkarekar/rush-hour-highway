@@ -11,7 +11,7 @@ class RunSnapshotTest {
     private val none = object : GameEvents {}
 
     /** A run some way in, with traffic, scenery, an obstacle, a pack and a few crashes behind it. */
-    private fun midRun(seed: Int = 3) = GameEngine(571f, 1270f, Random(seed), Difficulty.Hard).apply {
+    private fun midRun(seed: Int = 3) = GameEngine(571f, 1270f, Random(seed), Difficulty.Hard, listOf(Zone.Beach) + ZoneMap.ORDER).apply {
         setDistance(900f)
         val gas = GameInput().apply { accelerate = true }
         repeat(60 * 25) { player.health = 60f; step(gas, 1f, none) }
@@ -30,6 +30,10 @@ class RunSnapshotTest {
         val s = e.snapshot()
         assertTrue(s.traffic.isNotEmpty() && s.scenery.isNotEmpty() && s.stats.crashes > 0 && s.combo > 0)
         assertEquals(s, GameEngine.restore(s).snapshot())
+    }
+
+    @Test fun restoredRunKeepsItsRoute() {
+        assertEquals(Zone.Beach, GameEngine.restore(midRun().snapshot()).zone)
     }
 
     @Test fun restoredRunDrivesOnTheSame() {

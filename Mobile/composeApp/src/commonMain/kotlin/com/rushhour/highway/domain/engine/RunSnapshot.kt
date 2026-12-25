@@ -17,6 +17,7 @@ data class RunSnapshot(
     val packs: List<PackState>,
     val coins: List<CoinState>,
     val scenery: List<SceneryState>,
+    val route: List<Zone>,
 )
 
 data class PlayerState(

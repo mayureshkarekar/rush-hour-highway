@@ -88,10 +88,10 @@ class NitroFromLowSpeedTest {
 class ScenerySpawnTest {
     @Test fun spawnsVarietyBesideTheRoad() {
         // Phone-like world: road is 70% of the width.
-        val e = GameEngine(GC.ROAD_W / 0.70f, 900f, Random(7))
+        val e = GameEngine(GC.ROAD_W / 0.70f, 900f, Random(7), route = Zone.entries)
         val seen = mutableSetOf<SceneryType>()
         val framesPerZone = 1200
-        repeat(framesPerZone * ZoneMap.ORDER.size) { frame ->
+        repeat(framesPerZone * Zone.entries.size) { frame ->
             // Drive about 1 km of each scene, through the lane closure 1.3 km into it.
             if (frame % framesPerZone == 0) { e.scenery.clear(); e.setDistance(frame / framesPerZone * ZoneConfig.ZONE_M + 900f) }
             e.player.health = GC.MAX_HEALTH

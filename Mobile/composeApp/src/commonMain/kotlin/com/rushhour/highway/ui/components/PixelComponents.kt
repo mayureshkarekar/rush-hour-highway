@@ -144,14 +144,29 @@ fun PixelRow(label: String, value: String, modifier: Modifier = Modifier, valueC
     }
 }
 
+/** Small selectable label, for settings and tabs. */
+@Composable
+fun PixelChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        text.uppercase(),
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (selected) Pixel.Background else Pixel.Text,
+        modifier = Modifier
+            .background(if (selected) Pixel.Accent else Pixel.Background)
+            .border(2.dp, if (selected) Pixel.Accent else Pixel.TextDim)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    )
+}
+
 /** Small pixel coin followed by a number. */
 @Composable
-fun CoinCount(count: Long, modifier: Modifier = Modifier) {
+fun CoinCount(count: Long, modifier: Modifier = Modifier, color: Color = Pixel.Accent) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(14.dp).background(Color(0xFFFFC928)).border(2.dp, Color(0xFF7A4B00)), contentAlignment = Alignment.Center) {
             Box(Modifier.size(width = 3.dp, height = 6.dp).background(Color(0xFFC98A00)))
         }
-        Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = Pixel.Accent)
+        Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = color)
     }
 }
 

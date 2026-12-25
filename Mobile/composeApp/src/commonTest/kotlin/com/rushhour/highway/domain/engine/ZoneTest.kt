@@ -17,6 +17,18 @@ class ZoneTest {
         }
     }
 
+    @Test fun aRouteCanHaveOtherScenes() {
+        val route = listOf(Zone.Desert) + ZoneMap.ORDER
+        assertEquals(Zone.Desert, ZoneMap.zoneAt(100f, route))
+        assertEquals(Zone.City, ZoneMap.zoneAt(3_600f, route))
+        assertEquals(Zone.Hills, ZoneMap.zoneAt(17_600f, route))
+        assertEquals(Zone.Desert, ZoneMap.zoneAt(21_100f, route), "starts over")
+        assertEquals(Phase(Zone.Desert, Zone.City, 0.5f), ZoneMap.phaseAt(3_470f, route))
+        val e = GameEngine(571f, 1270f, Random(1), route = route)
+        assertEquals(Zone.Desert, e.zone)
+        for (n in ZoneMap.NARROWINGS) assertEquals(ZoneMap.phaseAt(n.start, route), ZoneMap.phaseAt(n.end, route), "$n")
+    }
+
     @Test fun roadNarrowsSmoothly() {
         assertEquals(0f, ZoneMap.narrowAt(1000f))
         val mid = ZoneMap.narrowAt(1315f)

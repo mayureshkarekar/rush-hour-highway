@@ -34,6 +34,7 @@ fun GameOverScreen(
     metersToBest: Long?,
     unit: DistanceUnit,
     onPlayAgain: () -> Unit,
+    onShop: () -> Unit,
     onHome: () -> Unit,
 ) {
     PixelScreen(title = "Game Over") {
@@ -60,6 +61,8 @@ fun GameOverScreen(
         }
         Spacer(Modifier.height(24.dp))
         PixelButton("Play Again", onPlayAgain, color = Pixel.Primary)
+        Spacer(Modifier.height(14.dp))
+        PixelButton("Shop", onShop)
         Spacer(Modifier.height(14.dp))
         PixelButton("Home", onHome)
     }

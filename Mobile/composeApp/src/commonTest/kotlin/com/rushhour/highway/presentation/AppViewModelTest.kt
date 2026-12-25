@@ -7,6 +7,8 @@ import com.rushhour.highway.domain.engine.Obstacle
 import com.rushhour.highway.domain.engine.ObstacleType
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
+import com.rushhour.highway.domain.model.Scene
+import com.rushhour.highway.domain.model.Vehicle
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.port.HapticPattern
 import com.rushhour.highway.domain.port.Haptics
@@ -62,6 +64,58 @@ class AppViewModelTest {
         v.backToHome(); assertEquals(Screen.Home, v.screen)
         v.openSettings(); assertEquals(Screen.Settings, v.screen)
         v.backToHome(); assertEquals(Screen.Home, v.screen)
+    }
+
+    // --- Shop ---
+
+    @Test fun shopBuysOnlyAfterConfirming() {
+        repo.addCoins(Vehicle.Pickup.price)
+        val v = vm().apply { onSplashFinished(); openShop() }
+        assertEquals(Screen.Shop, v.screen)
+        v.onShopItem(Vehicle.Pickup)
+        assertEquals(Vehicle.Pickup, v.pendingPurchase)
+        v.cancelPurchase()
+        assertEquals(null, v.pendingPurchase)
+        assertEquals(Vehicle.Pickup.price.toLong(), v.coins)
+
+        v.onShopItem(Vehicle.Pickup)
+        v.confirmPurchase()
+        assertEquals(null, v.pendingPurchase)
+        assertEquals(0L, v.coins)
+        assertEquals(Vehicle.Pickup, v.garage.vehicle)
+        assertEquals(Vehicle.Pickup, vm().garage.vehicle, "kept after a restart")
+        v.confirmPurchase()
+        assertEquals(0L, v.coins)
+    }
+
+    @Test fun shopShowsWhatEachItemOffers() {
+        repo.addCoins(Vehicle.Pickup.price)
+        val v = vm().apply { onSplashFinished(); openShop() }
+        assertEquals(ShopStatus.InUse, v.shopStatus(Vehicle.Classic))
+        assertEquals(ShopStatus.Affordable, v.shopStatus(Vehicle.Pickup))
+        assertEquals(ShopStatus.TooExpensive, v.shopStatus(Vehicle.Racer))
+        v.onShopItem(Vehicle.Racer)
+        assertEquals(null, v.pendingPurchase, "can't afford it")
+        v.onShopItem(Vehicle.Pickup); v.confirmPurchase()
+        assertEquals(ShopStatus.Owned, v.shopStatus(Vehicle.Classic))
+        v.onShopItem(Vehicle.Classic)
+        assertEquals(Vehicle.Classic, v.garage.vehicle)
+        assertEquals(Vehicle.Classic, vm().garage.vehicle)
+    }
+
+    @Test fun backLeavesTheQuestionThenTheShop() {
+        repo.addCoins(Vehicle.Pickup.price)
+        val v = vm().apply { onSplashFinished(); openShop(); onShopItem(Vehicle.Pickup) }
+        v.onBack()
+        assertEquals(null, v.pendingPurchase)
+        assertEquals(Screen.Shop, v.screen)
+        v.onBack()
+        assertEquals(Screen.Home, v.screen)
+    }
+
+    @Test fun newRunUsesBoughtScenes() {
+        repo.saveGarage(repo.garage().adding(Scene.Desert))
+        assertEquals(Scene.Desert.zone, vm().playing().run.engine!!.zone)
     }
 
     // --- New game and resume ---

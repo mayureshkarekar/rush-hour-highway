@@ -1,7 +1,10 @@
 package com.rushhour.highway.data
 
 import com.rushhour.highway.domain.model.GameSettings
+import com.rushhour.highway.domain.model.Garage
 import com.rushhour.highway.domain.model.SavedRun
+import com.rushhour.highway.domain.model.Scene
+import com.rushhour.highway.domain.model.ShopItem
 import com.rushhour.highway.domain.repository.GameRepository
 
 /** [GameRepository] backed by the platform key-value store. */
@@ -41,6 +44,30 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
     override fun coins(): Long = store.getString(K_COINS)?.toLongOrNull() ?: 0L
     override fun addCoins(count: Int) = store.putString(K_COINS, (coins() + count).toString())
 
+    override fun spendCoins(count: Int): Boolean {
+        val left = coins() - count
+        if (left < 0) return false
+        store.putString(K_COINS, left.toString())
+        return true
+    }
+
+    /** Unknown or unowned items are ignored. */
+    override fun garage(): Garage {
+        val free = Garage(bought = names(K_OWNED).mapNotNull { n -> ShopItem.all.firstOrNull { it.name == n && it.price > 0 } }.toSet())
+        val inUse = listOf(enumOr(store.getString(K_VEHICLE), free.vehicle), enumOr(store.getString(K_PAINT), free.paint)) +
+            Scene.entries.filter { it.name in names(K_SCENES) }
+        return inUse.fold(free) { g, item -> g.using(item) }
+    }
+
+    override fun saveGarage(garage: Garage) {
+        store.putString(K_OWNED, garage.bought.joinToString(",") { it.name })
+        store.putString(K_VEHICLE, garage.vehicle.name)
+        store.putString(K_PAINT, garage.paint.name)
+        store.putString(K_SCENES, garage.scenes.joinToString(",") { it.name })
+    }
+
+    private fun names(key: String) = store.getString(key).orEmpty().split(",")
+
     override fun hasSavedRun(): Boolean = loadRun() != null
     override fun saveRun(run: SavedRun) = store.putString(K_SAVED_RUN, SavedRunCodec.encode(run))
     override fun loadRun(): SavedRun? = store.getString(K_SAVED_RUN)?.let(SavedRunCodec::decode)
@@ -59,6 +86,10 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         const val K_REDUCE_FLASHING = "settings.reduceFlashing"
         const val K_BEST = "highway_highscore"
         const val K_COINS = "wallet.coins"
+        const val K_OWNED = "garage.owned"
+        const val K_VEHICLE = "garage.vehicle"
+        const val K_PAINT = "garage.paint"
+        const val K_SCENES = "garage.scenes"
         const val K_SAVED_RUN = "run.saved"
     }
 }
