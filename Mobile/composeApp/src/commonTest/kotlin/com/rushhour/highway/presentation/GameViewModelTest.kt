@@ -180,6 +180,26 @@ class GameViewModelTest {
         assertSame(engine, v.engine)
     }
 
+    @Test fun theCarStaysAboveTheControlsOnLowScreens() {
+        val v = vm()
+        val e = v.engine!!
+        assertEquals(e.worldH * GC.START_Y_RATIO, e.player.y)
+        v.ensureEngine(700, 1400, controlsPx = 500)
+        assertEquals(1400 - 500f, (e.player.y + e.player.h / 2) * v.scale, 1f)
+        v.ensureEngine(700, 1400, controlsPx = 100)
+        assertEquals(e.worldH * GC.START_Y_RATIO, e.player.y)
+    }
+
+    @Test fun roadsideKeepsItsDistanceToTheRoadWhenTheScreenWidens() {
+        val v = vm()
+        val e = v.engine!!
+        v.run(600)
+        val item = e.scenery.first()
+        val fromRoad = e.roadLeft - item.x
+        v.ensureEngine(1400, 1400)
+        assertEquals(fromRoad, e.roadLeft - item.x, 0.1f)
+    }
+
     @Test fun difficultyIsPassedToTheEngine() {
         assertEquals(Difficulty.Hard, vm(Difficulty.Hard).engine!!.level)
     }

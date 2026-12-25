@@ -1,5 +1,8 @@
 package com.rushhour.highway.ui.screens
 
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,8 +37,8 @@ fun PauseOverlay(missions: MissionBoard, unit: DistanceUnit, onResume: () -> Uni
     var confirmRestart by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
         // Overlay has no PixelScreen padding, so add the outer 24dp here to match the menus.
-        PixelPanel(Modifier.padding(horizontal = 24.dp).menuWidth()) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        PixelPanel(Modifier.safeDrawingPadding().padding(horizontal = 24.dp, vertical = 12.dp).menuWidth()) {
+            Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("PAUSED", style = MaterialTheme.typography.headlineMedium, color = Pixel.Accent)
                 Spacer(Modifier.height(20.dp))
                 MissionSummary(missions, unit)

@@ -102,16 +102,19 @@ class GameEngine(
 
     private fun laneOf(x: Float) = ((x - laneOrigin) / GC.LANE_W).toInt().coerceIn(0, GC.LANES - 1)
 
-    /** Keeps the player in place relative to the road when the screen size changes. */
-    fun resize(w: Float, h: Float) {
-        if (w == worldW && h == worldH) return
+    /**
+     * Keeps everything in place relative to the road when the screen size changes.
+     * The player stays above the lowest [roomBelow] of the screen, where the controls are.
+     */
+    fun resize(w: Float, h: Float, roomBelow: Float = 0f) {
         val dx = (w - worldW) / 2
         player.x += dx
-        player.y = h * GC.START_Y_RATIO
+        player.y = min(h * GC.START_Y_RATIO, h - roomBelow - player.h / 2)
         traffic.forEach { it.x += dx; it.targetX += dx }
         packs.forEach { it.x += dx }
         obstacles.forEach { it.x += dx }
         coins.forEach { it.x += dx }
+        scenery.forEach { it.x += dx }
         worldW = w; worldH = h
     }
 

@@ -1,12 +1,15 @@
 package com.rushhour.highway
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.rushhour.highway.data.KeyValueGameRepository
 import com.rushhour.highway.data.KeyValueStore
 import com.rushhour.highway.domain.port.Calendar
@@ -26,7 +29,9 @@ import com.rushhour.highway.ui.screens.PauseOverlay
 import com.rushhour.highway.ui.screens.SettingsScreen
 import com.rushhour.highway.ui.screens.ShopScreen
 import com.rushhour.highway.ui.screens.SplashScreen
+import com.rushhour.highway.ui.theme.MAX_FONT_SCALE
 import com.rushhour.highway.ui.theme.PixelTheme
+import com.rushhour.highway.ui.theme.uiScale
 
 /** Connects platform events (background, back button) and the platform's exit to the app. */
 class AppController(
@@ -41,6 +46,16 @@ class AppController(
     internal var onBack: () -> Unit = {}
     fun appWentToBackground() = onBackground()
     fun backPressed() = onBack()
+}
+
+/** Draws the content smaller on small phones and bigger on tablets; see [uiScale]. */
+@Composable
+private fun ScaledToScreen(content: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val d = LocalDensity.current
+        val scaled = Density(d.density * uiScale(maxWidth.value, maxHeight.value), minOf(d.fontScale, MAX_FONT_SCALE))
+        CompositionLocalProvider(LocalDensity provides scaled, content = content)
+    }
 }
 
 /** Composition root: wires platform services into [AppViewModel] and shows the current screen. */
@@ -66,7 +81,7 @@ fun App(
     controller.onBack = vm::onBack
 
     PixelTheme {
-        Box(Modifier.fillMaxSize()) {
+        ScaledToScreen {
             when (vm.screen) {
                 Screen.Splash -> SplashScreen(onFinished = vm::onSplashFinished)
 

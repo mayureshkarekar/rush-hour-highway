@@ -1,5 +1,7 @@
 package com.rushhour.highway.ui.screens
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,9 +30,11 @@ import com.rushhour.highway.ui.theme.Pixel
 @Composable
 fun MissionsScreen(board: MissionBoard, unit: DistanceUnit, onBack: () -> Unit) {
     PixelScreen(title = "Missions") {
-        MissionPanel("Daily challenge", listOf(board.daily), unit)
-        Spacer(Modifier.height(16.dp))
-        MissionPanel("Missions", board.active, unit)
+        // Shrinks and scrolls on small screens, so Back stays visible.
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(16.dp)) {
+            MissionPanel("Daily challenge", listOf(board.daily), unit)
+            MissionPanel("Missions", board.active, unit)
+        }
         Spacer(Modifier.height(16.dp))
         Text("Done missions are replaced after the run.", style = MaterialTheme.typography.bodyMedium, color = Pixel.TextDim, modifier = Modifier.menuWidth())
         Spacer(Modifier.height(20.dp))
@@ -53,9 +57,9 @@ private fun MissionItem(m: Mission, unit: DistanceUnit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(missionText(m, unit), style = MaterialTheme.typography.bodyLarge, color = if (m.done) Pixel.TextDim else Pixel.Text)
         PixelProgressBar(m.progress.toFloat() / m.target)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            if (m.done) Text("DONE", style = MaterialTheme.typography.bodyMedium, color = Pixel.Good)
-            else Text(missionProgress(m, unit), style = MaterialTheme.typography.bodyMedium, color = Pixel.TextDim)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (m.done) Text("DONE", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.Good)
+            else Text(missionProgress(m, unit), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.TextDim)
             CoinCount(m.reward.toLong(), prefix = "+")
         }
     }

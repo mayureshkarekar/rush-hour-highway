@@ -62,6 +62,12 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | Sound | Chiptune-style beeps (synth tones, as in the web version) |
 | Dialogs | Same pixel style (e.g. Restart confirmation) |
 
+### Screen sizes
+
+- Designed for phones from 360x720 dp; those are drawn as designed. Smaller phones shrink by up to 15% (`uiScale`), then the long part of a screen scrolls while its buttons stay visible.
+- Tablets are enlarged up to 1.6x. Phones are portrait only; Android 16 lets tablets turn, and a run survives turning and folding.
+- On low screens the car sits higher, just above the controls. Large system text is followed up to 1.2x.
+
 ## 5. Season & time (summary — details in GAME_SPEC §16)
 
 - **Visual only** — no effect on grip, speed, spawns or visibility.

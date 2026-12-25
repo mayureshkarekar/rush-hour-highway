@@ -40,7 +40,7 @@ fun GameOverScreen(
     onShop: () -> Unit,
     onHome: () -> Unit,
 ) {
-    PixelScreen(title = "Game Over") {
+    PixelScreen(title = "Game Over", scrolls = true) {
         if (isNewBest) {
             Text("NEW BEST!", style = MaterialTheme.typography.titleLarge, color = Pixel.Good)
             Spacer(Modifier.height(16.dp))

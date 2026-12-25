@@ -2,6 +2,7 @@ package com.rushhour.highway.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,7 +58,7 @@ private fun ToggleRow(label: String, on: Boolean, onToggle: (Boolean) -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label.uppercase(), style = MaterialTheme.typography.titleMedium, color = Pixel.Text)
+        Text(label.uppercase(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Pixel.Text)
         PixelChip(if (on) "ON" else "OFF", selected = on) { onToggle(!on) }
     }
 }
@@ -67,11 +68,8 @@ private fun <T> ChoiceRow(label: String, options: List<T>, selected: T, name: (T
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text(label.uppercase(), style = MaterialTheme.typography.titleMedium, color = Pixel.Text)
         Spacer(Modifier.height(8.dp))
-        // Wraps manually in rows of 3 to stay readable on narrow phones.
-        options.chunked(3).forEach { rowItems ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                rowItems.forEach { opt -> PixelChip(name(opt), selected = opt == selected) { onSelect(opt) } }
-            }
+        FlowRow(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+            options.forEach { opt -> PixelChip(name(opt), selected = opt == selected) { onSelect(opt) } }
         }
     }
 }

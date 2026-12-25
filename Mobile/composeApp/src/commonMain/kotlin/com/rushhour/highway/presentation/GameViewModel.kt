@@ -170,13 +170,14 @@ class GameViewModel(
         return if (left > -GC.COUNTDOWN_GO_S) ceil(left).toInt().coerceAtLeast(0) else null
     }
 
-    fun ensureEngine(widthPx: Int, heightPx: Int) {
+    /** Creates the engine once the screen size is known and follows its changes. [controlsPx] is the height the controls cover. */
+    fun ensureEngine(widthPx: Int, heightPx: Int, controlsPx: Int = 0) {
         if (widthPx == 0 || heightPx == 0) return
         scale = minOf(widthPx * GC.ROAD_SCREEN_SHARE / GC.ROAD_W, heightPx / GC.MIN_VIEW_H)
         val w = widthPx / scale
         val h = heightPx / scale
         val e = engine ?: saved?.let { GameEngine.restore(it) } ?: GameEngine(w, h, level = level, route = route)
-        e.resize(w, h)
+        e.resize(w, h, controlsPx / scale)
         engine = e
     }
 

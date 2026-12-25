@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,11 +54,12 @@ fun PixelButton(
     color: Color = Pixel.Panel,
     /** Shown just before the text. */
     icon: PixelIcon? = null,
+    height: Dp = 56.dp,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val shift = if (pressed) 4.dp else 0.dp
-    Box(modifier.height(56.dp)) {
+    Box(modifier.height(height)) {
         Box(Modifier.matchParentSizeOffset(4.dp).background(Pixel.Shadow, RectangleShape))
         Box(
             Modifier
@@ -122,13 +126,24 @@ fun PixelStatusBar(label: String, value: Float, color: Color, modifier: Modifier
     }
 }
 
-/** Full-screen scaffold with a title and a column of content. */
+/**
+ * Full-screen scaffold with a title and a column of content, centred and clear of the system bars.
+ * With [scrolls] the whole column scrolls when it is too tall; other screens let one part of it shrink (weight).
+ */
 @Composable
-fun PixelScreen(title: String?, modifier: Modifier = Modifier, background: Color = Pixel.Background, content: @Composable ColumnScope.() -> Unit) {
+fun PixelScreen(
+    title: String?,
+    modifier: Modifier = Modifier,
+    background: Color = Pixel.Background,
+    scrolls: Boolean = false,
+    verticalArrangement: Arrangement.Vertical = Arrangement.Center,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
-        modifier.fillMaxSize().background(background).padding(24.dp),
+        modifier.fillMaxSize().background(background).safeDrawingPadding()
+            .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = verticalArrangement,
     ) {
         if (title != null) {
             Text(
@@ -157,6 +172,8 @@ fun PixelRow(label: String, value: String, modifier: Modifier = Modifier, valueC
 fun PixelChip(text: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         text.uppercase(),
+        maxLines = 1,
+        softWrap = false,
         style = MaterialTheme.typography.bodyMedium,
         color = if (selected) Pixel.Background else Pixel.Text,
         modifier = Modifier
@@ -172,7 +189,7 @@ fun PixelChip(text: String, selected: Boolean, onClick: () -> Unit) {
 fun CoinCount(count: Long, modifier: Modifier = Modifier, color: Color = Pixel.Accent, prefix: String = "") {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PixelIconImage(PixelIcon.Coin)
-        Text("$prefix$count", style = MaterialTheme.typography.titleMedium, color = color)
+        Text("$prefix$count", maxLines = 1, softWrap = false, style = MaterialTheme.typography.titleMedium, color = color)
     }
 }
 

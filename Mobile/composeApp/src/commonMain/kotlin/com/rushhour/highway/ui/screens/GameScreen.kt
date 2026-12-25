@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
@@ -39,6 +43,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -113,10 +119,15 @@ fun GameScreen(
         while (true) withFrameNanos(session::onFrame)
     }
 
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val density = LocalDensity.current
+    val controlsPx = WindowInsets.safeDrawing.getBottom(density) + with(density) { (ControlsBottom + ControlSize + 12.dp).roundToPx() }
+    LaunchedEffect(session, size, controlsPx) { session.ensureEngine(size.width, size.height, controlsPx) }
+
     val measurer = rememberTextMeasurer()
     val popupFont = pixelFont()
 
-    Box(Modifier.fillMaxSize().background(Pixel.Grass).onSizeChanged { session.ensureEngine(it.width, it.height) }) {
+    Box(Modifier.fillMaxSize().background(Pixel.Grass).onSizeChanged { size = it }) {
         Canvas(Modifier.fillMaxSize()) {
             session.frame // redraw every frame
             val engine = session.engine ?: return@Canvas
@@ -350,7 +361,7 @@ private fun TouchControls(controls: HeldControls, highlighted: Array<out Control
     val buttons = remember { mutableMapOf<Control, Rect>() }
     fun at(p: Offset) = buttons.entries.firstOrNull { p in it.value }?.key
     fun Modifier.button(c: Control) = onGloballyPositioned { buttons[c] = it.boundsInParent() }
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 12.dp, end = 12.dp, bottom = 32.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 12.dp, end = 12.dp, bottom = ControlsBottom), contentAlignment = Alignment.BottomCenter) {
         Row(
             // The whole row tracks fingers, so a press survives the thumb slipping off its button.
             Modifier.fillMaxWidth().pointerInput(controls) {
@@ -382,6 +393,9 @@ private fun TouchControls(controls: HeldControls, highlighted: Array<out Control
 /** Fill of the buttons the guide points at. */
 private val GuideColor = Color(0xFF8A5A00)
 
+private val ControlSize = 72.dp
+/** From the controls to the bottom of the screen. */
+private val ControlsBottom = 32.dp
 /** Space between neighbouring controls, so a thumb doesn't press two at once. */
 private val ControlGap = 20.dp
 
@@ -390,7 +404,7 @@ private fun ControlLabel(text: String) = Text(text, style = MaterialTheme.typogr
 
 @Composable
 private fun ControlButton(modifier: Modifier, highlighted: Boolean, color: Color = Pixel.Panel, content: @Composable () -> Unit) {
-    Box(modifier.size(72.dp).background(if (highlighted) GuideColor else color).border(if (highlighted) 5.dp else 3.dp, if (highlighted) Pixel.Accent else Pixel.Border), contentAlignment = Alignment.Center) { content() }
+    Box(modifier.size(ControlSize).background(if (highlighted) GuideColor else color).border(if (highlighted) 5.dp else 3.dp, if (highlighted) Pixel.Accent else Pixel.Border), contentAlignment = Alignment.Center) { content() }
 }
 
 /** Blocky pixel arrow; the font's ◀ ▶ glyphs are too small. */
