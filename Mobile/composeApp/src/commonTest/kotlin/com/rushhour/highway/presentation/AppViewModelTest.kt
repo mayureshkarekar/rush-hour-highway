@@ -27,7 +27,9 @@ private class RecordingAudio : GameAudio {
     var soundOn = true
     var tonesMuted = false
     override fun setEngine(speed: Float, nitro: Boolean) {}
+    var musicPlays = false
     override fun setMuted(muted: Boolean) { tonesMuted = muted }
+    override fun setMusic(on: Boolean) { musicPlays = on }
     override fun setEnabled(enabled: Boolean) { soundOn = enabled }
     override fun crash() {}
     override fun heal() {}
@@ -86,6 +88,22 @@ class AppViewModelTest {
         v.pause(); assertFalse(v.keepScreenOn, "a forgotten phone may lock")
         v.resumeFromPause(); assertTrue(v.keepScreenOn)
         v.onGameOver(); assertFalse(v.keepScreenOn)
+    }
+
+    // --- Music ---
+
+    @Test fun musicPlaysInMenusAndWhileDrivingButNotWhenPausedOrWrecked() {
+        val v = vm()
+        fun playing(): Boolean { v.syncAudio(); return audio.musicPlays }
+        assertFalse(playing(), "splash")
+        v.playing(); assertTrue(playing())
+        v.pause(); assertFalse(playing())
+        v.homeFromPause(); assertTrue(playing())
+        v.resumeSavedRun(); assertTrue(playing())
+        v.run.onRunEnded(); assertFalse(playing(), "crash scene")
+        v.onGameOver(); assertTrue(playing())
+        v.updateSettings(v.settings.copy(soundOn = false)); assertTrue(playing(), "its own switch")
+        v.updateSettings(v.settings.copy(musicOn = false)); assertFalse(playing())
     }
 
     // --- Guided first run ---

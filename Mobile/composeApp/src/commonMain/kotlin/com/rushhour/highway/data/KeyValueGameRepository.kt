@@ -24,6 +24,8 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         val d = GameSettings()
         return GameSettings(
             soundOn = store.getString(K_SOUND)?.toBoolean() ?: d.soundOn,
+            // Whoever switched the sound off before there was music wants a silent game.
+            musicOn = (store.getString(K_MUSIC) ?: store.getString(K_SOUND))?.toBoolean() ?: d.musicOn,
             vibrationOn = store.getString(K_VIBRATION)?.toBoolean() ?: d.vibrationOn,
             season = enumOr(store.getString(K_SEASON), d.season),
             time = enumOr(store.getString(K_TIME), d.time),
@@ -35,6 +37,7 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
 
     override fun saveSettings(s: GameSettings) {
         store.putString(K_SOUND, s.soundOn.toString())
+        store.putString(K_MUSIC, s.musicOn.toString())
         store.putString(K_VIBRATION, s.vibrationOn.toString())
         store.putString(K_SEASON, s.season.name)
         store.putString(K_TIME, s.time.name)
@@ -94,6 +97,7 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
 
     private companion object {
         const val K_SOUND = "settings.sound"
+        const val K_MUSIC = "settings.music"
         const val K_VIBRATION = "settings.vibration"
         const val K_SEASON = "settings.season"
         const val K_TIME = "settings.time"

@@ -55,10 +55,10 @@ fun App(
     val vm = remember {
         AppViewModel(KeyValueGameRepository(store), calendar, audio, deviceHaptics, exitApp = { controller.exitApp?.invoke() })
     }
-    // Re-sync sound whenever the Sound setting or the driving state changes. snapshotFlow tracks the
+    // Re-sync sound whenever the Sound or Music setting or the driving state changes. snapshotFlow tracks the
     // state that syncAudio reads; a plain SideEffect here would not rerun when the screen changes.
     LaunchedEffect(vm) {
-        snapshotFlow { vm.settings.soundOn to vm.inGame }.collect { vm.syncAudio() }
+        snapshotFlow { Triple(vm.settings.soundOn, vm.inGame, vm.musicPlaying) }.collect { vm.syncAudio() }
     }
     LaunchedEffect(vm, controller) { snapshotFlow { vm.fullScreen }.collect { controller.setFullScreen(it) } }
     LaunchedEffect(vm, controller) { snapshotFlow { vm.keepScreenOn }.collect { controller.setKeepScreenOn(it) } }

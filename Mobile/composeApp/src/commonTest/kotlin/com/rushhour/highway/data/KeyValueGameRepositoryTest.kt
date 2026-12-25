@@ -33,6 +33,7 @@ class KeyValueGameRepositoryTest {
 
     @Test fun settingsRoundTrip() {
         val s = GameSettings(
+            musicOn = false,
             soundOn = false,
             vibrationOn = false,
             season = SeasonSetting.Winter,
@@ -60,6 +61,14 @@ class KeyValueGameRepositoryTest {
         assertNull(store.getString("best.Normal"), "moved")
         store.putString("best.Hard", "50")
         assertEquals(10757L, KeyValueGameRepository(store).bestScore(), "never lowered")
+    }
+
+    @Test fun musicStaysOffForPlayersWhoHadSwitchedTheSoundOff() {
+        assertTrue(KeyValueGameRepository(store).loadSettings().musicOn)
+        store.putString("settings.sound", "false")
+        assertFalse(KeyValueGameRepository(store).loadSettings().musicOn)
+        store.putString("settings.music", "true")
+        assertTrue(KeyValueGameRepository(store).loadSettings().musicOn)
     }
 
     @Test fun bestScoreStartsAtZero() {

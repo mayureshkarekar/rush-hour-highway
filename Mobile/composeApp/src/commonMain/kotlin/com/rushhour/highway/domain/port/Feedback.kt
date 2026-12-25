@@ -7,6 +7,8 @@ interface GameAudio {
     /** Silences the continuous tones (pause, menus, sound off). One-shots still respect [setEnabled]. */
     fun setMuted(muted: Boolean)
     fun setEnabled(enabled: Boolean)
+    /** Background music; has its own setting, apart from [setEnabled]. */
+    fun setMusic(on: Boolean) {}
     fun crash()
     fun heal()
     fun gameOver()

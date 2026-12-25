@@ -83,10 +83,14 @@ class AppViewModel(
     /** The phone must not dim or lock while driving; a paused game may. */
     val keepScreenOn get() = screen == Screen.Game && !paused
 
-    /** Applies the Sound setting and mutes continuous tones outside driving. Call after state changes. */
+    /** Music plays in the menus and while driving; it stops for a pause and for the crash scene. */
+    val musicPlaying get() = settings.musicOn && screen != Screen.Splash && (screen != Screen.Game || inGame)
+
+    /** Applies the Sound and Music settings and mutes continuous tones outside driving. Call after state changes. */
     fun syncAudio() {
         audio.setEnabled(settings.soundOn)
         audio.setMuted(!inGame)
+        audio.setMusic(musicPlaying)
     }
 
     // --- Navigation ---

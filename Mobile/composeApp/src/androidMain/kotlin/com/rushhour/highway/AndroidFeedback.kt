@@ -9,6 +9,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import com.rushhour.highway.domain.music.TunePlayer
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.domain.port.HapticPattern
 import com.rushhour.highway.domain.port.Haptics
@@ -43,6 +44,8 @@ class AndroidSynth : GameAudio {
     @Volatile private var enabled = true
     @Volatile private var muted = true
     @Volatile private var engineTargetFreq = ENGINE_BASE_HZ
+    @Volatile private var musicOn = false
+    private val tune = TunePlayer(sampleRate)
     @Volatile private var nitroOn = false
 
     private class Voice(
@@ -70,6 +73,7 @@ class AndroidSynth : GameAudio {
         nitroOn = nitro
     }
     override fun setMuted(muted: Boolean) { this.muted = muted }
+    override fun setMusic(on: Boolean) { musicOn = on }
     override fun setEnabled(enabled: Boolean) { this.enabled = enabled }
 
     override fun crash() = play(Voice(0, 120.0, 10.0, 0.45, 0.3, 0.01, 0.0))
@@ -135,6 +139,7 @@ class AndroidSynth : GameAudio {
                 val pulse = 1 - ENGINE_PULSE_DEPTH + ENGINE_PULSE_DEPTH * sin(2 * PI * pulsePhase)
                 var s = hum * pulse * engineGain
                 s += sin(2 * PI * nitroPhase) * nitroGain
+                s += tune.next(musicOn)
 
                 val it = voices.iterator()
                 while (it.hasNext()) {

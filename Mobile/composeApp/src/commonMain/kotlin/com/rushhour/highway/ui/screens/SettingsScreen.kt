@@ -34,6 +34,7 @@ fun SettingsScreen(settings: GameSettings, onChange: (GameSettings) -> Unit, onB
         PixelPanel(Modifier.weight(1f, fill = false).menuWidth()) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ToggleRow("Sound", settings.soundOn) { onChange(settings.copy(soundOn = it)) }
+                ToggleRow("Music", settings.musicOn) { onChange(settings.copy(musicOn = it)) }
                 ToggleRow("Vibration", settings.vibrationOn) { onChange(settings.copy(vibrationOn = it)) }
                 ToggleRow("Less flashing", settings.reduceFlashing) { onChange(settings.copy(reduceFlashing = it)) }
                 Spacer(Modifier.height(10.dp))
