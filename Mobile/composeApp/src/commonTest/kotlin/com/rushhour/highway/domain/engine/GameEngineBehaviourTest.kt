@@ -209,6 +209,42 @@ class GameEngineBehaviourTest {
         assertEquals(1, e.stats.nearMisses, "same car is not counted twice")
     }
 
+    /** A car that has just been passed closely. */
+    private fun GameEngine.passClosely() {
+        traffic.clear()
+        addTraffic(car(player.x + GC.P_W + 10f, player.y + 40f, 3f, lane = 2))
+        step(GameInput(), 1f, none)
+        traffic.clear()
+    }
+
+    @Test fun quickNearMissesBuildAComboThatPaysCoins() {
+        val e = engine()
+        for (n in 1..GC.COMBO_MAX + 2) {
+            val before = e.stats.coins
+            e.passClosely()
+            assertEquals(minOf(n, GC.COMBO_MAX), e.combo)
+            assertEquals(minOf(n, GC.COMBO_MAX), e.stats.coins - before, "near miss $n")
+        }
+    }
+
+    @Test fun comboEndsAfterAPause() {
+        val e = engine()
+        e.passClosely(); e.passClosely()
+        repeat((GC.COMBO_S * 60).toInt() - 2) { e.traffic.clear(); e.coins.clear(); e.step(GameInput(), 1f, none) }
+        assertEquals(2, e.combo)
+        repeat(3) { e.traffic.clear(); e.step(GameInput(), 1f, none) }
+        assertEquals(0, e.combo)
+        e.passClosely()
+        assertEquals(1, e.combo)
+    }
+
+    @Test fun crashEndsTheCombo() {
+        val e = engine()
+        e.passClosely(); e.passClosely()
+        e.crashOnce(none)
+        assertEquals(0, e.combo)
+    }
+
     @Test fun distantCarIsNotANearMiss() {
         val e = engine()
         e.addTraffic(car(e.player.x + GC.P_W + 40f, e.player.y + 40f, 3f, lane = 2))

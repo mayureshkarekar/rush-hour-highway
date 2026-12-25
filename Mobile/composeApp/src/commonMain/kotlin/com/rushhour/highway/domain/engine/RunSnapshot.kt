@@ -8,6 +8,7 @@ data class RunSnapshot(
     val level: Difficulty,
     val distance: Float, val roadOffset: Float,
     val lastMilestone: Int, val nextObstacleAt: Float, val nextCoinsAt: Float, val spawnsSinceTruck: Int, val narrowWarned: Boolean,
+    val combo: Int, val comboLeft: Float,
     val recentCrashes: List<Float>,
     val player: PlayerState,
     val stats: StatsState,

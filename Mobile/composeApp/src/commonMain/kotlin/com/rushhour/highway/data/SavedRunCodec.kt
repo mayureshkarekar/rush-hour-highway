@@ -16,13 +16,13 @@ import com.rushhour.highway.domain.model.SavedRun
  * Raise [VERSION] when the format changes; older or damaged saves are then ignored.
  */
 internal object SavedRunCodec {
-    private const val VERSION = "2"
+    private const val VERSION = "3"
     private const val PARTS = 10
 
     fun encode(run: SavedRun): String = with(run.engine) {
         listOf(
             VERSION,
-            row(run.startSeason, run.startTime, worldW, worldH, level, distance, roadOffset, lastMilestone, nextObstacleAt, nextCoinsAt, spawnsSinceTruck, narrowWarned),
+            row(run.startSeason, run.startTime, worldW, worldH, level, distance, roadOffset, lastMilestone, nextObstacleAt, nextCoinsAt, spawnsSinceTruck, narrowWarned, combo, comboLeft),
             recentCrashes.joinToString(";"),
             with(player) { row(x, speed, health, nitro, nitroLock, invuln) },
             with(stats) { row(crashes, healthPacks, coins, nearMisses, nearMissBonus, maxSpeed, elapsedSeconds) },
@@ -46,6 +46,7 @@ internal object SavedRunCodec {
             RunSnapshot(
                 worldW = run.float(), worldH = run.float(), level = run.enum(), distance = run.float(), roadOffset = run.float(),
                 lastMilestone = run.int(), nextObstacleAt = run.float(), nextCoinsAt = run.float(), spawnsSinceTruck = run.int(), narrowWarned = run.bool(),
+                combo = run.int(), comboLeft = run.float(),
                 recentCrashes = items(parts[2]) { float() },
                 player = with(player) { PlayerState(float(), float(), float(), float(), bool(), float()) },
                 stats = with(stats) { StatsState(int(), int(), int(), int(), float(), float(), float()) },

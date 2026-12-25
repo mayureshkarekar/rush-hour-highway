@@ -84,6 +84,11 @@ class AndroidSynth : GameAudio {
         play(Voice(2, 1319.0, 1319.0, 0.14, 0.07, 0.01, 0.05))
     }
 
+    override fun nearMiss(combo: Int) {
+        val f = 420.0 * 2.0.pow((combo - 1) / 6.0)
+        play(Voice(1, f, f * 1.8, 0.16, 0.16, 0.01, 0.0))
+    }
+
     override fun gameOver() {
         listOf(150.0, 120.0, 90.0, 70.0).forEachIndexed { i, f -> play(Voice(2, f, f, 0.18, 0.15, 0.01, i * 0.2)) }
     }

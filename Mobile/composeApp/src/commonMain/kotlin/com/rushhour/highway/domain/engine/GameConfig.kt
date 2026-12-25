@@ -144,6 +144,9 @@ object GC {
     const val NM_MAX_GAP = 16f
     const val NM_BONUS = 15f
     const val NM_PASS_OFFSET = 8f
+    /** Another near miss within this time raises the combo; each near miss pays as many coins as the combo. */
+    const val COMBO_S = 5f
+    const val COMBO_MAX = 5
 
     // Effects
     const val SHAKE_FRAMES = 22f

@@ -28,10 +28,10 @@ import kotlin.math.ceil
 /** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
 private const val FRAME_NANOS = 16_666_667f
 
-enum class PopupKind { Partial, Recovered, Full, ClearLane }
+enum class PopupKind { Partial, Recovered, Full, ClearLane, NearMiss }
 
-/** Floating text over the car: healing (GAME_SPEC §8), or being moved to a clear lane. Positions in spec px; the UI picks wording and colour from [kind]. */
-class Popup(val kind: PopupKind, val amount: Int, val x: Float, val y: Float) {
+/** Floating text over the car: healing (GAME_SPEC §8), being moved to a clear lane, or a near miss with its [combo]. Positions in spec px; the UI picks wording and colour from [kind]. */
+class Popup(val kind: PopupKind, val amount: Int, val x: Float, val y: Float, val combo: Int = 0) {
     var life = GC.POPUP_FRAMES
 }
 
@@ -46,6 +46,8 @@ data class HudState(
     val countdown: Int? = null,
     /** Collected in this run. */
     val coins: Int = 0,
+    /** Near-miss combo, 0 when none is running. */
+    val combo: Int = 0,
 )
 
 /**
@@ -106,7 +108,7 @@ class GameViewModel(
     /** HUD values, or null before the engine exists. */
     val hud: HudState?
         get() = engine?.let {
-            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide, countdown(it.stats.elapsedSeconds), it.stats.coins)
+            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide, countdown(it.stats.elapsedSeconds), it.stats.coins, it.combo)
         }
 
     private fun countdown(elapsed: Float): Int? {
@@ -182,7 +184,12 @@ class GameViewModel(
             popup = Popup(PopupKind.ClearLane, 0, p.x, p.y)
         }
 
-        override fun onNearMiss(bonus: Float) = haptics.play(HapticPattern.NearMiss)
+        override fun onNearMiss(bonus: Float) {
+            val e = engine ?: return
+            popup = Popup(PopupKind.NearMiss, bonus.toInt(), e.player.x, e.player.y, e.combo)
+            audio.nearMiss(e.combo)
+            haptics.play(HapticPattern.NearMiss)
+        }
 
         override fun onNarrowAhead() {
             audio.alert()

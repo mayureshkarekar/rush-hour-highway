@@ -35,6 +35,7 @@ private class FakeAudio : GameAudio {
     override fun gameOver() { calls += "gameOver" }
     override fun alert() { calls += "alert" }
     override fun coin() { calls += "coin" }
+    override fun nearMiss(combo: Int) { calls += "nearMiss$combo" }
 }
 
 private class FakeHaptics : Haptics {
@@ -193,6 +194,23 @@ class GameViewModelTest {
         v.run(1)
         assertTrue("coin" in audio.calls)
         assertEquals(1, v.hud!!.coins)
+    }
+
+    @Test fun nearMissShowsItsRewardAndPlaysARisingSound() {
+        val v = vm()
+        val e = v.engine!!
+        for (i in 0..2) {
+            e.traffic.clear()
+            if (i > 0) e.traffic += TrafficCar(e.player.x + GC.P_W + 10f, e.player.y + 40f, 2, TrafficType.Car, GC.P_W, GC.P_H, 3f, 0, 0f)
+            v.onFrame(1L + i * FRAME)
+        }
+        val popup = assertNotNull(v.popup)
+        assertEquals(PopupKind.NearMiss, popup.kind)
+        assertEquals(GC.NM_BONUS.toInt(), popup.amount)
+        assertEquals(2, popup.combo)
+        assertEquals(2, v.hud!!.combo)
+        assertTrue("nearMiss1" in audio.calls && "nearMiss2" in audio.calls)
+        assertTrue(HapticPattern.NearMiss in haptics.played)
     }
 
     @Test fun healAtFullHealthIsSilent() {

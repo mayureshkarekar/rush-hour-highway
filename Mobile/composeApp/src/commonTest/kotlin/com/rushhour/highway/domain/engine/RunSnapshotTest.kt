@@ -19,13 +19,15 @@ class RunSnapshotTest {
         coins += Coin(200f, 350f)
         stats.coins = 17
         obstacles += Obstacle(laneCenter(0) + GC.LANE_W / 2, 100f, ObstacleType.Barrels)
+        traffic += TrafficCar(player.x + GC.P_W + 10f, player.y + 40f, 2, TrafficType.Car, GC.P_W, GC.P_H, 3f, 0, 0f)
+        step(GameInput(), 1f, none) // near miss: combo running
         player.nitro = 12f; player.nitroLock = true
     }
 
     @Test fun restoredRunIsIdentical() {
         val e = midRun()
         val s = e.snapshot()
-        assertTrue(s.traffic.isNotEmpty() && s.scenery.isNotEmpty() && s.stats.crashes > 0)
+        assertTrue(s.traffic.isNotEmpty() && s.scenery.isNotEmpty() && s.stats.crashes > 0 && s.combo > 0)
         assertEquals(s, GameEngine.restore(s).snapshot())
     }
 

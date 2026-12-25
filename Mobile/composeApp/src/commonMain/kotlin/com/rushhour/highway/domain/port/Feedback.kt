@@ -13,6 +13,8 @@ interface GameAudio {
     /** Short double-beep warning (road narrows ahead). */
     fun alert() {}
     fun coin() {}
+    /** Whoosh that gets higher with the [combo]. */
+    fun nearMiss(combo: Int) {}
 }
 
 enum class HapticPattern(val timingsMs: LongArray) {

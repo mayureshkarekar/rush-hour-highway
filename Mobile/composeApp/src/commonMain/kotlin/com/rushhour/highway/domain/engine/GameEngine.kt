@@ -31,6 +31,9 @@ class GameEngine(
     val coins = mutableListOf<Coin>()
     val scenery = mutableListOf<SceneryItem>()
     val stats = RunStats()
+    /** Near misses in quick succession, up to [GC.COMBO_MAX]; 0 when none is running. A crash ends it. */
+    var combo = 0; private set
+    private var comboLeft = 0f
 
     var roadOffset = 0f; private set
     var distance = 0f; private set
@@ -111,6 +114,7 @@ class GameEngine(
         stats.maxSpeed = max(stats.maxSpeed, player.speed)
         stats.elapsedSeconds += dt / 60f
         if (player.invuln > 0) player.invuln -= dt
+        if (combo > 0) { comboLeft -= dt / 60f; if (comboLeft <= 0) combo = 0 }
 
         roadOffset += player.speed * dt
         roadOffset %= GC.DASH_PERIOD // keep the remainder so markings scroll exactly with the road
@@ -339,6 +343,7 @@ class GameEngine(
     /** What every crash has in common, once its damage and slowdown are applied. */
     private fun crash(events: GameEvents) {
         player.invuln = GC.INVULN_FRAMES
+        combo = 0
         stats.crashes++
         events.onCrash()
         recordCrash()
@@ -434,6 +439,9 @@ class GameEngine(
             if (processNearMiss(t)) {
                 stats.nearMisses++
                 stats.nearMissBonus += GC.NM_BONUS
+                combo = min(combo + 1, GC.COMBO_MAX)
+                comboLeft = GC.COMBO_S
+                stats.coins += combo
                 distance += GC.NM_BONUS
                 events.onNearMiss(GC.NM_BONUS)
             }
@@ -531,7 +539,7 @@ class GameEngine(
     // --- Saving ---
 
     fun snapshot() = RunSnapshot(
-        worldW, worldH, level, distance, roadOffset, lastMilestone, nextObstacleAt, nextCoinsAt, spawnsSinceTruck, narrowWarned,
+        worldW, worldH, level, distance, roadOffset, lastMilestone, nextObstacleAt, nextCoinsAt, spawnsSinceTruck, narrowWarned, combo, comboLeft,
         recentCrashes.toList(), player.state(), stats.state(),
         traffic.map { it.state() }, obstacles.map { it.state() }, packs.map { it.state() }, coins.map { it.state() }, scenery.map { it.state() },
     )
@@ -546,6 +554,8 @@ class GameEngine(
             nextCoinsAt = s.nextCoinsAt
             spawnsSinceTruck = s.spawnsSinceTruck
             narrowWarned = s.narrowWarned
+            combo = s.combo
+            comboLeft = s.comboLeft
             recentCrashes += s.recentCrashes
             player.apply(s.player)
             stats.apply(s.stats)

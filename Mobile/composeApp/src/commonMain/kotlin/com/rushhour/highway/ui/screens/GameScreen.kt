@@ -66,6 +66,7 @@ private fun Popup.label(): Pair<String, Color> = when (kind) {
     PopupKind.Full -> "HEALTH FULL" to Color(0xFFFFEB3B)
     PopupKind.Recovered -> "FULLY RECOVERED" to Color(0xFF00E676)
     PopupKind.Partial -> "+$amount HP" to Color(0xFF00E676)
+    PopupKind.NearMiss -> "+$amount m" + " +$combo coin" + (if (combo > 1) "s" else "") to Color(0xFFFFD23F)
     PopupKind.ClearLane -> "CLEAR LANE!" to Color(0xFFFFEB3B)
 }
 
@@ -160,7 +161,10 @@ private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit)
         Column(Modifier.hudPanel(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PixelStatusBar("HP", hud.health, Pixel.Health)
             PixelStatusBar("NOS", hud.nitro, Pixel.Nitro)
-            CoinCount(hud.coins.toLong())
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                CoinCount(hud.coins.toLong())
+                if (hud.combo > 1) Text("COMBO x${hud.combo}", style = MaterialTheme.typography.bodyMedium, color = Pixel.Good)
+            }
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(formatDistance(hud.distanceMeters.toDouble(), unit), style = MaterialTheme.typography.titleMedium, color = Pixel.Text, modifier = Modifier.hudPanel())
