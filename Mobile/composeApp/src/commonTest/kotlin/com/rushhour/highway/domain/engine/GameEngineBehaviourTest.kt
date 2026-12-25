@@ -210,8 +210,9 @@ class GameEngineBehaviourTest {
     }
 
     /** A car that has just been passed closely. */
-    private fun GameEngine.passClosely() {
+    private fun GameEngine.passClosely(dodging: Boolean = true) {
         traffic.clear()
+        if (dodging) for (toRight in listOf(true, false)) repeat(5) { step(GameInput().apply { right = toRight; left = !toRight }, 1f, none); traffic.clear() }
         addTraffic(car(player.x + GC.P_W + 10f, player.y + 40f, 3f, lane = 2))
         step(GameInput(), 1f, none)
         traffic.clear()
@@ -225,6 +226,14 @@ class GameEngineBehaviourTest {
             assertEquals(minOf(n, GC.COMBO_MAX), e.combo)
             assertEquals(minOf(n, GC.COMBO_MAX), e.stats.coins - before, "near miss $n")
         }
+    }
+
+    @Test fun parkingBesideTrafficEarnsNoCoinsOrCombo() {
+        val e = engine()
+        repeat(5) { e.passClosely(dodging = false) }
+        assertEquals(5, e.stats.nearMisses)
+        assertEquals(0, e.stats.coins)
+        assertEquals(0, e.combo)
     }
 
     @Test fun comboEndsAfterAPause() {

@@ -34,6 +34,10 @@ class GameEngine(
     /** Near misses in quick succession, up to [GC.COMBO_MAX]; 0 when none is running. A crash ends it. */
     var combo = 0; private set
     private var comboLeft = 0f
+    /** Coins paid for the latest near miss; 0 when the player was just parked beside traffic. */
+    var nearMissCoins = 0; private set
+    /** Distance steered since the last near miss. */
+    private var steered = 0f
 
     var roadOffset = 0f; private set
     var distance = 0f; private set
@@ -180,8 +184,10 @@ class GameEngine(
     }
 
     private fun updateSteering(left: Boolean, right: Boolean, dt: Float) = with(player) {
+        val from = x
         if (left) x -= GC.SIDE_SPEED * dt
         if (right) x += GC.SIDE_SPEED * dt
+        steered += abs(x - from)
         x = x.coerceIn(roadLeft + w / 2, roadRight - w / 2)
     }
 
@@ -444,9 +450,13 @@ class GameEngine(
             if (processNearMiss(t)) {
                 stats.nearMisses++
                 stats.nearMissBonus += GC.NM_BONUS
-                combo = min(combo + 1, GC.COMBO_MAX)
-                comboLeft = GC.COMBO_S
-                stats.coins += combo
+                if (steered >= GC.COMBO_MIN_STEER) {
+                    combo = min(combo + 1, GC.COMBO_MAX)
+                    comboLeft = GC.COMBO_S
+                    stats.coins += combo
+                    nearMissCoins = combo
+                } else nearMissCoins = 0
+                steered = 0f
                 distance += GC.NM_BONUS
                 events.onNearMiss(GC.NM_BONUS)
             }

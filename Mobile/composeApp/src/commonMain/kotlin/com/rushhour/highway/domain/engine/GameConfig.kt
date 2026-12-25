@@ -147,6 +147,8 @@ object GC {
     /** Another near miss within this time raises the combo; each near miss pays as many coins as the combo. */
     const val COMBO_S = 5f
     const val COMBO_MAX = 5
+    /** Coins and combo need this much steering (spec px, a car width) since the last near miss, so parking beside traffic earns nothing. */
+    const val COMBO_MIN_STEER = 30f
 
     // Effects
     const val SHAKE_FRAMES = 22f

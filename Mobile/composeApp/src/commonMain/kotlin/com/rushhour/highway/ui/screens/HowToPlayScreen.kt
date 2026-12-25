@@ -38,7 +38,7 @@ private val SECTIONS = listOf(
         "Watch for cones, barrels and barriers on the lane lines.",
         "Traffic starts after the 3-2-1 countdown.",
         "3 crashes in 5 s moves you to a clear lane.",
-        "Pass close to cars for +15 m and coins. Keep going for a combo, up to x5.",
+        "Swerve close past cars for +15 m and coins. Keep going for a combo, up to x5.",
         "Traffic gets denser the farther you go.",
         "Seasons and time of day change as you drive.",
     ),

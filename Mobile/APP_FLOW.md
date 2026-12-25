@@ -73,7 +73,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | After a crash the car blinks and is unhurt for 2 s, driving through what it hit; one vehicle never hits twice in a row | `INVULN_FRAMES`, `TrafficCar.ghost` |
 | Crashes glow red at the screen edges only | `FLASH_*` |
 | Coins: a row of 5 in the middle of an open lane every 60-140 m, 1 coin each. The wallet gets them when the run ends or is replaced (New Game, Restart). Nothing to buy yet: meant for unlocking vehicles, colours and scenes | `COIN*`, `GameRepository.coins()` |
-| Near miss: +15 m and as many coins as the combo. The combo grows with each near miss within 5 s, up to x5; a crash ends it | `NM_*`, `COMBO_*` |
+| Near miss: +15 m and as many coins as the combo. The combo grows with each near miss within 5 s, up to x5; a crash ends it. Coins and combo need some steering since the last near miss, so parking beside traffic earns only the 15 m | `NM_*`, `COMBO_*` |
 | Difficulty keeps rising with distance (half strength at 6 km, never quite full): up to +45% top speed, 2.2x weavers, 3 more vehicles at once. Obstacles don't increase | `RAMP_*` |
 | Fatal crash: the result is recorded at once, then a 2 s scene (zoom, spinning wreck, fire, "WRECKED!"); a tap skips it after 0.5 s; Back or leaving the app goes to Game Over | `CRASH_SCENE_*` |
 | Cars, taxis and weavers overtake slower trucks, buses and tractors via a free neighbouring lane (left first), never alongside the player | `OVERTAKE_LOOKAHEAD`, `OVERTAKE_CLEARANCE` |

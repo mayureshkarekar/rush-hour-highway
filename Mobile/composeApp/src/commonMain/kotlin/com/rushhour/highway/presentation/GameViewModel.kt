@@ -30,7 +30,7 @@ private const val FRAME_NANOS = 16_666_667f
 
 enum class PopupKind { Partial, Recovered, Full, ClearLane, NearMiss }
 
-/** Floating text over the car: healing (GAME_SPEC §8), being moved to a clear lane, or a near miss with its [combo]. Positions in spec px; the UI picks wording and colour from [kind]. */
+/** Floating text over the car: healing (GAME_SPEC §8), being moved to a clear lane, or a near miss with its [combo] (0 when it paid no coins). Positions in spec px; the UI picks wording and colour from [kind]. */
 class Popup(val kind: PopupKind, val amount: Int, val x: Float, val y: Float, val combo: Int = 0) {
     var life = GC.POPUP_FRAMES
 }
@@ -209,8 +209,8 @@ class GameViewModel(
 
         override fun onNearMiss(bonus: Float) {
             val e = engine ?: return
-            popup = Popup(PopupKind.NearMiss, bonus.toInt(), e.player.x, e.player.y, e.combo)
-            audio.nearMiss(e.combo)
+            popup = Popup(PopupKind.NearMiss, bonus.toInt(), e.player.x, e.player.y, e.nearMissCoins)
+            audio.nearMiss(e.nearMissCoins.coerceAtLeast(1))
             haptics.play(HapticPattern.NearMiss)
         }
 

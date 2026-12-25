@@ -23,6 +23,7 @@ import com.rushhour.highway.domain.engine.Side
 import com.rushhour.highway.domain.engine.TrafficType
 import com.rushhour.highway.domain.engine.Zone
 import com.rushhour.highway.domain.engine.ZoneMap
+import com.rushhour.highway.domain.engine.overlaps
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
@@ -73,7 +74,15 @@ object GameRenderer {
         drawLighting(e, env.time, blinkHidden || crash != null)
         if (crash != null) drawFire(p.x, p.y, crash)
         val night = env.time.weight(DayTime.Night)
-        if (night > 0.01f) e.obstacles.forEach { drawReflectors(it, night) }
+        if (night > 0.01f) {
+            e.obstacles.forEach { drawReflectors(it, night) }
+            // Coins shine through the dark, except under a vehicle.
+            e.coins.forEach { c ->
+                if (e.traffic.any { overlaps(it, c) }) return@forEach
+                drawCircle(CoinGold.copy(alpha = 0.18f * night), c.w, Offset(c.x, c.y))
+                drawCoin(c, timeSec, alpha = 0.85f * night)
+            }
+        }
         e.traffic.forEach {
             if (it.type == TrafficType.Tractor) drawBeacon(it.x, it.y + it.h / 2 - 16, timeSec)
         }
@@ -449,15 +458,16 @@ object GameRenderer {
     }
 
     /** Spinning pixel coin: its width changes in steps. */
-    private fun DrawScope.drawCoin(c: Coin, timeSec: Float) {
+    private fun DrawScope.drawCoin(c: Coin, timeSec: Float, alpha: Float = 1f) {
         val w = floatArrayOf(1f, 0.7f, 0.25f, 0.7f)[(timeSec * 8).toInt() % 4] * c.w
         val l = c.x - w / 2; val t = c.y - c.h / 2
-        r(Color(0xFF7A4B00), l - 2, t, w + 4, c.h) // dark rim
-        r(Color(0xFF7A4B00), l, t - 2, w, c.h + 4)
-        r(CoinGold, l, t, w, c.h)
+        val rim = Color(0xFF7A4B00).copy(alpha = alpha)
+        r(rim, l - 2, t, w + 4, c.h)
+        r(rim, l, t - 2, w, c.h + 4)
+        r(CoinGold.copy(alpha = alpha), l, t, w, c.h)
         if (w > c.w / 2) {
-            r(Color(0xFFFFF3B0), l + 2, t + 2, 3f, c.h - 6)
-            r(Color(0xFFC98A00), c.x - 2, t + 5, 4f, c.h - 10)
+            r(Color(0xFFFFF3B0).copy(alpha = alpha), l + 2, t + 2, 3f, c.h - 6)
+            r(Color(0xFFC98A00).copy(alpha = alpha), c.x - 2, t + 5, 4f, c.h - 10)
         }
     }
 
