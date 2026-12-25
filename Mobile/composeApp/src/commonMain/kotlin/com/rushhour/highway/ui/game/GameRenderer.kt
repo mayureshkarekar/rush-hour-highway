@@ -42,6 +42,8 @@ object GameRenderer {
     private val TailLight = Color(0xFFFF3333)
     private val PackRed = Color(0xFFFF1744)
     private val CoinGold = Color(0xFFFFC928)
+    /** How much of the player's car shows through the dark at night. */
+    private const val NIGHT_CAR_ALPHA = 0.75f
 
     /** Red glow in stepped frames along the screen edges, strongest at the outside. */
     fun DrawScope.drawCrashGlow(alpha: Float) {
@@ -78,6 +80,13 @@ object GameRenderer {
 
         drawWeather(e, env.season, timeSec)
         drawLighting(e, env.time, blinkHidden || crash != null)
+        val dark = env.time.weight(DayTime.Night)
+        if (dark > 0.01f && crash == null && !blinkHidden) { // the player's car stays bright at night
+            val layer = androidx.compose.ui.graphics.Paint().apply { alpha = NIGHT_CAR_ALPHA * dark * (if (faded) GC.GHOST_ALPHA else 1f) }
+            drawContext.canvas.saveLayer(Rect(Offset(p.x, p.y), p.h * 2), layer)
+            drawPlayerCar(p.x, p.y, vehicle, Color(paint.argb), p.usingNitro)
+            drawContext.canvas.restore()
+        }
         if (crash != null) drawFire(p.x, p.y, crash)
         val night = env.time.weight(DayTime.Night)
         if (night > 0.01f) {
@@ -169,7 +178,23 @@ object GameRenderer {
             }
             drawHouseLights(e, night)
             e.traffic.forEach { lights(it.x, it.y, it.w, it.h, beamAlpha = 0.03f) }
-            if (!playerHidden) lights(e.player.x, e.player.y, e.player.w, e.player.h, beamAlpha = 0.2f)
+            if (!playerHidden) {
+                lights(e.player.x, e.player.y, e.player.w, e.player.h, beamAlpha = 0f)
+                drawHeadlight(e.player.x, e.player.y - e.player.h / 2, e.player.w, night)
+            }
+        }
+    }
+
+    /** Warm beam in pixel rows that widens and fades out ahead of the car, with a brighter core. */
+    private fun DrawScope.drawHeadlight(cx: Float, top: Float, w: Float, night: Float) {
+        val rows = 22
+        for (i in 0 until rows) {
+            val far = i / rows.toFloat()
+            val half = w / 2 + far * 40
+            val fade = (1 - far) * (1 - far) * night
+            val y = top - (i + 1) * 8f
+            r(Color(0xFFFFC56B).copy(alpha = 0.30f * fade), cx - half, y, half * 2, 8f)
+            r(Color(0xFFFFE3A3).copy(alpha = 0.28f * fade), cx - half * 0.6f, y, half * 1.2f, 8f)
         }
     }
 
