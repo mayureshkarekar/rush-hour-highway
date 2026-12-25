@@ -141,6 +141,9 @@ fun GameScreen(
     }
 }
 
+/** Dark backing that keeps the HUD readable over any scene. */
+private fun Modifier.hudPanel() = background(Pixel.Panel.copy(alpha = 0.85f)).border(2.dp, Pixel.Border).padding(8.dp)
+
 @Composable
 private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit) {
     session.frame
@@ -150,12 +153,12 @@ private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit)
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.hudPanel(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PixelStatusBar("HP", hud.health, Pixel.Health)
             PixelStatusBar("NOS", hud.nitro, Pixel.Nitro)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(formatDistance(hud.distanceMeters.toDouble(), unit), style = MaterialTheme.typography.titleMedium, color = Pixel.Text)
+            Text(formatDistance(hud.distanceMeters.toDouble(), unit), style = MaterialTheme.typography.titleMedium, color = Pixel.Text, modifier = Modifier.hudPanel())
             Box(
                 Modifier.padding(top = 8.dp).size(44.dp).background(Pixel.Panel).border(2.dp, Pixel.Border)
                     .clickable(onClick = onPause),

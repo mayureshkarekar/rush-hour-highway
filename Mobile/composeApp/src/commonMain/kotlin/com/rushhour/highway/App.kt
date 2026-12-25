@@ -29,6 +29,8 @@ import com.rushhour.highway.ui.theme.PixelTheme
 class AppController(
     /** Closes the app; null where the platform has no exit (iOS), which also hides the Exit button. */
     val exitApp: (() -> Unit)? = null,
+    /** Hides (true) or shows the status bar. */
+    val setFullScreen: (Boolean) -> Unit = {},
 ) {
     internal var onBackground: () -> Unit = {}
     internal var onBack: () -> Unit = {}
@@ -52,6 +54,7 @@ fun App(
     LaunchedEffect(vm) {
         snapshotFlow { vm.settings.soundOn to vm.inGame }.collect { vm.syncAudio() }
     }
+    LaunchedEffect(vm, controller) { snapshotFlow { vm.fullScreen }.collect { controller.setFullScreen(it) } }
     controller.onBackground = vm::appWentToBackground
     controller.onBack = vm::onBack
 

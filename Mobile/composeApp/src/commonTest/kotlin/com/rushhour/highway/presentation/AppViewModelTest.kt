@@ -153,6 +153,14 @@ class AppViewModelTest {
         assertNotSame(first, v.run)
     }
 
+    @Test fun fullScreenOnlyOnTheGameScreen() {
+        val v = vm()
+        assertFalse(v.fullScreen)
+        v.playing(); assertTrue(v.fullScreen)
+        v.pause(); assertTrue(v.fullScreen, "no jumping bars when pausing")
+        v.homeFromPause(); assertFalse(v.fullScreen)
+    }
+
     // --- Settings, sound and vibration ---
 
     @Test fun settingsAreSaved() {

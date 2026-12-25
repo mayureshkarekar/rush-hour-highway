@@ -48,6 +48,9 @@ class AppViewModel(
     /** True while the car is actually driving. */
     val inGame get() = screen == Screen.Game && !paused && run.engine?.isGameOver != true
 
+    /** The game screen hides the phone's status bar. */
+    val fullScreen get() = screen == Screen.Game
+
     /** Applies the Sound setting and mutes continuous tones outside driving. Call after state changes. */
     fun syncAudio() {
         audio.setEnabled(settings.soundOn)

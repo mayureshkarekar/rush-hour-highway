@@ -7,10 +7,13 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.rushhour.highway.data.KeyValueStore
 
 class MainActivity : ComponentActivity() {
-    private val controller = AppController(exitApp = { finish() })
+    private val controller = AppController(exitApp = { finish() }, setFullScreen = ::hideStatusBar)
     private val synth = AndroidSynth()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,6 +29,12 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() = controller.backPressed()
         })
         setContent { App(store, controller, synth, haptics) }
+    }
+
+    private fun hideStatusBar(hide: Boolean) {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (hide) bars.hide(WindowInsetsCompat.Type.statusBars()) else bars.show(WindowInsetsCompat.Type.statusBars())
     }
 
     override fun onStart() {
