@@ -4,9 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,16 +21,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -46,7 +47,8 @@ import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
 import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.port.GameAudio
-import com.rushhour.highway.domain.engine.GameInput
+import com.rushhour.highway.presentation.Control
+import com.rushhour.highway.presentation.HeldControls
 import com.rushhour.highway.domain.port.Haptics
 import com.rushhour.highway.domain.engine.HealKind
 import com.rushhour.highway.presentation.GameViewModel
@@ -134,7 +136,7 @@ fun GameScreen(
         Hud(session, unit, onPause)
         NarrowWarning(session, unit)
         Countdown(session)
-        TouchControls(session.input)
+        TouchControls(session.controls)
     }
 }
 
@@ -228,18 +230,36 @@ private fun NarrowSign(side: Side) {
 
 /** Bottom row: steer on the outer corners (◀ far left, ▶ far right), BRK and NOS just inside them. */
 @Composable
-private fun TouchControls(input: GameInput) {
-    Row(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(start = 12.dp, end = 12.dp, bottom = 32.dp),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        HoldButton(onHold = { input.left = it }) { ArrowIcon(pointsLeft = true) }
-        Spacer(Modifier.width(ControlGap))
-        HoldButton("BRK") { input.brake = it }
-        Spacer(Modifier.weight(1f))
-        HoldButton("NOS", color = Color(0xFF0B5560)) { input.nitro = it }
-        Spacer(Modifier.width(ControlGap))
-        HoldButton(onHold = { input.right = it }) { ArrowIcon(pointsLeft = false) }
+private fun TouchControls(controls: HeldControls) {
+    val buttons = remember { mutableMapOf<Control, Rect>() }
+    fun at(p: Offset) = buttons.entries.firstOrNull { p in it.value }?.key
+    fun Modifier.button(c: Control) = onGloballyPositioned { buttons[c] = it.boundsInParent() }
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 12.dp, end = 12.dp, bottom = 32.dp), contentAlignment = Alignment.BottomCenter) {
+        Row(
+            // The whole row tracks fingers, so a press survives the thumb slipping off its button.
+            Modifier.fillMaxWidth().pointerInput(controls) {
+                awaitPointerEventScope {
+                    while (true) {
+                        for (c in awaitPointerEvent().changes) {
+                            when {
+                                c.pressed && !c.previousPressed -> controls.down(c.id.value, at(c.position))
+                                c.pressed -> controls.move(c.id.value, at(c.position))
+                                else -> controls.up(c.id.value)
+                            }
+                            c.consume()
+                        }
+                    }
+                }
+            },
+        ) {
+            ControlButton(Modifier.button(Control.Left)) { ArrowIcon(pointsLeft = true) }
+            Spacer(Modifier.width(ControlGap))
+            ControlButton(Modifier.button(Control.Brake)) { ControlLabel("BRK") }
+            Spacer(Modifier.weight(1f))
+            ControlButton(Modifier.button(Control.Nitro), Color(0xFF0B5560)) { ControlLabel("NOS") }
+            Spacer(Modifier.width(ControlGap))
+            ControlButton(Modifier.button(Control.Right)) { ArrowIcon(pointsLeft = false) }
+        }
     }
 }
 
@@ -247,23 +267,11 @@ private fun TouchControls(input: GameInput) {
 private val ControlGap = 20.dp
 
 @Composable
-private fun HoldButton(label: String, color: Color = Pixel.Panel, onHold: (Boolean) -> Unit) =
-    HoldButton(color, onHold) { Text(label, style = MaterialTheme.typography.titleLarge, color = Pixel.Text) }
+private fun ControlLabel(text: String) = Text(text, style = MaterialTheme.typography.titleLarge, color = Pixel.Text)
 
 @Composable
-private fun HoldButton(color: Color = Pixel.Panel, onHold: (Boolean) -> Unit, content: @Composable () -> Unit) {
-    Box(
-        Modifier.size(72.dp).background(color).border(3.dp, Pixel.Border)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    onHold(true)
-                    waitForUpOrCancellation()
-                    onHold(false)
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) { content() }
+private fun ControlButton(modifier: Modifier, color: Color = Pixel.Panel, content: @Composable () -> Unit) {
+    Box(modifier.size(72.dp).background(color).border(3.dp, Pixel.Border), contentAlignment = Alignment.Center) { content() }
 }
 
 /** Blocky pixel arrow; the font's ◀ ▶ glyphs are too small. */

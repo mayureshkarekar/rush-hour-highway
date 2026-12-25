@@ -55,6 +55,7 @@ class GameViewModel(
 ) {
     var engine: GameEngine? = null; private set
     val input = GameInput()
+    val controls = HeldControls(input)
     var shakeFrames = 0f; private set
     var flashAlpha = 0f; private set
     var popup: Popup? = null; private set
@@ -107,7 +108,8 @@ class GameViewModel(
     }
 
     fun releaseInput() {
-        input.accelerate = false; input.brake = false; input.left = false; input.right = false; input.nitro = false
+        input.accelerate = false
+        controls.releaseAll()
     }
 
     /** Call when driving (re)starts, so the first frame after a pause doesn't jump. */
