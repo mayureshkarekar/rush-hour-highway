@@ -69,21 +69,27 @@ class AppViewModel(
     /** New Game, Restart and Play Again: a fresh run; any saved run is replaced. */
     fun newGame() {
         val setup = startRun(settings)
-        run = GameViewModel(setup.season, setup.time, setup.difficulty)
+        drive(GameViewModel(setup.season, setup.time, setup.difficulty))
+    }
+
+    private fun drive(session: GameViewModel) {
+        session.onAutosave = ::saveRun
+        run = session
         paused = false
         canResume = true
         screen = Screen.Game
     }
+
+    private fun saveRun() { run.save()?.let(repo::saveRun) }
 
     fun restart() = newGame()
     fun playAgain() = newGame()
 
     /** Resume from Home: straight back to driving, no pause dialog. */
     fun resumeSavedRun() {
-        // After an app restart there is no run in memory (no snapshot yet), so set one up properly.
-        if (run.engine == null) return newGame()
-        paused = false
-        screen = Screen.Game
+        // After an app restart there is no run in memory: continue the saved one.
+        if (run.engine == null) return repo.loadRun()?.let { drive(GameViewModel(it)) } ?: newGame()
+        drive(run)
     }
 
     fun onGameOver() {
@@ -96,7 +102,10 @@ class AppViewModel(
 
     // --- Pause ---
 
-    fun pause() { paused = true }
+    fun pause() {
+        paused = true
+        saveRun()
+    }
     fun resumeFromPause() { paused = false }
 
     /** Home from Pause keeps the run, so Home offers Resume. */
@@ -106,7 +115,7 @@ class AppViewModel(
     }
 
     fun appWentToBackground() {
-        if (screen == Screen.Game) paused = true
+        if (screen == Screen.Game) pause()
     }
 
     // --- Back button and exit ---

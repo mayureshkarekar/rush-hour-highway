@@ -19,7 +19,9 @@ import com.rushhour.highway.domain.port.Haptics
 import com.rushhour.highway.domain.engine.HealKind
 import com.rushhour.highway.domain.port.NoAudio
 import com.rushhour.highway.domain.port.NoHaptics
+import com.rushhour.highway.domain.engine.RunSnapshot
 import com.rushhour.highway.domain.engine.Season
+import com.rushhour.highway.domain.model.SavedRun
 import com.rushhour.highway.domain.engine.Side
 import kotlin.math.ceil
 
@@ -54,7 +56,11 @@ class GameViewModel(
     val startSeason: Season = Season.Summer,
     val startTime: DayTime = DayTime.Morning,
     val level: Difficulty = Difficulty.Normal,
+    /** A saved run to continue; null starts a fresh one. */
+    private val saved: RunSnapshot? = null,
 ) {
+    constructor(run: SavedRun) : this(run.startSeason, run.startTime, run.engine.level, run.engine)
+
     var engine: GameEngine? = null; private set
     val input = GameInput()
     val controls = HeldControls(input)
@@ -71,6 +77,9 @@ class GameViewModel(
     var audio: GameAudio = NoAudio
     var haptics: Haptics = NoHaptics
     var onGameOver: () -> Unit = {}
+    /** Called every [GC.AUTOSAVE_EVERY_S] seconds of driving. */
+    var onAutosave: () -> Unit = {}
+    private var framesToAutosave = GC.AUTOSAVE_EVERY_S * 60
     /** Setting: no crash flash, and the protected car fades instead of blinking. */
     var reduceFlashing = false
 
@@ -108,8 +117,13 @@ class GameViewModel(
         scale = minOf(widthPx * GC.ROAD_SCREEN_SHARE / GC.ROAD_W, heightPx / GC.MIN_VIEW_H)
         val w = widthPx / scale
         val h = heightPx / scale
-        engine?.resize(w, h) ?: run { engine = GameEngine(w, h, level = level) }
+        val e = engine ?: saved?.let { GameEngine.restore(it) } ?: GameEngine(w, h, level = level)
+        e.resize(w, h)
+        engine = e
     }
+
+    /** The run as it is now, or null when there is nothing to continue. */
+    fun save(): SavedRun? = engine?.takeUnless { it.isGameOver }?.let { SavedRun(startSeason, startTime, it.snapshot()) }
 
     fun releaseInput() {
         input.accelerate = false
@@ -132,6 +146,8 @@ class GameViewModel(
             if (shakeFrames > 0) shakeFrames = maxOf(0f, shakeFrames - dt)
             if (flashAlpha > 0) flashAlpha = maxOf(0f, flashAlpha - GC.FLASH_DECAY * dt)
             popup?.let { it.life -= dt; if (it.life <= 0) popup = null }
+            framesToAutosave -= dt
+            if (framesToAutosave <= 0) { framesToAutosave = GC.AUTOSAVE_EVERY_S * 60; onAutosave() }
             if (!engine.isGameOver) audio.setEngine(engine.player.speed, engine.player.usingNitro)
         }
         lastFrameNanos = nowNanos

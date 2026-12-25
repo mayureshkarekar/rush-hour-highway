@@ -6,11 +6,15 @@ import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.engine.Season
 import com.rushhour.highway.domain.engine.DayTime
+import com.rushhour.highway.domain.engine.GameEngine
+import com.rushhour.highway.domain.model.SavedRun
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+
+private fun someRun() = SavedRun(Season.Summer, DayTime.Morning, GameEngine(571f, 1270f).snapshot())
 
 class StartRunTest {
     private val repo = KeyValueGameRepository(InMemoryKeyValueStore())
@@ -31,9 +35,10 @@ class StartRunTest {
         assertEquals(Difficulty.Hard, startRun(GameSettings(difficulty = Difficulty.Hard)).difficulty)
     }
 
-    @Test fun marksARunAsInProgress() {
+    @Test fun discardsThePreviousRun() {
+        repo.saveRun(someRun())
         startRun(GameSettings())
-        assertTrue(repo.hasSavedRun())
+        assertFalse(repo.hasSavedRun())
     }
 }
 
@@ -42,7 +47,7 @@ class FinishRunTest {
     private val finishRun = FinishRun(repo)
 
     @Test fun recordsNewBestAndClearsSavedRun() {
-        repo.saveRun("in-progress")
+        repo.saveRun(someRun())
         assertTrue(finishRun(1234.9f))
         assertEquals(1234L, repo.bestScore())
         assertFalse(repo.hasSavedRun())

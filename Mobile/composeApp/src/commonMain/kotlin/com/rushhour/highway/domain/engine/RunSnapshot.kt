@@ -1,0 +1,72 @@
+package com.rushhour.highway.domain.engine
+
+import com.rushhour.highway.domain.model.Difficulty
+
+/** Everything needed to continue a run exactly where it was. Immutable copies, safe to keep while driving on. */
+data class RunSnapshot(
+    val worldW: Float, val worldH: Float,
+    val level: Difficulty,
+    val distance: Float, val roadOffset: Float,
+    val lastMilestone: Int, val nextObstacleAt: Float, val spawnsSinceTruck: Int, val narrowWarned: Boolean,
+    val recentCrashes: List<Float>,
+    val player: PlayerState,
+    val stats: StatsState,
+    val traffic: List<VehicleState>,
+    val obstacles: List<ObstacleState>,
+    val packs: List<PackState>,
+    val scenery: List<SceneryState>,
+)
+
+data class PlayerState(
+    val x: Float, val speed: Float, val health: Float, val nitro: Float, val nitroLock: Boolean, val invuln: Float,
+)
+
+data class StatsState(
+    val crashes: Int, val healthPacks: Int, val nearMisses: Int,
+    val nearMissBonus: Float, val maxSpeed: Float, val elapsedSeconds: Float,
+)
+
+data class VehicleState(
+    val x: Float, val y: Float, val targetX: Float, val lane: Int, val type: TrafficType,
+    val speed: Float, val cruiseSpeed: Float, val color: Long, val laneTimer: Float, val edgeSide: Side?,
+    val ghost: Boolean, val nmTracked: Boolean, val nmAwarded: Boolean,
+)
+
+data class ObstacleState(val x: Float, val y: Float, val type: ObstacleType)
+
+data class PackState(val x: Float, val y: Float, val rotation: Float)
+
+data class SceneryState(
+    val x: Float, val y: Float, val type: SceneryType, val w: Float, val h: Float,
+    val color: Long, val roofColor: Long, val walkSpeed: Float, val anim: Float,
+)
+
+// --- Entities to state and back ---
+
+internal fun Player.state() = PlayerState(x, speed, health, nitro, nitroLock, invuln)
+internal fun Player.apply(s: PlayerState) {
+    x = s.x; speed = s.speed; health = s.health; nitro = s.nitro; nitroLock = s.nitroLock; invuln = s.invuln
+}
+
+internal fun RunStats.state() = StatsState(crashes, healthPacks, nearMisses, nearMissBonus, maxSpeed, elapsedSeconds)
+internal fun RunStats.apply(s: StatsState) {
+    crashes = s.crashes; healthPacks = s.healthPacks; nearMisses = s.nearMisses
+    nearMissBonus = s.nearMissBonus; maxSpeed = s.maxSpeed; elapsedSeconds = s.elapsedSeconds
+}
+
+internal fun TrafficCar.state() =
+    VehicleState(x, y, targetX, lane, type, speed, cruiseSpeed, color, laneTimer, edgeSide, ghost, nmTracked, nmAwarded)
+internal fun VehicleState.toEntity() = TrafficCar(x, y, lane, type, type.w, type.h, cruiseSpeed, color, laneTimer).also {
+    it.speed = speed; it.targetX = targetX; it.edgeSide = edgeSide
+    it.ghost = ghost; it.nmTracked = nmTracked; it.nmAwarded = nmAwarded
+}
+
+internal fun Obstacle.state() = ObstacleState(x, y, type)
+internal fun ObstacleState.toEntity() = Obstacle(x, y, type)
+
+internal fun HealthPack.state() = PackState(x, y, rotation)
+internal fun PackState.toEntity() = HealthPack(x, y).also { it.rotation = rotation }
+
+internal fun SceneryItem.state() = SceneryState(x, y, type, w, h, color, roofColor, walkSpeed, anim)
+internal fun SceneryState.toEntity() =
+    SceneryItem(x, y, type, w, h, color, roofColor).also { it.walkSpeed = walkSpeed; it.anim = anim }

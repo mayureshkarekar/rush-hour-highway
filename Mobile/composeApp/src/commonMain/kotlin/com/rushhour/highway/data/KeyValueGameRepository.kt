@@ -1,6 +1,7 @@
 package com.rushhour.highway.data
 
 import com.rushhour.highway.domain.model.GameSettings
+import com.rushhour.highway.domain.model.SavedRun
 import com.rushhour.highway.domain.repository.GameRepository
 
 /** [GameRepository] backed by the platform key-value store. */
@@ -37,9 +38,9 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         return true
     }
 
-    override fun hasSavedRun(): Boolean = store.getString(K_SAVED_RUN) != null
-    override fun saveRun(snapshot: String) = store.putString(K_SAVED_RUN, snapshot)
-    override fun loadRun(): String? = store.getString(K_SAVED_RUN)
+    override fun hasSavedRun(): Boolean = loadRun() != null
+    override fun saveRun(run: SavedRun) = store.putString(K_SAVED_RUN, SavedRunCodec.encode(run))
+    override fun loadRun(): SavedRun? = store.getString(K_SAVED_RUN)?.let(SavedRunCodec::decode)
     override fun clearRun() = store.remove(K_SAVED_RUN)
 
     private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =

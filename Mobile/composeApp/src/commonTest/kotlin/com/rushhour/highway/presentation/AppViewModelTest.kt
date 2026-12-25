@@ -2,6 +2,7 @@ package com.rushhour.highway.presentation
 
 import com.rushhour.highway.data.InMemoryKeyValueStore
 import com.rushhour.highway.data.KeyValueGameRepository
+import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.port.GameAudio
@@ -72,18 +73,61 @@ class AppViewModelTest {
         assertEquals(Difficulty.Easy, v.run.level)
     }
 
-    @Test fun resumeAfterAppRestartUsesTheSettings() {
-        repo.saveSettings(GameSettings(difficulty = Difficulty.Hard))
-        repo.saveRun("in-progress")
-        val v = AppViewModel(repo, audio, haptics)
-        v.resumeSavedRun()
-        assertEquals(Screen.Game, v.screen)
-        assertEquals(Difficulty.Hard, v.run.level)
+    /** Drives for [seconds] at 60 fps. */
+    private fun AppViewModel.drive(seconds: Int) {
+        for (i in 0..seconds * 60) { run.engine!!.player.health = 70f; run.onFrame(1L + i * 16_666_667L) }
     }
 
-    @Test fun resumeIsOfferedForAnUnfinishedRunFromAnEarlierSession() {
-        repo.saveRun("in-progress")
-        assertTrue(vm().canResume)
+    /** The app is closed by the system and opened again. */
+    private fun reopened() = AppViewModel(repo, audio, haptics).apply { onSplashFinished() }
+
+    @Test fun resumeAfterAppRestartContinuesTheSameRun() {
+        repo.saveSettings(GameSettings(difficulty = Difficulty.Hard))
+        val v = vm().playing()
+        v.drive(8)
+        v.appWentToBackground()
+        val before = v.run.engine!!.snapshot()
+
+        val again = reopened()
+        assertTrue(again.canResume)
+        again.updateSettings(GameSettings(difficulty = Difficulty.Easy)) // applies from the next run only
+        again.resumeSavedRun()
+        again.run.ensureEngine(700, 1400)
+        assertEquals(Screen.Game, again.screen)
+        assertEquals(before, again.run.engine!!.snapshot())
+        assertEquals(Difficulty.Hard, again.run.level)
+        assertEquals(v.run.startSeason to v.run.startTime, again.run.startSeason to again.run.startTime)
+        assertEquals(null, again.run.hud!!.countdown, "no countdown in the middle of a run")
+    }
+
+    @Test fun runIsSavedRegularlyWhileDriving() {
+        val v = vm().playing()
+        v.drive(12) // killed without a pause
+        val saved = repo.loadRun()!!.engine.stats.elapsedSeconds
+        assertTrue(saved > 12 - GC.AUTOSAVE_EVERY_S - 0.5f, "saved at $saved s")
+    }
+
+    @Test fun finishedRunIsNeverSavedAgain() {
+        val v = vm().playing()
+        v.drive(6)
+        v.onGameOver()
+        v.appWentToBackground()
+        assertFalse(repo.hasSavedRun())
+        assertFalse(reopened().canResume)
+    }
+
+    @Test fun newGameReplacesTheSavedRun() {
+        val v = vm().playing()
+        v.drive(6)
+        v.pause(); v.homeFromPause()
+        assertTrue(repo.hasSavedRun())
+        v.newGame()
+        assertFalse(repo.hasSavedRun())
+    }
+
+    @Test fun unreadableRunFromAnOlderVersionIsNotOffered() {
+        store.putString("run.saved", "in-progress")
+        assertFalse(vm().canResume)
     }
 
     @Test fun resumeGoesStraightBackToDriving() {

@@ -499,6 +499,33 @@ class GameEngine(
         }
     }
 
+    // --- Saving ---
+
+    fun snapshot() = RunSnapshot(
+        worldW, worldH, level, distance, roadOffset, lastMilestone, nextObstacleAt, spawnsSinceTruck, narrowWarned,
+        recentCrashes.toList(), player.state(), stats.state(),
+        traffic.map { it.state() }, obstacles.map { it.state() }, packs.map { it.state() }, scenery.map { it.state() },
+    )
+
+    companion object {
+        /** Continues a saved run; call [resize] afterwards if the screen has another size now. */
+        fun restore(s: RunSnapshot, rng: Random = Random.Default) = GameEngine(s.worldW, s.worldH, rng, s.level).apply {
+            distance = s.distance
+            roadOffset = s.roadOffset
+            lastMilestone = s.lastMilestone
+            nextObstacleAt = s.nextObstacleAt
+            spawnsSinceTruck = s.spawnsSinceTruck
+            narrowWarned = s.narrowWarned
+            recentCrashes += s.recentCrashes
+            player.apply(s.player)
+            stats.apply(s.stats)
+            traffic += s.traffic.map { it.toEntity() }
+            obstacles += s.obstacles.map { it.toEntity() }
+            packs += s.packs.map { it.toEntity() }
+            scenery += s.scenery.map { it.toEntity() }
+        }
+    }
+
     // Test hooks
     internal fun addTraffic(car: TrafficCar) { traffic += car }
     internal fun setDistance(d: Float) { distance = d }

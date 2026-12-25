@@ -11,14 +11,13 @@ import kotlin.random.Random
 /** How a new run starts: season and time of day for Automatic (random), difficulty from settings. */
 data class RunSetup(val season: Season, val time: DayTime, val difficulty: Difficulty)
 
-/** Starts a new run and marks it as unfinished, so Home offers Resume. */
+/** Starts a new run and discards any saved one. */
 class StartRun(
     private val repo: GameRepository,
     private val rng: Random = Random.Default,
 ) {
     operator fun invoke(settings: GameSettings): RunSetup {
-        // Placeholder: only records that a run exists. The full snapshot comes with the resume feature.
-        repo.saveRun("in-progress")
+        repo.clearRun()
         val (season, time) = randomStart()
         return RunSetup(season, time, settings.difficulty)
     }

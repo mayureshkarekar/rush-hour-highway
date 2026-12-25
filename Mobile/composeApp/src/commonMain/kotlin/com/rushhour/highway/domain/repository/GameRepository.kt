@@ -1,6 +1,7 @@
 package com.rushhour.highway.domain.repository
 
 import com.rushhour.highway.domain.model.GameSettings
+import com.rushhour.highway.domain.model.SavedRun
 
 /** Settings, best score and the saved run. Implemented in the data layer. */
 interface GameRepository {
@@ -12,8 +13,10 @@ interface GameRepository {
     /** Saves the score if it beats the best. Returns true when it is a new best. */
     fun submitScore(meters: Long): Boolean
 
+    /** True when [loadRun] can restore a run. */
     fun hasSavedRun(): Boolean
-    fun saveRun(snapshot: String)
-    fun loadRun(): String?
+    fun saveRun(run: SavedRun)
+    /** The unfinished run, or null if there is none or it is unreadable. */
+    fun loadRun(): SavedRun?
     fun clearRun()
 }

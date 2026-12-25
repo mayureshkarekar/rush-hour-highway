@@ -5,6 +5,14 @@ import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.TimeSetting
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.Difficulty
+import com.rushhour.highway.domain.engine.DayTime
+import com.rushhour.highway.domain.engine.GameEngine
+import com.rushhour.highway.domain.engine.GameEvents
+import com.rushhour.highway.domain.engine.GameInput
+import com.rushhour.highway.domain.engine.HealthPack
+import com.rushhour.highway.domain.engine.Season
+import com.rushhour.highway.domain.model.SavedRun
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -60,12 +68,31 @@ class KeyValueGameRepositoryTest {
         assertEquals(0L, repo.bestScore())
     }
 
+    private fun savedRun(): SavedRun {
+        val e = GameEngine(571f, 1270f, Random(2), Difficulty.Easy)
+        repeat(60 * 20) { e.player.health = 80f; e.step(GameInput().apply { accelerate = true }, 1f, object : GameEvents {}) }
+        e.packs += HealthPack(200f, 300f)
+        return SavedRun(Season.Winter, DayTime.Night, e.snapshot())
+    }
+
+    @Test fun unreadableSavedRunsAreIgnored() {
+        repo.saveRun(savedRun())
+        val good = store.getString("run.saved")!!
+        val bad = listOf("in-progress", "", "1", good.dropLast(good.length / 2), good.replace("Winter", "Monsoon"), good.replaceFirst("1", "99"))
+        for (text in bad) {
+            store.putString("run.saved", text)
+            assertNull(repo.loadRun(), text.take(20))
+            assertFalse(repo.hasSavedRun())
+        }
+    }
+
     @Test fun savedRunLifecycle() {
         assertFalse(repo.hasSavedRun())
         assertNull(repo.loadRun())
-        repo.saveRun("snapshot-1")
+        val run = savedRun()
+        repo.saveRun(run)
         assertTrue(repo.hasSavedRun())
-        assertEquals("snapshot-1", repo.loadRun())
+        assertEquals(run, KeyValueGameRepository(store).loadRun())
         repo.clearRun()
         assertFalse(repo.hasSavedRun())
     }

@@ -270,6 +270,8 @@ object GC {
     const val PERSON_CURB_GAP = 6f
 
     const val MAX_DT = 3f
+    /** The run is saved this often while driving, besides on every pause. */
+    const val AUTOSAVE_EVERY_S = 5f
 
     const val PLAYER_COLOR = 0xFFFF3333
     val HOUSE_COLORS = longArrayOf(0xFFCC6666, 0xFF6699CC, 0xFFCC9966, 0xFF99CC99)
