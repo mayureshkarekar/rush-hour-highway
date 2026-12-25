@@ -79,7 +79,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | Crashes glow red at the screen edges only | `FLASH_*` |
 | Coins: groups in the middle of an open lane every 80-200 m: 1 coin (70%), 3 (22%) or 5 (8%). They go into the wallet the moment they are earned. Spent in the shop | `COIN*`, `GameRepository.coins()` |
 | Guided first run: on an empty road the player tries the arrows, BRK and NOS (each step ends once the button was held, or after 6 s), then the 3-2-1 countdown starts the traffic. Shown until finished once; not to players who already have a best distance | `GUIDE_*`, `DrivingGuide` |
-| Music plays in the menus and while driving, not while paused or in the crash scene (Android; iOS has no sound yet) | `RetroTune`, `TunePlayer` |
+| Music plays in the menus only, not during a run (Android; iOS has no sound yet) | `RetroTune`, `TunePlayer` |
 | Hard pays double: every coin, near miss and new scene. Missions pay the same on every level | `Difficulty.coinMult` |
 | Easy starts with less traffic and damage, which grow to Normal's by 4 km; only its lower top speed stays | `KINDNESS_FADES_M` |
 | Shop: looks only, every car is the same size and speed. Scenes that are on come first in a new run, in random order, then the standard route; a saved run keeps its route | `ShopConfig`, `Shop.kt`, `Garage` |

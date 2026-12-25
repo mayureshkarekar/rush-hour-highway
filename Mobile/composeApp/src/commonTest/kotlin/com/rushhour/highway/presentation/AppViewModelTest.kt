@@ -92,14 +92,15 @@ class AppViewModelTest {
 
     // --- Music ---
 
-    @Test fun musicPlaysInMenusAndWhileDrivingButNotWhenPausedOrWrecked() {
+    @Test fun musicPlaysInTheMenusButNotDuringARun() {
         val v = vm()
         fun playing(): Boolean { v.syncAudio(); return audio.musicPlays }
         assertFalse(playing(), "splash")
-        v.playing(); assertTrue(playing())
+        v.onSplashFinished(); assertTrue(playing())
+        v.playing(); assertFalse(playing())
         v.pause(); assertFalse(playing())
         v.homeFromPause(); assertTrue(playing())
-        v.resumeSavedRun(); assertTrue(playing())
+        v.resumeSavedRun(); assertFalse(playing())
         v.run.onRunEnded(); assertFalse(playing(), "crash scene")
         v.onGameOver(); assertTrue(playing())
         v.updateSettings(v.settings.copy(soundOn = false)); assertTrue(playing(), "its own switch")

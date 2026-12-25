@@ -23,6 +23,7 @@ _Last updated: 2026-12-25_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-25: music only in the menus; music while driving was tried and rejected by the user.
 - 2026-12-25: screen stays on while driving; 3-2-1 on resume; Hard pays double coins; Easy reaches Normal's traffic and damage by 4 km (median of a careful bot, `RunLengthTest`: Easy 12.6 km, was 17.8; Normal 7.9; Hard 5.0); guided first run; music (`domain/music`).
 - 2026-12-25: back to one best score for all levels (per-level bests were tried and rejected); stored `best.<level>` values are merged into it, keeping the highest.
 - 2026-12-25: rejected by the user: the warm headlight, snow and tyre tracks on the road. Snow stays on the road edges only. Mission banner has the title "MISSION COMPLETED" with the mission below.
