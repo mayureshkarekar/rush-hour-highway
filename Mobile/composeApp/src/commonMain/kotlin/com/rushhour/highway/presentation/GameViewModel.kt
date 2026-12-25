@@ -21,6 +21,7 @@ import com.rushhour.highway.domain.port.NoAudio
 import com.rushhour.highway.domain.port.NoHaptics
 import com.rushhour.highway.domain.engine.Season
 import com.rushhour.highway.domain.engine.Side
+import kotlin.math.ceil
 
 /** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
 private const val FRAME_NANOS = 16_666_667f
@@ -37,6 +38,8 @@ data class HudState(
     val distanceMeters: Float,
     val narrowAheadMeters: Float?,
     val narrowAheadSide: Side? = null,
+    /** Seconds left before traffic starts (3, 2, 1), 0 for "GO!", then null. */
+    val countdown: Int? = null,
 )
 
 /**
@@ -87,8 +90,13 @@ class GameViewModel(
     /** HUD values, or null before the engine exists. */
     val hud: HudState?
         get() = engine?.let {
-            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide)
+            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide, countdown(it.stats.elapsedSeconds))
         }
+
+    private fun countdown(elapsed: Float): Int? {
+        val left = GC.TRAFFIC_START_DELAY_S - elapsed
+        return if (left > -GC.COUNTDOWN_GO_S) ceil(left).toInt().coerceAtLeast(0) else null
+    }
 
     fun ensureEngine(widthPx: Int, heightPx: Int) {
         if (widthPx == 0 || heightPx == 0) return

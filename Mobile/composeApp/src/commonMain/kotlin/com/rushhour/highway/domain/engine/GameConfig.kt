@@ -161,8 +161,10 @@ object GC {
     const val BASE_TRAFFIC_CAP = 4
     const val MAX_TRAFFIC_CAP = 7
     const val TRAFFIC_CHANCE = 0.015f
-    /** No traffic spawns until the run has lasted this long, so the start is calm. */
-    const val TRAFFIC_START_DELAY_S = 4f
+    /** The 3-2-1 countdown at the start of a run: no traffic or obstacles until it ends. */
+    const val TRAFFIC_START_DELAY_S = 3f
+    /** "GO!" stays this long after the countdown. */
+    const val COUNTDOWN_GO_S = 0.7f
 
     // Traffic
     /** A vehicle spawns at least this far from others in its lane, and from those in other lanes (centre to centre). */

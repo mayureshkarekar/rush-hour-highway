@@ -133,6 +133,7 @@ fun GameScreen(
 
         Hud(session, unit, onPause)
         NarrowWarning(session, unit)
+        Countdown(session)
         TouchControls(session.input)
     }
 }
@@ -158,6 +159,22 @@ private fun Hud(session: GameViewModel, unit: DistanceUnit, onPause: () -> Unit)
                 contentAlignment = Alignment.Center,
             ) { PauseIcon() }
         }
+    }
+}
+
+/** Big 3, 2, 1, GO! at the start of a run; traffic starts on GO. */
+@Composable
+private fun Countdown(session: GameViewModel) {
+    session.frame
+    val count = session.hud?.countdown ?: return
+    Box(Modifier.fillMaxSize().padding(bottom = 160.dp), contentAlignment = Alignment.Center) {
+        Text(
+            if (count > 0) count.toString() else "GO!",
+            style = MaterialTheme.typography.displayLarge.copy(
+                fontSize = 64.sp, lineHeight = 72.sp, shadow = Shadow(Color.Black, Offset(8f, 8f), 0f),
+            ),
+            color = if (count > 0) Pixel.Accent else Pixel.Good,
+        )
     }
 }
 

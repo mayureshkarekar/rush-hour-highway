@@ -35,7 +35,7 @@ private val SECTIONS = listOf(
         "Trucks and buses are slow and long; cars overtake them.",
         "Tractors crawl along the road edge.",
         "Watch for cones, barrels and barriers on the lane lines.",
-        "The road is clear for the first few seconds.",
+        "Traffic starts after the 3-2-1 countdown.",
         "3 crashes in 5 s moves you to a clear lane.",
         "Pass close to cars for bonus distance.",
         "Traffic gets denser the farther you go.",

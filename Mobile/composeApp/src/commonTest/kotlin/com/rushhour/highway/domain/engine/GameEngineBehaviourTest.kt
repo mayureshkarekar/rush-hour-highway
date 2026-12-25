@@ -312,7 +312,7 @@ class GameEngineBehaviourTest {
 
     @Test fun noTrafficForTheFirstFourSeconds() {
         val e = engine()
-        repeat(239) { e.step(gas(), 1f, none) } // just under 4 s at 60fps
+        repeat(179) { e.step(gas(), 1f, none) } // just under 3 s at 60fps
         assertTrue(e.traffic.isEmpty(), "road stays clear at the start")
         repeat(600) { e.step(gas(), 1f, none) }
         assertTrue(e.traffic.isNotEmpty() || e.stats.crashes > 0, "traffic arrives afterwards")

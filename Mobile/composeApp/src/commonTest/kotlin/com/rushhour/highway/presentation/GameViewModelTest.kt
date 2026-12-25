@@ -220,6 +220,17 @@ class GameViewModelTest {
         assertNull(hud.narrowAheadMeters)
     }
 
+    @Test fun newRunCountsDownThreeSecondsThenGo() {
+        val v = vm()
+        val seen = mutableListOf(v.hud!!.countdown)
+        for (i in 0..300) {
+            v.onFrame(1L + i * FRAME)
+            if (v.hud!!.countdown != seen.last()) seen += v.hud!!.countdown
+            if (v.hud!!.countdown.let { it != null && it > 0 }) assertTrue(v.engine!!.traffic.isEmpty(), "no traffic during the countdown")
+        }
+        assertEquals(listOf(3, 2, 1, 0, null), seen, "3, 2, 1, GO, gone")
+    }
+
     @Test fun hudShowsNarrowingWarning() {
         val v = vm()
         v.engine!!.setDistance(1150f) // 150 m before the first narrow stretch
