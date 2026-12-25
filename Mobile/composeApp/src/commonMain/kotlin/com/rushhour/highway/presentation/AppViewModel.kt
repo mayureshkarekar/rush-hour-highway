@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rushhour.highway.domain.engine.GC
-import com.rushhour.highway.domain.engine.ZoneMap
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.ShopItem
 import com.rushhour.highway.domain.repository.GameRepository
@@ -78,9 +77,6 @@ class AppViewModel(
     // --- Navigation ---
 
     fun onSplashFinished() { screen = Screen.Home }
-    /** A fresh road behind the main menu, showing the bought scenes that are on first. */
-    fun menuDrive() = MenuDrive(garage.scenes.map { it.zone } + ZoneMap.ORDER, settings.season, settings.time)
-
     fun openHowToPlay() { screen = Screen.HowToPlay }
     fun openSettings() { screen = Screen.Settings }
     fun openShop() { screen = Screen.Shop }

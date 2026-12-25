@@ -65,10 +65,7 @@ fun App(
                 Screen.Splash -> SplashScreen(onFinished = vm::onSplashFinished)
 
                 Screen.Home -> HomeScreen(
-                    drive = remember { vm.menuDrive() },
-                    vehicle = vm.garage.vehicle,
                     paint = vm.garage.paint,
-                    reduceFlashing = vm.settings.reduceFlashing,
                     canResume = vm.canResume,
                     bestMeters = vm.bestScore,
                     coins = vm.coins,

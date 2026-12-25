@@ -28,10 +28,7 @@ import com.rushhour.highway.domain.engine.ZoneMap
 import kotlin.math.ceil
 
 /** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
-internal const val FRAME_NANOS = 16_666_667f
-
-/** Screen px per spec px: the road takes the same share of the width on every phone. */
-internal fun worldScale(widthPx: Int, heightPx: Int) = minOf(widthPx * GC.ROAD_SCREEN_SHARE / GC.ROAD_W, heightPx / GC.MIN_VIEW_H)
+private const val FRAME_NANOS = 16_666_667f
 
 enum class PopupKind { Partial, Recovered, Full, ClearLane, NearMiss }
 
@@ -130,7 +127,7 @@ class GameViewModel(
 
     fun ensureEngine(widthPx: Int, heightPx: Int) {
         if (widthPx == 0 || heightPx == 0) return
-        scale = worldScale(widthPx, heightPx)
+        scale = minOf(widthPx * GC.ROAD_SCREEN_SHARE / GC.ROAD_W, heightPx / GC.MIN_VIEW_H)
         val w = widthPx / scale
         val h = heightPx / scale
         val e = engine ?: saved?.let { GameEngine.restore(it) } ?: GameEngine(w, h, level = level, route = route)
