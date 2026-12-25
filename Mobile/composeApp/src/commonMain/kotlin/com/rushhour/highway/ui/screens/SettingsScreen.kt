@@ -32,10 +32,12 @@ import com.rushhour.highway.ui.theme.Pixel
 @Composable
 fun SettingsScreen(settings: GameSettings, onChange: (GameSettings) -> Unit, onBack: () -> Unit) {
     PixelScreen(title = "Settings") {
-        PixelPanel(Modifier.menuWidth()) {
+        // Shrinks and scrolls on small screens, so Back stays visible.
+        PixelPanel(Modifier.weight(1f, fill = false).menuWidth()) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ToggleRow("Sound", settings.soundOn) { onChange(settings.copy(soundOn = it)) }
                 ToggleRow("Vibration", settings.vibrationOn) { onChange(settings.copy(vibrationOn = it)) }
+                ToggleRow("Less flashing", settings.reduceFlashing) { onChange(settings.copy(reduceFlashing = it)) }
                 Spacer(Modifier.height(10.dp))
                 ChoiceRow("Difficulty", Difficulty.entries, settings.difficulty, { it.label }) { onChange(settings.copy(difficulty = it)) }
                 ChoiceRow("Season", SeasonSetting.entries, settings.season, { it.label }) { onChange(settings.copy(season = it)) }

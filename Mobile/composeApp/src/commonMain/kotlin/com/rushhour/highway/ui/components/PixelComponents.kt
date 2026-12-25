@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -115,7 +116,7 @@ fun PixelStatusBar(label: String, value: Float, color: Color, modifier: Modifier
 
 /** Full-screen scaffold with a title and a column of content. */
 @Composable
-fun PixelScreen(title: String?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun PixelScreen(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.fillMaxSize().background(Pixel.Background).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

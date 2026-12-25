@@ -71,6 +71,8 @@ class GameViewModel(
     var audio: GameAudio = NoAudio
     var haptics: Haptics = NoHaptics
     var onGameOver: () -> Unit = {}
+    /** Setting: no crash flash, and the protected car fades instead of blinking. */
+    var reduceFlashing = false
 
     private var lastFrameNanos = 0L
 
@@ -141,7 +143,7 @@ class GameViewModel(
             audio.crash()
             haptics.play(HapticPattern.Crash)
             shakeFrames = GC.SHAKE_FRAMES
-            flashAlpha = GC.FLASH_ALPHA
+            if (!reduceFlashing) flashAlpha = GC.FLASH_ALPHA
         }
 
         override fun onHeal(amount: Int, kind: HealKind) {

@@ -148,6 +148,16 @@ class GameViewModelTest {
         assertTrue(HapticPattern.Crash in haptics.played)
     }
 
+    @Test fun reduceFlashingDropsTheFlashButKeepsTheOtherFeedback() {
+        val v = vm()
+        v.reduceFlashing = true
+        v.crashIntoCar()
+        v.run(1)
+        assertEquals(0f, v.flashAlpha)
+        assertTrue(v.shakeFrames > 0f)
+        assertTrue("crash" in audio.calls)
+    }
+
     @Test fun crashEffectsFadeOut() {
         val v = vm()
         v.crashIntoCar()

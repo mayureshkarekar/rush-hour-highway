@@ -17,4 +17,6 @@ data class GameSettings(
     val time: TimeSetting = TimeSetting.Automatic,
     val distanceUnit: DistanceUnit = DistanceUnit.Meters,
     val difficulty: Difficulty = Difficulty.Normal,
+    /** For light-sensitive players: no red flash on crashes, and the car fades instead of blinking. */
+    val reduceFlashing: Boolean = false,
 )

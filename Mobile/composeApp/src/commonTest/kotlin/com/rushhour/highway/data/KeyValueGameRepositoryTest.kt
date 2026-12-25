@@ -28,6 +28,7 @@ class KeyValueGameRepositoryTest {
             time = TimeSetting.Night,
             distanceUnit = DistanceUnit.Kilometers,
             difficulty = Difficulty.Hard,
+            reduceFlashing = true,
         )
         repo.saveSettings(s)
         assertEquals(s, KeyValueGameRepository(store).loadSettings())

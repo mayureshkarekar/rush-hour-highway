@@ -148,8 +148,14 @@ object GC {
     // Effects
     const val SHAKE_FRAMES = 22f
     const val SHAKE_INTENSITY = 9f
-    const val FLASH_ALPHA = 0.38f
-    const val FLASH_DECAY = 0.045f
+    /** Red glow at the screen edges on a crash; the road stays visible. */
+    const val FLASH_ALPHA = 0.8f
+    const val FLASH_DECAY = 0.035f
+    /** The glow reaches this share of the screen width in from each edge, in this many pixel steps. */
+    const val FLASH_REACH = 0.14f
+    const val FLASH_STEPS = 7
+    /** How solid the protected car looks when it fades instead of blinking. */
+    const val GHOST_ALPHA = 0.5f
     const val POPUP_FRAMES = 50f
     const val POPUP_RISE = 48f
     const val POPUP_OFFSET_Y = -20f

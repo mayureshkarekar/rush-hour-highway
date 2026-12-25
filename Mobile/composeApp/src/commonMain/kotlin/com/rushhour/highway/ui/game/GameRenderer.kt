@@ -1,8 +1,10 @@
 package com.rushhour.highway.ui.game
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import com.rushhour.highway.domain.engine.DayTime
@@ -31,7 +33,21 @@ object GameRenderer {
     private val TailLight = Color(0xFFFF3333)
     private val PackRed = Color(0xFFFF1744)
 
-    fun DrawScope.drawWorld(e: GameEngine, env: EnvState, timeSec: Float) {
+    /** Red glow in stepped frames along the screen edges, strongest at the outside. */
+    fun DrawScope.drawCrashGlow(alpha: Float) {
+        val step = size.width * GC.FLASH_REACH / GC.FLASH_STEPS
+        for (i in 0 until GC.FLASH_STEPS) {
+            val c = PackRed.copy(alpha = alpha * (GC.FLASH_STEPS - i) / GC.FLASH_STEPS)
+            val o = i * step
+            drawRect(c, Offset(o, o), Size(size.width - 2 * o, step))
+            drawRect(c, Offset(o, size.height - o - step), Size(size.width - 2 * o, step))
+            drawRect(c, Offset(o, o + step), Size(step, size.height - 2 * (o + step)))
+            drawRect(c, Offset(size.width - o - step, o + step), Size(step, size.height - 2 * (o + step)))
+        }
+    }
+
+    /** [steady]: the protected car fades instead of blinking. */
+    fun DrawScope.drawWorld(e: GameEngine, env: EnvState, timeSec: Float, steady: Boolean = false) {
         val pal = palette(env.season)
         val zp = ZoneMap.phaseAt(e.roadPosition)
         drawEnvironment(e, pal, zp, timeSec)
@@ -41,8 +57,11 @@ object GameRenderer {
         e.packs.forEach { drawPack(it) }
         e.traffic.forEach { drawVehicle(it.x, it.y, it.w, it.h, Color(it.color), it.type, nitro = false) }
         val p = e.player
-        val blinkHidden = p.invuln > 0 && floor(p.invuln / 4).toInt() % 2 == 0
+        val blinkHidden = !steady && p.invuln > 0 && floor(p.invuln / 4).toInt() % 2 == 0
+        val faded = steady && p.invuln > 0
+        if (faded) drawContext.canvas.saveLayer(Rect(Offset(p.x, p.y), p.h * 2), Paint().apply { alpha = GC.GHOST_ALPHA })
         if (!blinkHidden) drawVehicle(p.x, p.y, p.w, p.h, Color(GC.PLAYER_COLOR), TrafficType.Car, p.usingNitro)
+        if (faded) drawContext.canvas.restore()
 
         drawWeather(e, env.season, timeSec)
         drawLighting(e, env.time, blinkHidden)

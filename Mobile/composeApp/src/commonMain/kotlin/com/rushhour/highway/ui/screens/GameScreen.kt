@@ -54,6 +54,7 @@ import com.rushhour.highway.presentation.PopupKind
 import com.rushhour.highway.presentation.GameViewModel
 import com.rushhour.highway.presentation.Popup
 import com.rushhour.highway.ui.components.PixelStatusBar
+import com.rushhour.highway.ui.game.GameRenderer.drawCrashGlow
 import com.rushhour.highway.ui.game.GameRenderer.drawWorld
 import com.rushhour.highway.ui.theme.Pixel
 import com.rushhour.highway.ui.theme.pixelFont
@@ -73,6 +74,7 @@ fun GameScreen(
     unit: DistanceUnit,
     seasonSetting: SeasonSetting,
     timeSetting: TimeSetting,
+    reduceFlashing: Boolean,
     paused: Boolean,
     audio: GameAudio,
     haptics: Haptics,
@@ -82,6 +84,7 @@ fun GameScreen(
     val gameOver by rememberUpdatedState(onGameOver)
     SideEffect {
         session.setEnvironmentSettings(seasonSetting, timeSetting)
+        session.reduceFlashing = reduceFlashing
         session.audio = audio
         session.haptics = haptics
         session.onGameOver = { gameOver() }
@@ -105,7 +108,7 @@ fun GameScreen(
             val shakeY = if (session.shakeFrames > 0) (Random.nextFloat() - 0.5f) * 2 * GC.SHAKE_INTENSITY else 0f
             scale(s, s, pivot = Offset.Zero) {
                 translate(shakeX, shakeY) {
-                    drawWorld(engine, session.environment, engine.stats.elapsedSeconds)
+                    drawWorld(engine, session.environment, engine.stats.elapsedSeconds, steady = reduceFlashing)
                     session.popup?.let { p ->
                         val (text, color) = p.label()
                         val progress = 1 - p.life / GC.POPUP_FRAMES
@@ -131,7 +134,7 @@ fun GameScreen(
                     }
                 }
             }
-            if (session.flashAlpha > 0) drawRect(Color(0xFFFF1744).copy(alpha = session.flashAlpha))
+            if (session.flashAlpha > 0) drawCrashGlow(session.flashAlpha)
         }
 
         Hud(session, unit, onPause)

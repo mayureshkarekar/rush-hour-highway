@@ -88,6 +88,7 @@ fun App(
                         unit = vm.settings.distanceUnit,
                         seasonSetting = vm.settings.season,
                         timeSetting = vm.settings.time,
+                        reduceFlashing = vm.settings.reduceFlashing,
                         paused = vm.paused,
                         audio = audio,
                         haptics = vm.haptics,

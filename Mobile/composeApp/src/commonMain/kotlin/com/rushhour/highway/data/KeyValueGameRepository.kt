@@ -15,6 +15,7 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
             time = enumOr(store.getString(K_TIME), d.time),
             distanceUnit = enumOr(store.getString(K_UNIT), d.distanceUnit),
             difficulty = enumOr(store.getString(K_DIFFICULTY), d.difficulty),
+            reduceFlashing = store.getString(K_REDUCE_FLASHING)?.toBoolean() ?: d.reduceFlashing,
         )
     }
 
@@ -25,6 +26,7 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         store.putString(K_TIME, s.time.name)
         store.putString(K_UNIT, s.distanceUnit.name)
         store.putString(K_DIFFICULTY, s.difficulty.name)
+        store.putString(K_REDUCE_FLASHING, s.reduceFlashing.toString())
     }
 
     override fun bestScore(): Long = store.getString(K_BEST)?.toLongOrNull() ?: 0L
@@ -50,6 +52,7 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         const val K_TIME = "settings.time"
         const val K_UNIT = "settings.unit"
         const val K_DIFFICULTY = "settings.difficulty"
+        const val K_REDUCE_FLASHING = "settings.reduceFlashing"
         const val K_BEST = "highway_highscore"
         const val K_SAVED_RUN = "run.saved"
     }
