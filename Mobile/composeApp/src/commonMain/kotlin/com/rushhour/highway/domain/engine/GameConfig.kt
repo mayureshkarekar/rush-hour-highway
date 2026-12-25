@@ -215,6 +215,10 @@ object GC {
     const val POPUP_FRAMES = 50f
     const val POPUP_RISE = 48f
     const val POPUP_OFFSET_Y = -20f
+    /** Reaching a new scene pays this many coins. */
+    const val SCENE_COINS = 5
+    /** Banners (new scene, mission done) stay this long. */
+    const val BANNER_S = 3f
     /** Checkered line across the road at the best distance. */
     const val BEST_LINE_H = 20f
 

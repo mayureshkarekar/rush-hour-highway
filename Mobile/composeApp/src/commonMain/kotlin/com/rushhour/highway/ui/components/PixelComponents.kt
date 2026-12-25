@@ -169,10 +169,10 @@ fun PixelChip(text: String, selected: Boolean, onClick: () -> Unit) {
 
 /** Small pixel coin followed by a number. */
 @Composable
-fun CoinCount(count: Long, modifier: Modifier = Modifier, color: Color = Pixel.Accent) {
+fun CoinCount(count: Long, modifier: Modifier = Modifier, color: Color = Pixel.Accent, prefix: String = "") {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PixelIconImage(PixelIcon.Coin)
-        Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = color)
+        Text("$prefix$count", style = MaterialTheme.typography.titleMedium, color = color)
     }
 }
 

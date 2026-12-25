@@ -87,6 +87,25 @@ class ZoneTest {
         assertEquals(3490f, e.roadPosition, 0.01f)
     }
 
+    @Test fun reachingAScenePaysOnce() {
+        val e = GameEngine(500f, 900f, Random(2))
+        val reached = mutableListOf<Zone>()
+        val ev = object : GameEvents { override fun onSceneReached(zone: Zone) { reached += zone } }
+        e.setDistance(3499f)
+        e.player.speed = 10f
+        val before = e.stats.coins
+        repeat(20) { e.coins.clear(); e.step(GameInput().apply { accelerate = true }, 1f, ev) }
+        assertEquals(listOf(Zone.Village), reached)
+        assertEquals(GC.SCENE_COINS, e.stats.coins - before)
+    }
+
+    @Test fun theFirstSceneIsNotAnnounced() {
+        val e = GameEngine(500f, 900f, Random(2))
+        var reached = 0
+        repeat(60) { e.step(GameInput().apply { accelerate = true }, 1f, object : GameEvents { override fun onSceneReached(zone: Zone) { reached++ } }) }
+        assertEquals(0, reached)
+    }
+
     @Test fun alertBeforeNarrowing() {
         assertNull(ZoneMap.narrowAheadMeters(1000f))
         assertNotNull(ZoneMap.narrowAheadMeters(1200f))

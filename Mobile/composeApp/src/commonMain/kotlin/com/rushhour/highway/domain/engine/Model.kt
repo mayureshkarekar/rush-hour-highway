@@ -104,6 +104,8 @@ interface GameEvents {
     fun onNearMiss(bonus: Float) {}
     fun onCoin() {}
     fun onGameOver() {}
+    /** Fired when a new scene starts; it pays [GC.SCENE_COINS]. */
+    fun onSceneReached(zone: Zone) {}
     /** Fired once, [ZoneConfig.NARROW_WARN_M] before the road narrows to two lanes. */
     fun onNarrowAhead() {}
     /** Fired when [GC.CRASH_STREAK_COUNT] quick crashes move the car to a clear lane. */

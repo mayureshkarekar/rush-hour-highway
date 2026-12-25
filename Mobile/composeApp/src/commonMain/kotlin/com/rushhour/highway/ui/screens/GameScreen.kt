@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +53,7 @@ import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
 import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.port.GameAudio
+import com.rushhour.highway.presentation.Banner
 import com.rushhour.highway.presentation.Control
 import com.rushhour.highway.presentation.HeldControls
 import com.rushhour.highway.domain.port.Haptics
@@ -141,6 +143,7 @@ fun GameScreen(
         } else {
             Hud(session, unit, onPause)
             NarrowWarning(session, unit)
+            NewsBanner(session, unit)
             Countdown(session)
             TouchControls(session.controls)
         }
@@ -252,6 +255,26 @@ private fun NarrowWarning(session: GameViewModel, unit: DistanceUnit) {
                 Text(if (side == Side.Left) "LEFT LANE ENDS" else "RIGHT LANE ENDS", style = MaterialTheme.typography.labelLarge, color = Color(0xFF111111))
                 Text("KEEP ${if (side == Side.Left) "RIGHT" else "LEFT"} - " + formatDistance(meters.toDouble(), unit), style = MaterialTheme.typography.bodyMedium, color = Color(0xFF3A1A00))
             }
+        }
+    }
+}
+
+/** New scene and other good news, below the place of the lane warning. */
+@Composable
+private fun NewsBanner(session: GameViewModel, unit: DistanceUnit) {
+    session.frame
+    val banner = session.banner ?: return
+    val (title, coins) = when (banner) {
+        is Banner.Scene -> "${banner.zone.name.uppercase()} - ${formatDistance(banner.meters.toDouble(), unit)}" to banner.coins
+    }
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 164.dp), contentAlignment = Alignment.TopCenter) {
+        Row(
+            Modifier.widthIn(max = 320.dp).hudPanel(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge, color = Pixel.Good)
+            CoinCount(coins.toLong(), prefix = "+")
         }
     }
 }

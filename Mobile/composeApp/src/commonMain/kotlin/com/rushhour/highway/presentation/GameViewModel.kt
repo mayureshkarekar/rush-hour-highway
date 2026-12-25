@@ -24,8 +24,10 @@ import com.rushhour.highway.domain.engine.Season
 import com.rushhour.highway.domain.model.SavedRun
 import com.rushhour.highway.domain.engine.Side
 import com.rushhour.highway.domain.engine.Zone
+import com.rushhour.highway.domain.engine.ZoneConfig
 import com.rushhour.highway.domain.engine.ZoneMap
 import kotlin.math.ceil
+import kotlin.math.floor
 
 /** Nanoseconds in one 60fps frame (GAME_SPEC §2). */
 private const val FRAME_NANOS = 16_666_667f
@@ -35,6 +37,12 @@ enum class PopupKind { Partial, Recovered, Full, ClearLane, NearMiss, NewBest }
 /** Floating text over the car: healing (GAME_SPEC §8), being moved to a clear lane, passing the best distance, or a near miss with its [combo]. Positions in spec px; the UI picks wording and colour from [kind]. */
 class Popup(val kind: PopupKind, val amount: Int, val x: Float, val y: Float, val combo: Int = 0) {
     var life = GC.POPUP_FRAMES
+}
+
+/** Good news shown under the HUD for a moment. */
+sealed interface Banner {
+    /** A new scene started at [meters] and paid [coins]. */
+    data class Scene(val zone: Zone, val meters: Int, val coins: Int) : Banner
 }
 
 /** What the HUD shows. [health] and [nitro] are 0..1; [narrowAheadMeters] and [narrowAheadSide] (the lane that ends) are set while the warning shows. */
@@ -79,6 +87,10 @@ class GameViewModel(
     var shakeFrames = 0f; private set
     var flashAlpha = 0f; private set
     var popup: Popup? = null; private set
+    /** The first one is showing; the others wait. */
+    private val banners = ArrayDeque<Banner>()
+    private var bannerFramesLeft = 0f
+    val banner: Banner? get() = banners.firstOrNull()
     /** Bumped every frame so Compose redraws. */
     var frame by mutableLongStateOf(0L); private set
 
@@ -183,6 +195,7 @@ class GameViewModel(
             if (shakeFrames > 0) shakeFrames = maxOf(0f, shakeFrames - dt)
             if (flashAlpha > 0) flashAlpha = maxOf(0f, flashAlpha - GC.FLASH_DECAY * dt)
             popup?.let { it.life -= dt; if (it.life <= 0) popup = null }
+            updateBanner(dt)
             framesToAutosave -= dt
             if (framesToAutosave <= 0) { framesToAutosave = GC.AUTOSAVE_EVERY_S * 60; onAutosave() }
             if (!engine.isGameOver) audio.setEngine(engine.player.speed, engine.player.usingNitro)
@@ -190,6 +203,19 @@ class GameViewModel(
         if (lastFrameNanos != 0L) updateCrashScene((nowNanos - lastFrameNanos) / FRAME_NANOS)
         lastFrameNanos = nowNanos
         frame++
+    }
+
+    private fun show(banner: Banner) {
+        if (banners.isEmpty()) bannerFramesLeft = GC.BANNER_S * 60
+        banners += banner
+    }
+
+    private fun updateBanner(dt: Float) {
+        if (banners.isEmpty()) return
+        bannerFramesLeft -= dt
+        if (bannerFramesLeft > 0) return
+        banners.removeFirst()
+        bannerFramesLeft = GC.BANNER_S * 60
     }
 
     private fun announceBest(e: GameEngine) {
@@ -236,6 +262,13 @@ class GameViewModel(
         }
 
         override fun onCoin() {
+            audio.coin()
+            onCoinsEarned()
+        }
+
+        override fun onSceneReached(zone: Zone) {
+            val e = engine ?: return
+            show(Banner.Scene(zone, (floor(e.roadPosition / ZoneConfig.ZONE_M) * ZoneConfig.ZONE_M).toInt(), GC.SCENE_COINS))
             audio.coin()
             onCoinsEarned()
         }

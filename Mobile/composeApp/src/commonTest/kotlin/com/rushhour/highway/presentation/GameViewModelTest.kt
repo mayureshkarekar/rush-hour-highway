@@ -14,6 +14,7 @@ import com.rushhour.highway.domain.engine.Season
 import com.rushhour.highway.domain.engine.Side
 import com.rushhour.highway.domain.engine.TrafficCar
 import com.rushhour.highway.domain.engine.TrafficType
+import com.rushhour.highway.domain.engine.Zone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -323,6 +324,22 @@ class GameViewModelTest {
         assertEquals(Side.Right, hud.narrowAheadSide)
         v.engine!!.setDistance(2900f) // 150 m before the next one
         assertEquals(Side.Left, v.hud!!.narrowAheadSide)
+    }
+
+    // --- Banners ---
+
+    @Test fun newSceneShowsABannerForAWhile() {
+        val v = vm()
+        var earned = 0
+        v.onCoinsEarned = { earned += v.takeNewCoins() }
+        v.engine!!.setDistance(3499.9f)
+        v.engine!!.player.speed = 10f
+        v.run(1)
+        assertEquals(Banner.Scene(Zone.Village, 3500, GC.SCENE_COINS), v.banner)
+        assertEquals(GC.SCENE_COINS, earned, "paid right away")
+        assertTrue("coin" in audio.calls)
+        v.run((GC.BANNER_S * 60).toInt() + 5)
+        assertNull(v.banner)
     }
 
     // --- Best-distance marker ---

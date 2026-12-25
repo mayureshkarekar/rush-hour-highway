@@ -126,7 +126,12 @@ class GameEngine(
 
         roadOffset += player.speed * dt
         roadOffset %= GC.DASH_PERIOD // keep the remainder so markings scroll exactly with the road
+        val scene = floor(roadPosition / ZoneConfig.ZONE_M)
         distance += player.speed * GC.DIST_MULT * dt
+        if (floor(roadPosition / ZoneConfig.ZONE_M) > scene) {
+            stats.coins += GC.SCENE_COINS
+            events.onSceneReached(zone)
+        }
 
         val milestone = floor(distance / GC.PACK_INTERVAL_M).toInt()
         if (milestone > lastMilestone) {
