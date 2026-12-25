@@ -27,6 +27,8 @@ import com.rushhour.highway.domain.engine.ZoneMap
 import com.rushhour.highway.domain.engine.overlaps
 import com.rushhour.highway.domain.model.Paint
 import com.rushhour.highway.domain.model.Vehicle
+import com.rushhour.highway.ui.components.PixelIcon
+import com.rushhour.highway.ui.components.drawPixelIcon
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
@@ -542,18 +544,11 @@ object GameRenderer {
         }
     }
 
-    /** Spinning pixel coin: its width changes in steps. */
+    /** The coin icon, spinning: its width changes in steps. */
     private fun DrawScope.drawCoin(c: Coin, timeSec: Float, alpha: Float = 1f) {
-        val w = floatArrayOf(1f, 0.7f, 0.25f, 0.7f)[(timeSec * 8).toInt() % 4] * c.w
-        val l = c.x - w / 2; val t = c.y - c.h / 2
-        val rim = Color(0xFF7A4B00).copy(alpha = alpha)
-        r(rim, l - 2, t, w + 4, c.h)
-        r(rim, l, t - 2, w, c.h + 4)
-        r(CoinGold.copy(alpha = alpha), l, t, w, c.h)
-        if (w > c.w / 2) {
-            r(Color(0xFFFFF3B0).copy(alpha = alpha), l + 2, t + 2, 3f, c.h - 6)
-            r(Color(0xFFC98A00).copy(alpha = alpha), c.x - 2, t + 5, 4f, c.h - 10)
-        }
+        val h = c.h + 4
+        val w = floatArrayOf(1f, 0.7f, 0.25f, 0.7f)[(timeSec * 8).toInt() % 4] * h
+        drawPixelIcon(PixelIcon.Coin, Offset(c.x - w / 2, c.y - h / 2), Size(w, h), alpha = alpha)
     }
 
     private fun DrawScope.drawObstacle(o: Obstacle) {

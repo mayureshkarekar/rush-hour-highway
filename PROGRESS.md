@@ -23,6 +23,7 @@ _Last updated: 2026-12-25_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-25: one round coin drawing (`PixelIcon.Coin`) for the road, counters, prices and Shop button.
 - 2026-12-25: icons only on Shop (coin) and Exit (`ui/components/PixelIcons.kt`); buildings, cars and a traffic signal at the bottom of the main menu (`presentation/MenuStreet`, `ui/components/MenuStreetArt.kt`). A full road behind the menu was tried and rejected.
 - 2026-12-25: near miss = close cut only (swerve out late, or cut in after passing); coins in groups of 1/3/5, mostly 1; wallet and Exit at the top right of Home. A bot now earns about 20 coins a minute (was 35); shop prices unchanged.
 - 2026-12-25: shop: 5 cars, 6 colours, 3 extra scenes (Desert, Beach, Blossom), bought with wallet coins. A bot earns about 35 coins a minute without chasing them; everything costs 4,060. To add an item: `Shop.kt` + price in `ShopConfig` + drawing in `GameRenderer`; never rename an item (names are stored). Saved-run format is version 4; version 3 still loads.

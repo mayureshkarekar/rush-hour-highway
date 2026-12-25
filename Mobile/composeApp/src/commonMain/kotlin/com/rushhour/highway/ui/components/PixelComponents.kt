@@ -68,7 +68,7 @@ fun PixelButton(
             contentAlignment = Alignment.Center,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) PixelIconImage(icon, size = 16.dp)
+                if (icon != null) PixelIconImage(icon)
                 Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Pixel.Text)
             }
         }
@@ -171,9 +171,7 @@ fun PixelChip(text: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 fun CoinCount(count: Long, modifier: Modifier = Modifier, color: Color = Pixel.Accent) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(14.dp).background(Color(0xFFFFC928)).border(2.dp, Color(0xFF7A4B00)), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(width = 3.dp, height = 6.dp).background(Color(0xFFC98A00)))
-        }
+        PixelIconImage(PixelIcon.Coin)
         Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = color)
     }
 }

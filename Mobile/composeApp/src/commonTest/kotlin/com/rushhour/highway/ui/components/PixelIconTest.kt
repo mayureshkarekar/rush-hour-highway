@@ -10,7 +10,7 @@ class PixelIconTest {
             assertEquals(PixelIcon.SIZE, icon.rows.size, "$icon")
             for (row in icon.rows) {
                 assertEquals(PixelIcon.SIZE, row.length, "$icon: $row")
-                assertTrue(row.all { it in ".#ox" }, "$icon: $row")
+                assertTrue(row.all { it in ".#xohs" }, "$icon: $row")
             }
         }
     }
