@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -64,7 +65,9 @@ object GameRenderer {
         val zp = ZoneMap.phaseAt(e.roadPosition, e.route)
         val snow = env.season.weight(Season.Winter)
         drawEnvironment(e, pal, zp, timeSec, snow)
-        drawLongShadows(e, env.time.weight(DayTime.Evening))
+        val p = e.player
+        val blinkHidden = crash == null && !steady && p.invuln > 0 && floor(p.invuln / 4).toInt() % 2 == 0
+        drawLongShadows(e, env.time.weight(DayTime.Evening), playerHidden = blinkHidden)
         e.scenery.forEach { drawScenery(it, pal, snow) }
         drawSunset(e, env.time.weight(DayTime.Evening))
         bestLineY?.let { drawBestLine(e, it) }
@@ -72,8 +75,6 @@ object GameRenderer {
         e.coins.forEach { drawCoin(it, timeSec) }
         e.packs.forEach { drawPack(it) }
         e.traffic.forEach { drawVehicle(it.x, it.y, it.w, it.h, Color(it.color), it.type, nitro = false) }
-        val p = e.player
-        val blinkHidden = crash == null && !steady && p.invuln > 0 && floor(p.invuln / 4).toInt() % 2 == 0
         val faded = crash == null && steady && p.invuln > 0
         if (faded) drawContext.canvas.saveLayer(Rect(Offset(p.x, p.y), p.h * 2), androidx.compose.ui.graphics.Paint().apply { alpha = GC.GHOST_ALPHA })
         if (crash != null) drawWreck(p.x, p.y, vehicle, paint, crash)
@@ -167,12 +168,12 @@ object GameRenderer {
     }
 
     /** Evening: everything tall throws a long shadow away from the sun, to the right. */
-    private fun DrawScope.drawLongShadows(e: GameEngine, evening: Float) {
+    private fun DrawScope.drawLongShadows(e: GameEngine, evening: Float, playerHidden: Boolean) {
         if (evening < 0.01f) return
         val c = Color(0xFF1C0E2E).copy(alpha = 0.32f * evening)
         fun shadow(x: Float, y: Float, w: Float, h: Float, length: Float) {
             val l = x - w / 2; val t = y - h / 2; val down = length * 0.35f
-            drawPath(androidx.compose.ui.graphics.Path().apply {
+            drawPath(Path().apply {
                 moveTo(l, t); lineTo(l + w, t); lineTo(l + w + length, t + down)
                 lineTo(l + w + length, t + h + down); lineTo(l + length, t + h + down); lineTo(l, t + h); close()
             }, c)
@@ -189,7 +190,7 @@ object GameRenderer {
             shadow(s.x, s.y, s.w * narrow, s.h * narrow, length)
         }
         for (v in e.traffic) shadow(v.x, v.y, v.w, v.h - 6, if (v.type.slow) 24f else 16f)
-        shadow(e.player.x, e.player.y, e.player.w, e.player.h - 6, 16f)
+        if (!playerHidden) shadow(e.player.x, e.player.y, e.player.w, e.player.h - 6, 16f)
     }
 
     private fun DrawScope.drawLighting(e: GameEngine, p: Phase<DayTime>, playerHidden: Boolean) {
@@ -208,7 +209,7 @@ object GameRenderer {
             fun lights(cx: Float, cy: Float, w: Float, h: Float, beamAlpha: Float) {
                 val beam = Color(0xFFFFF3B0).copy(alpha = beamAlpha * night)
                 val top = cy - h / 2
-                val path = androidx.compose.ui.graphics.Path().apply {
+                val path = Path().apply {
                     moveTo(cx - w / 2 + 2, top); lineTo(cx + w / 2 - 2, top)
                     lineTo(cx + w / 2 + 22, top - 120); lineTo(cx - w / 2 - 22, top - 120); close()
                 }
@@ -317,8 +318,11 @@ object GameRenderer {
         // Gravel in the village and earth in the hills instead of a painted curb.
         val edge = mix(mix(Color.White, Color(0xFFB5A585), village), Color(0xFF5A3E22), hills)
         val road = mix(roadColor(pal, zp), Color.White, 0.2f * snow) // a thin layer of snow
-        // Road and edges in pixel strips: where a lane drops, its edge slants in along the road.
-        val strip = 6f
+        // Road and edges in pixel strips: where a lane drops, its edge slants in along the road. A straight road is one strip,
+        // which saves hundreds of rectangles per frame. (Lane drops are much longer than the screen, so its ends tell.)
+        val narrow = e.narrowAtY(0f)
+        val straight = narrow == e.narrowAtY(h) && (narrow == 0f || narrow == 1f)
+        val strip = if (straight) h else 6f
         var sy = 0f
         while (sy < h) {
             val l = e.roadLeftAt(sy + strip / 2); val rt = e.roadRightAt(sy + strip / 2)
@@ -336,8 +340,9 @@ object GameRenderer {
             sy += strip
         }
         if (village > 0.01f) drawVillageRoad(e, village)
-        if (hills > 0.01f) drawDirtRoad(e, hills)
-        if (snow > 0.01f) drawTyreTracks(e, roadColor(pal, zp), snow)
+        if (hills > 0.01f) drawDirtRoad(e, hills, snow)
+        val tracks = snow * (1 - hills) // the dirt track has its ruts
+        if (tracks > 0.01f) drawTyreTracks(e, roadColor(pal, zp), tracks)
         var y = -GC.DASH_PERIOD + e.roadOffset
         val stripe = mix(mix(CurbRed, Color(0xFF96866A), village), Color(0xFF4A321C), hills)
         val dash = Color.White.copy(alpha = 1f - 0.6f * hills)
@@ -389,32 +394,34 @@ object GameRenderer {
                 for (k in 0 until 6) r(Color(0xFF211F1D).copy(alpha = 0.6f * a), x + floor(hash(n * 7 + k, 55) * 4) * 3 + k * 2, y + k * 6, 3f, 7f)
             }
         }
-        drawVerge(e, Color(0xFF4F8A35), 0.5f, a)
+        drawVerge(e, Color(0xFF4F8A35), 0.75f, a)
     }
 
     /** Wheel ruts, stones, and tufts of dry grass at the edges. */
-    private fun DrawScope.drawDirtRoad(e: GameEngine, a: Float) {
-        rows(e, 24f) { n, y ->
+    private fun DrawScope.drawDirtRoad(e: GameEngine, a: Float, snow: Float) {
+        val stones = if (snow > 0.5f) 2 else 4 // half of them under the snow
+        val rut = Color(0xFF5E4326).copy(alpha = 0.6f * a); val ridge = Color(0xFF957048).copy(alpha = 0.5f * a)
+        rows(e, 72f) { n, y ->
             val l = e.roadLeftAt(y); val rt = e.roadRightAt(y)
             for (lane in 0 until GC.LANES) for (wheel in 0..1) {
-                val x = e.laneCenter(lane) + (if (wheel == 0) -18f else 9f) + floor(hash(n.floorDiv(2), 61 + lane) * 3f) * 2f
+                val x = e.laneCenter(lane) + (if (wheel == 0) -18f else 9f) + floor(hash(n, 61 + lane) * 3f) * 2f
                 if (x < l || x + 9 > rt) continue
-                r(Color(0xFF5E4326).copy(alpha = 0.6f * a), x, y, 9f, 24.5f)
-                r(Color(0xFF957048).copy(alpha = 0.5f * a), x + 9, y, 2f, 24.5f)
+                r(rut, x, y, 9f, 72f)
+                r(ridge, x + 9, y, 2f, 72f)
             }
-            for (k in 0..1) {
+            for (k in 0 until stones) {
                 val x = l + 8 + hash(n, 65 + k) * (rt - l - 20)
-                val size = 3f + floor(hash(n, 67 + k) * 3f)
-                r(Color(0xFF3F2D1A).copy(alpha = 0.5f * a), x + 1, y + 11 + k * 7, size, size)
-                r((if (k == 0) Color(0xFFA08A6C) else Color(0xFF8C8378)).copy(alpha = a), x, y + 9 + k * 7, size, size)
+                val size = 3f + floor(hash(n, 81 + k) * 3f)
+                r(Color(0xFF3F2D1A).copy(alpha = 0.5f * a), x + 1, y + 11 + k * 17, size, size)
+                r((if (k % 2 == 0) Color(0xFFA08A6C) else Color(0xFF8C8378)).copy(alpha = a), x, y + 9 + k * 17, size, size)
             }
         }
-        drawVerge(e, Color(0xFF8C8A3C), 0.35f, a)
+        if (snow < 0.5f) drawVerge(e, Color(0xFF8C8A3C), 0.6f, a)
     }
 
     /** Tufts of grass reaching over the road's edges; [share] of the rows have one. */
     private fun DrawScope.drawVerge(e: GameEngine, grass: Color, share: Float, a: Float) {
-        rows(e, 14f) { n, y ->
+        rows(e, 28f) { n, y ->
             for (side in 0..1) {
                 if (hash(n, 71 + side) > share) continue
                 val w = 5f + floor(hash(n, 73 + side) * 8f)
@@ -428,25 +435,29 @@ object GameRenderer {
     /** Snow pushed to both sides of the road, with an uneven edge and a rim of slush. */
     private fun DrawScope.drawSnowBanks(e: GameEngine, snow: Float) {
         val white = Color(0xFFEEF3F8).copy(alpha = snow); val slush = Color(0xFFAEB8C4).copy(alpha = 0.8f * snow)
-        rows(e, 8f) { n, y ->
-            val l = e.roadLeftAt(y + 4); val rt = e.roadRightAt(y + 4)
-            for (side in 0..1) {
-                val w = floor(3f + hash(n.floorDiv(5), 31 + side) * 9f + hash(n, 33 + side) * 4f)
-                val x = if (side == 0) l - GC.CURB / 2 else rt + GC.CURB / 2 - w
-                r(white, x, y, w, 8.5f)
-                r(slush, if (side == 0) x + w else x - 3, y, 3f, 8.5f)
-            }
+        // Collected into two shapes, because hundreds of single rectangles cost frames.
+        val banks = Path(); val rims = Path()
+        rows(e, 12f) { n, y ->
+            val l = e.roadLeftAt(y + 6) - GC.CURB / 2; val rt = e.roadRightAt(y + 6) + GC.CURB / 2
+            val wl = floor(3f + hash(n.floorDiv(4), 31) * 9f + hash(n, 33) * 4f)
+            val wr = floor(3f + hash(n.floorDiv(4), 32) * 9f + hash(n, 34) * 4f)
+            banks.addRect(Rect(l, y, l + wl, y + 12)); rims.addRect(Rect(l + wl, y, l + wl + 3, y + 12))
+            banks.addRect(Rect(rt - wr, y, rt, y + 12)); rims.addRect(Rect(rt - wr - 3, y, rt - wr, y + 12))
         }
+        drawPath(rims, slush)
+        drawPath(banks, white)
     }
 
     /** Bare road where wheels have run: two broken lines in every lane. */
     private fun DrawScope.drawTyreTracks(e: GameEngine, bare: Color, snow: Float) {
-        rows(e, 32f) { n, y ->
+        val tracks = bare.copy(alpha = 0.75f * snow)
+        rows(e, 64f) { n, y ->
+            val l = e.roadLeftAt(y); val rt = e.roadRightAt(y)
             for (lane in 0 until GC.LANES) for (wheel in 0..1) {
                 if (hash(n, 35 + lane * 2 + wheel) < 0.15f) continue
-                val x = e.laneCenter(lane) + (if (wheel == 0) -15f else 8f) + floor(hash(n.floorDiv(3), 41 + lane) * 3f) * 2f
-                if (x < e.roadLeftAt(y) || x + 7 > e.roadRightAt(y)) continue
-                r(bare.copy(alpha = 0.75f * snow), x, y, 7f, 32.5f)
+                val x = e.laneCenter(lane) + (if (wheel == 0) -15f else 8f) + floor(hash(n.floorDiv(2), 41 + lane) * 3f) * 2f
+                if (x < l || x + 7 > rt) continue
+                r(tracks, x, y, 7f, 64f)
             }
         }
     }
