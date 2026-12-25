@@ -15,7 +15,7 @@ class MenuStreetTest {
             val before = s.cars.associateWith { it.front }
             s.step(dt)
             for (car in s.cars) {
-                val line = s.stopLine
+                val line = s.stopLine(car.lane)
                 if (s.signal != Signal.Green) assertTrue(!(before.getValue(car) <= line && car.front > line), "drove through ${s.signal}")
                 if (s.signal == Signal.Red && line - car.front in 0f..1f) waited = true
             }
@@ -24,6 +24,15 @@ class MenuStreetTest {
             }
         }
         assertTrue(waited, "someone waits at the red light")
+    }
+
+    @Test fun bothDirectionsStopJustBeforeTheSignal() {
+        val s = MenuStreet().apply { resize(164f) }
+        val fromLeft = s.stopLine(0)
+        val fromRight = 164f - s.stopLine(1)
+        assertTrue(fromLeft < MenuConfig.SIGNAL_X && MenuConfig.SIGNAL_X < fromRight)
+        assertTrue(fromRight - fromLeft < MenuConfig.CAR_W)
+        assertTrue(fromLeft >= MenuConfig.CAR_W, "a waiting car is fully visible")
     }
 
     @Test fun carsKeepComing() {

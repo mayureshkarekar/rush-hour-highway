@@ -96,8 +96,10 @@ object MenuConfig {
     const val CARS_PER_LANE = 2
     const val MIN_SPEED = 26f
     const val SPEED_STEP = 5f
-    /** Where cars wait, as a share of the width in their driving direction. */
-    const val STOP_AT = 0.45f
+    /** Middle of the traffic signal, from the left edge: between the first two buildings. */
+    const val SIGNAL_X = 32f
+    /** Cars wait this far before it. */
+    const val STOP_BEFORE = 7f
     const val GREEN_S = 6f
     const val YELLOW_S = 1f
     const val RED_S = 3f

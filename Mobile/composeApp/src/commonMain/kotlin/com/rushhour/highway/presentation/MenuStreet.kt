@@ -19,7 +19,8 @@ class MenuStreet {
     /** Bumped every frame so Compose redraws. */
     var frame by mutableLongStateOf(0L); private set
 
-    val stopLine get() = width * MenuConfig.STOP_AT
+    /** Where cars in [lane] wait, measured like [MenuCar.front]. */
+    fun stopLine(lane: Int) = (if (lane == 0) MenuConfig.SIGNAL_X else width - MenuConfig.SIGNAL_X) - MenuConfig.STOP_BEFORE
 
     val signal: Signal
         get() = when (val t = time % (MenuConfig.GREEN_S + MenuConfig.YELLOW_S + MenuConfig.RED_S)) {
@@ -50,7 +51,8 @@ class MenuStreet {
             val inOrder = lane.sortedByDescending { it.front }
             inOrder.forEachIndexed { i, car ->
                 var limit = if (i > 0) inOrder[i - 1].front - spacing else Float.MAX_VALUE
-                if (signal != Signal.Green && car.front <= stopLine) limit = minOf(limit, stopLine)
+                val stop = stopLine(car.lane)
+                if (signal != Signal.Green && car.front <= stop) limit = minOf(limit, stop)
                 // Slows down smoothly towards the limit.
                 car.front += minOf(car.speed, maxOf(0f, limit - car.front) * 2) * seconds
             }

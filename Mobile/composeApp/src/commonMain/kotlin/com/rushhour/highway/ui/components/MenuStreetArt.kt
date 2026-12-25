@@ -60,13 +60,13 @@ private fun drawBuildings(width: Float, ground: Float, r: Block) {
             r(if (lit) Color(0xFFFFD98A) else Color(0xFF2A2440), x + wx, top + wy, 3f, 4f)
         }
         r(Color(0xFF2A2440), x + b.w / 2 - 2, ground - 6, 4f, 6f) // door
-        x += b.w + 3
+        x += b.w + if (i == 0) 16 else 3 // room for the signal after the first one
         i++
     }
 }
 
 private fun drawSignal(street: MenuStreet, ground: Float, r: Block) {
-    val x = street.width / 2 - 4
+    val x = MenuConfig.SIGNAL_X - 4
     val top = ground - 34
     r(Color(0xFF8A84A0), x + 3, top + 20, 2f, 16f) // post
     r(Color(0xFF8A84A0), x + 1, ground + 1, 6f, 2f)
