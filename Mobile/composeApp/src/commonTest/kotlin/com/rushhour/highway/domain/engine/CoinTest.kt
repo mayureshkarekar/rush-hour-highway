@@ -1,5 +1,6 @@
 package com.rushhour.highway.domain.engine
 
+import com.rushhour.highway.domain.model.Difficulty
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
@@ -20,6 +21,18 @@ class CoinTest {
         assertEquals(1, collected)
         assertEquals(1, e.stats.coins)
         assertEquals(1, e.coins.size, "the other coin stays on the road")
+    }
+
+    @Test fun hardPaysDoubleForCoinsAndNewScenes() {
+        for ((level, times) in listOf(Difficulty.Easy to 1, Difficulty.Normal to 1, Difficulty.Hard to 2)) {
+            val e = GameEngine(571f, 1270f, Random(1), level)
+            e.coins += Coin(e.player.x, e.player.y)
+            e.step(gas(), 1f, none)
+            assertEquals(times, e.stats.coins, "$level: a coin")
+            e.setDistance(ZoneConfig.ZONE_M - 0.1f)
+            e.step(gas(), 1f, none)
+            assertEquals(times * (1 + GC.SCENE_COINS), e.stats.coins, "$level: and a new scene")
+        }
     }
 
     @Test fun mostlySingleCoinsInTheMiddleOfOpenLanes() {

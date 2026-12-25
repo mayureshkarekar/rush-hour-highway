@@ -38,6 +38,7 @@ fun SettingsScreen(settings: GameSettings, onChange: (GameSettings) -> Unit, onB
                 ToggleRow("Less flashing", settings.reduceFlashing) { onChange(settings.copy(reduceFlashing = it)) }
                 Spacer(Modifier.height(10.dp))
                 ChoiceRow("Difficulty", Difficulty.entries, settings.difficulty, { it.label }) { onChange(settings.copy(difficulty = it)) }
+                Text("Hard pays double coins.", style = MaterialTheme.typography.bodyMedium, color = Pixel.TextDim, modifier = Modifier.padding(bottom = 8.dp))
                 ChoiceRow("Season", SeasonSetting.entries, settings.season, { it.label }) { onChange(settings.copy(season = it)) }
                 ChoiceRow("Time", TimeSetting.entries, settings.time, { it.label }) { onChange(settings.copy(time = it)) }
                 ChoiceRow("Distance", DistanceUnit.entries, settings.distanceUnit, { it.label }) { onChange(settings.copy(distanceUnit = it)) }

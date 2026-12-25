@@ -233,7 +233,12 @@ class GameViewModelTest {
     }
 
     @Test fun nearMissShowsItsRewardAndPlaysARisingSound() {
-        val v = vm()
+        nearMissTwice(Difficulty.Normal, coins = 2)
+        nearMissTwice(Difficulty.Hard, coins = 4)
+    }
+
+    private fun nearMissTwice(level: Difficulty, coins: Int) {
+        val v = vm(level)
         val e = v.engine!!
         for (i in 0..60) { // twice: swerve out from right behind a car and past it
             if (i % 30 == 1) {
@@ -248,7 +253,7 @@ class GameViewModelTest {
         val popup = assertNotNull(v.popup)
         assertEquals(PopupKind.NearMiss, popup.kind)
         assertEquals(GC.NM_BONUS.toInt(), popup.amount)
-        assertEquals(2, popup.combo)
+        assertEquals(coins, popup.coins)
         assertEquals(2, v.hud!!.combo)
         assertTrue("nearMiss1" in audio.calls && "nearMiss2" in audio.calls)
         assertTrue(HapticPattern.NearMiss in haptics.played)

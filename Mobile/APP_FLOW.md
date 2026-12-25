@@ -28,7 +28,7 @@ Splash ──► Home ──► Game ──► Pause ──► (Resume → Game 
 | 2c | **Shop** | Wallet, and tabs **Cars**, **Colours**, **Scenes**. Each item shows a picture and its price, "In use" / "Tap to use", or On / Off for scenes. Too expensive: price greyed out | Tap a price → **confirm dialog** ("Buy X for N coins?"); a bought item is used at once<br>Tap an owned item → use it (scenes switch on or off)<br>Back → Home |
 | 2a | **How to Play** | Goal, touch controls (Left, Brake, Nitro, Right; the car drives itself), health packs, nitro, near misses, traffic types, changing seasons/time | Back → Home |
 | 2b | **Settings** | • Sound: On / Off (default On)<br>• Vibration: On / Off (default On)<br>• Less flashing: On / Off (default Off): no crash glow, and the protected car fades instead of blinking<br>• Season: **Automatic** (default) / Summer / Winter / Autumn / Rainy<br>• Time: **Automatic** (default) / Morning / Evening / Night<br>• Distance Unit: Kilometers / Meters (default Meters) | Saved instantly. Back → Home |
-| 3 | **Game** | Road, traffic, health & nitro bars, distance (chosen unit), pause button (two bars, top right), touch controls: ◀ and BRK bottom-left, NOS and ▶ bottom-right, 20dp apart. A button stays held until the finger lifts, even off the button; sliding from one arrow to the other changes direction. Status bar hidden (Android) | Pause button or app backgrounded → **Pause** (no idle auto-pause)<br>Health 0 → **Game Over**<br>Run state saved continuously for Resume |
+| 3 | **Game** | Road, traffic, health & nitro bars, distance (chosen unit), pause button (two bars, top right), touch controls: ◀ and BRK bottom-left, NOS and ▶ bottom-right, 20dp apart. A button stays held until the finger lifts, even off the button; sliding from one arrow to the other changes direction. Status bar hidden (Android). The screen stays on while driving, not while paused | Pause button or app backgrounded → **Pause** (no idle auto-pause)<br>Health 0 → **Game Over**<br>Run state saved continuously for Resume |
 | 4 | **Pause** | • Resume<br>• Restart<br>• Home | Resume → Game<br>Restart → **confirm dialog** ("Restart? Current run will be lost." Yes / No) → new run<br>Home → Home (run kept → Resume shown) |
 | 5 | **Game Over** | • Distance<br>• Time<br>• Near misses<br>• Coins earned, mission coins and total<br>• All-time best (+ "NEW BEST!" badge, or "ONLY x FROM YOUR BEST!" within 20%) | Play Again → new run<br>Shop → Shop<br>Home → Home (no Resume; saved run cleared) |
 
@@ -41,7 +41,7 @@ Splash ──► Home ──► Game ──► Pause ──► (Resume → Game 
 | Run ended in Game Over | No |
 | New Game started | Previous saved run discarded |
 
-Saved run = full simulation state (player, traffic, packs, distance, stats, season/time progress). Resuming continues driving immediately (no pause dialog). Saved on every pause and every 5 s while driving (`AUTOSAVE_EVERY_S`, format in `data/SavedRunCodec.kt`); unreadable saves are ignored.
+Saved run = full simulation state (player, traffic, packs, distance, stats, season/time progress). Resuming shows a 3-2-1 countdown, then continues (no pause dialog). Saved on every pause and every 5 s while driving (`AUTOSAVE_EVERY_S`, format in `data/SavedRunCodec.kt`); unreadable saves are ignored.
 
 ### Back button (Android)
 
@@ -74,10 +74,12 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 
 | Rule | Value (in `GameConfig.kt`) |
 |---|---|
-| A 3-2-1-GO! countdown starts every new run (the car already drives); traffic and obstacles start on GO. Not on Resume | 3 s (`TRAFFIC_START_DELAY_S`) |
+| A 3-2-1-GO! countdown starts every new run (the car already drives); traffic and obstacles start on GO. Resume has the same countdown, but everything stands still until GO | 3 s (`TRAFFIC_START_DELAY_S`, `RESUME_COUNTDOWN_S`) |
 | After a crash the car blinks and is unhurt for 2 s, driving through what it hit; one vehicle never hits twice in a row | `INVULN_FRAMES`, `TrafficCar.ghost` |
 | Crashes glow red at the screen edges only | `FLASH_*` |
 | Coins: groups in the middle of an open lane every 80-200 m: 1 coin (70%), 3 (22%) or 5 (8%). They go into the wallet the moment they are earned. Spent in the shop | `COIN*`, `GameRepository.coins()` |
+| Hard pays double: every coin, near miss and new scene. Missions pay the same on every level | `Difficulty.coinMult` |
+| Easy starts with less traffic and damage, which grow to Normal's by 4 km; only its lower top speed stays | `KINDNESS_FADES_M` |
 | Shop: looks only, every car is the same size and speed. Scenes that are on come first in a new run, in random order, then the standard route; a saved run keeps its route | `ShopConfig`, `Shop.kt`, `Garage` |
 | One best distance for all levels; a checkered line on the road marks it, with "YOUR BEST" and the distance centred above it, and passing it shows "NEW BEST!" | `BEST_LINE_H`, `GameViewModel.bestLineY` |
 | Every new scene shows a banner and pays 5 coins | `SCENE_COINS`, `BANNER_S` |

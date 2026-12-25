@@ -133,7 +133,7 @@ class GameEngine(
         val scene = floor(roadPosition / ZoneConfig.ZONE_M)
         distance += player.speed * GC.DIST_MULT * dt
         if (floor(roadPosition / ZoneConfig.ZONE_M) > scene) {
-            stats.coins += GC.SCENE_COINS
+            stats.coins += GC.SCENE_COINS * level.coinMult
             events.onSceneReached(zone)
         }
 
@@ -380,7 +380,7 @@ class GameEngine(
             if (c.y > worldH + GC.COIN_OFF_BOTTOM) { it.remove(); continue }
             if (overlapsPadded(player, c, GC.COIN_PADDING)) {
                 it.remove()
-                stats.coins++
+                stats.coins += level.coinMult
                 events.onCoin()
             }
         }
@@ -463,7 +463,7 @@ class GameEngine(
                 stats.nearMissBonus += GC.NM_BONUS
                 combo = min(combo + 1, GC.COMBO_MAX)
                 comboLeft = GC.COMBO_S
-                stats.coins += combo
+                stats.coins += combo * level.coinMult
                 distance += GC.NM_BONUS
                 events.onNearMiss(GC.NM_BONUS)
             }

@@ -77,7 +77,7 @@ private fun Popup.label(): Pair<String, Color> = when (kind) {
     PopupKind.Full -> "HEALTH FULL" to Color(0xFFFFEB3B)
     PopupKind.Recovered -> "FULLY RECOVERED" to Color(0xFF00E676)
     PopupKind.Partial -> "+$amount HP" to Color(0xFF00E676)
-    PopupKind.NearMiss -> "+$amount m" + (if (combo == 1) " +1 coin" else " +$combo coins") to Color(0xFFFFD23F)
+    PopupKind.NearMiss -> "+$amount m" + (if (coins == 1) " +1 coin" else " +$coins coins") to Color(0xFFFFD23F)
     PopupKind.NewBest -> "NEW BEST!" to Color(0xFF00E676)
     PopupKind.ClearLane -> "CLEAR LANE!" to Color(0xFFFFEB3B)
 }

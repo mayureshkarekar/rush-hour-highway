@@ -36,8 +36,8 @@ private const val FRAME_NANOS = 16_666_667f
 
 enum class PopupKind { Partial, Recovered, Full, ClearLane, NearMiss, NewBest }
 
-/** Floating text over the car: healing (GAME_SPEC §8), being moved to a clear lane, passing the best distance, or a near miss with its [combo]. Positions in spec px; the UI picks wording and colour from [kind]. */
-class Popup(val kind: PopupKind, val amount: Int, val x: Float, val y: Float, val combo: Int = 0) {
+/** Floating text over the car: healing (GAME_SPEC §8), being moved to a clear lane, passing the best distance, or a near miss with the [coins] it paid. Positions in spec px; the UI picks wording and colour from [kind]. */
+class Popup(val kind: PopupKind, val amount: Int, val x: Float, val y: Float, val coins: Int = 0) {
     var life = GC.POPUP_FRAMES
 }
 
@@ -305,7 +305,7 @@ class GameViewModel(
 
         override fun onSceneReached(zone: Zone) {
             val e = engine ?: return
-            show(Banner.Scene(zone, (floor(e.roadPosition / ZoneConfig.ZONE_M) * ZoneConfig.ZONE_M).toInt(), GC.SCENE_COINS))
+            show(Banner.Scene(zone, (floor(e.roadPosition / ZoneConfig.ZONE_M) * ZoneConfig.ZONE_M).toInt(), GC.SCENE_COINS * level.coinMult))
             audio.coin()
             onCoinsEarned()
         }
@@ -317,7 +317,7 @@ class GameViewModel(
 
         override fun onNearMiss(bonus: Float) {
             val e = engine ?: return
-            popup = Popup(PopupKind.NearMiss, bonus.toInt(), e.player.x, e.player.y, e.combo)
+            popup = Popup(PopupKind.NearMiss, bonus.toInt(), e.player.x, e.player.y, e.combo * level.coinMult)
             audio.nearMiss(e.combo)
             haptics.play(HapticPattern.NearMiss)
             onCoinsEarned()
