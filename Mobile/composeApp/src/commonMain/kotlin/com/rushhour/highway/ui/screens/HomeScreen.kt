@@ -58,7 +58,7 @@ fun HomeScreen(
             Spacer(Modifier.height(10.dp))
             PixelButton("Exit", onExit, icon = PixelIcon.Exit)
         }
-        Spacer(Modifier.height(64.dp)) // lifts the centered menu clear of the buildings below
+        Spacer(Modifier.height(112.dp)) // lifts the centered menu clear of the buildings below
     }
     // Wallet, top right.
     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), contentAlignment = Alignment.TopEnd) {
