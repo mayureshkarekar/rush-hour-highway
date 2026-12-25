@@ -131,7 +131,7 @@ class GameViewModel(
         env = Environment(season, time, startSeason, startTime)
     }
 
-    /** Best distance on this level before the run; 0 when there is none. */
+    /** Best distance before the run; 0 when there is none. */
     var bestMeters = 0L
 
     /** Where the best distance lies on the screen (spec px), or null when it is out of sight. */

@@ -13,10 +13,10 @@ import com.rushhour.highway.domain.repository.GameRepository
 class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository {
 
     init {
-        // Older versions kept one best for all levels; it goes to the level in use.
-        store.getString(K_OLD_BEST)?.let { old ->
-            submitScore(loadSettings().difficulty, old.toLongOrNull() ?: 0L)
-            store.remove(K_OLD_BEST)
+        // One version kept a best per level; the highest of them stays.
+        for (key in Difficulty.entries.map { "best.${it.name}" }) store.getString(key)?.let { old ->
+            submitScore(old.toLongOrNull() ?: 0L)
+            store.remove(key)
         }
     }
 
@@ -43,11 +43,11 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         store.putString(K_REDUCE_FLASHING, s.reduceFlashing.toString())
     }
 
-    override fun bestScore(level: Difficulty): Long = store.getString(K_BEST + level.name)?.toLongOrNull() ?: 0L
+    override fun bestScore(): Long = store.getString(K_BEST)?.toLongOrNull() ?: 0L
 
-    override fun submitScore(level: Difficulty, meters: Long): Boolean {
-        if (meters <= bestScore(level)) return false
-        store.putString(K_BEST + level.name, meters.toString())
+    override fun submitScore(meters: Long): Boolean {
+        if (meters <= bestScore()) return false
+        store.putString(K_BEST, meters.toString())
         return true
     }
 
@@ -97,8 +97,7 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         const val K_UNIT = "settings.unit"
         const val K_DIFFICULTY = "settings.difficulty"
         const val K_REDUCE_FLASHING = "settings.reduceFlashing"
-        const val K_BEST = "best."
-        const val K_OLD_BEST = "highway_highscore"
+        const val K_BEST = "highway_highscore"
         const val K_COINS = "wallet.coins"
         const val K_OWNED = "garage.owned"
         const val K_VEHICLE = "garage.vehicle"

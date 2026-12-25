@@ -4,7 +4,7 @@ _Last updated: 2026-12-25_
 
 ## Current state
 - Mobile app (`Mobile/`): all screens and navigation from `APP_FLOW.md` done; pixel theme and font bundled.
-- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 231 unit tests.
+- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 229 unit tests.
 - Gameplay additions: 3-2-1 countdown before traffic, cars overtake trucks, reposition after 3 crashes in 5 s (APP_FLOW §6).
 - UI: exit confirmation (Back on Home + Exit button), new control layout (◀ BRK … NOS ▶), drawn pause icon.
 - Android: sound + vibration via `AndroidFeedback.kt`. Engine tone reworked to a soft hum; user to confirm it sounds right.
@@ -23,6 +23,7 @@ _Last updated: 2026-12-25_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-25: back to one best score for all levels (per-level bests were tried and rejected); stored `best.<level>` values are merged into it, keeping the highest.
 - 2026-12-25: rejected by the user: the warm headlight, snow and tyre tracks on the road. Snow stays on the road edges only. Mission banner has the title "MISSION COMPLETED" with the mission below.
 - 2026-12-25: looks (all in `GameRenderer`): bright car at night, winter snow banks, orange evening with long shadows, worn village road, rutted dirt track in the hills.
 - 2026-12-25: best score per level (the old shared one went to the level in use), best-distance line, scene banners (+5 coins), missions and daily challenge. `App` now needs a `Calendar` from each platform. Never rename a `Goal` (names are stored).

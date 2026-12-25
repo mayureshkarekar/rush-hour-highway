@@ -334,25 +334,15 @@ class AppViewModelTest {
         }
     }
 
-    @Test fun bestBelongsToTheLevelThatWasDriven() {
-        repo.submitScore(Difficulty.Hard, 50)
+    @Test fun allLevelsShareOneBest() {
+        repo.submitScore(500)
         val v = vm().apply { updateSettings(settings.copy(difficulty = Difficulty.Hard)) }.playing()
-        v.updateSettings(v.settings.copy(difficulty = Difficulty.Easy)) // applies from the next run
+        assertEquals(500L, v.run.bestMeters, "the line on the road")
         v.run.engine!!.setDistance(321f)
         v.onGameOver()
-        assertTrue(v.isNewBest)
-        assertEquals(321L, v.runBest)
-        assertEquals(0L, v.bestScore, "the menu shows the chosen level's best")
-        assertEquals(321L, repo.bestScore(Difficulty.Hard))
-    }
-
-    @Test fun markerShowsTheBestOfTheDrivenLevel() {
-        repo.submitScore(Difficulty.Hard, 700)
-        val v = vm().playing()
-        assertEquals(0L, v.run.bestMeters)
-        v.updateSettings(v.settings.copy(difficulty = Difficulty.Hard))
-        v.newGame()
-        assertEquals(700L, v.run.bestMeters)
+        assertFalse(v.isNewBest)
+        v.updateSettings(v.settings.copy(difficulty = Difficulty.Easy))
+        assertEquals(500L, v.bestScore)
     }
 
     @Test fun coinsOfARunGoToTheWallet() {
@@ -382,7 +372,7 @@ class AppViewModelTest {
         assertEquals(Screen.Game, v.screen, "the scene plays first")
         assertFalse(v.inGame, "engine sound stops")
         assertFalse(repo.hasSavedRun())
-        assertEquals(321L, repo.bestScore(Difficulty.Normal))
+        assertEquals(321L, repo.bestScore())
         assertEquals(7L, repo.coins())
         v.onGameOver()
         assertEquals(Screen.GameOver, v.screen)
@@ -401,7 +391,7 @@ class AppViewModelTest {
     }
 
     @Test fun nearBestIsShownOnlyWhenItWasClose() {
-        repo.submitScore(Difficulty.Normal, 1000)
+        repo.submitScore(1000)
         fun missedBy(meters: Float): Long? {
             val v = vm().playing()
             v.run.engine!!.setDistance(meters)
@@ -414,7 +404,7 @@ class AppViewModelTest {
     }
 
     @Test fun shorterRunIsNotANewBest() {
-        repo.submitScore(Difficulty.Normal, 1000)
+        repo.submitScore(1000)
         val v = vm().playing()
         v.run.engine!!.setDistance(10f)
         v.onGameOver()

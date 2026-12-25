@@ -11,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.DistanceUnit
 import com.rushhour.highway.ui.format.formatDistance
 import com.rushhour.highway.ui.format.formatRunTime
@@ -33,7 +32,6 @@ fun GameOverScreen(
     /** Earned with missions, on top of [coinsEarned]. */
     missionCoins: Int,
     bestMeters: Long,
-    level: Difficulty,
     isNewBest: Boolean,
     /** Set when the run nearly beat the best. */
     metersToBest: Long?,
@@ -62,7 +60,7 @@ fun GameOverScreen(
                 PixelRow("Coins", "+$coinsEarned", valueColor = Pixel.Accent)
                 if (missionCoins > 0) PixelRow("Missions", "+$missionCoins", valueColor = Pixel.Good)
                 PixelRow("Total coins", coinsTotal.toString())
-                PixelRow("${level.label} best", formatDistance(bestMeters.toDouble(), unit))
+                PixelRow("All-time best", formatDistance(bestMeters.toDouble(), unit))
             }
         }
         Spacer(Modifier.height(24.dp))

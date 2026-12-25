@@ -1,6 +1,5 @@
 package com.rushhour.highway.domain.repository
 
-import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.Garage
 import com.rushhour.highway.domain.model.MissionBoard
@@ -11,10 +10,10 @@ interface GameRepository {
     fun loadSettings(): GameSettings
     fun saveSettings(s: GameSettings)
 
-    /** Best distance on [level], in meters. */
-    fun bestScore(level: Difficulty): Long
+    /** Best distance in meters, whatever the level. */
+    fun bestScore(): Long
     /** Saves the score if it beats the best. Returns true when it is a new best. */
-    fun submitScore(level: Difficulty, meters: Long): Boolean
+    fun submitScore(meters: Long): Boolean
 
     /** Coins in the wallet, to spend in the shop. */
     fun coins(): Long

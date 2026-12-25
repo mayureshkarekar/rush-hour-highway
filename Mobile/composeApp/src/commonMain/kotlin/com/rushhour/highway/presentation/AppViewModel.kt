@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rushhour.highway.domain.engine.GC
-import com.rushhour.highway.domain.model.Difficulty
 import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.model.ShopItem
 import com.rushhour.highway.domain.repository.GameRepository
@@ -51,11 +50,7 @@ class AppViewModel(
     var run by mutableStateOf(GameViewModel()); private set
     var isNewBest by mutableStateOf(false); private set
     var canResume by mutableStateOf(repo.hasSavedRun()); private set
-    private var bests by mutableStateOf(loadBests())
-    /** Best distance on the level chosen in Settings. */
-    val bestScore get() = bests.getValue(settings.difficulty)
-    /** Best distance on the level of the current run. */
-    val runBest get() = bests.getValue(run.level)
+    var bestScore by mutableStateOf(repo.bestScore()); private set
     /** How far the last run fell short of the best, when it was close; otherwise null. */
     var metersToBest by mutableStateOf<Long?>(null); private set
     /** Coins in the wallet, including those earned so far in the current run. */
@@ -125,7 +120,7 @@ class AppViewModel(
         session.onCoinsEarned = ::bankCoins
         session.onProgress = ::countMissions
         counted = session.progress
-        session.bestMeters = bests.getValue(session.level)
+        session.bestMeters = bestScore
         runEnded = false
         run = session
         paused = false
@@ -179,18 +174,15 @@ class AppViewModel(
     private fun recordRun() {
         if (runEnded) return
         runEnded = true
-        val best = runBest
-        val missedBy = best - (run.engine?.distance ?: 0f).toLong()
-        metersToBest = missedBy.takeIf { it > 0 && it <= best * GC.NEAR_BEST_SHARE }
+        val missedBy = bestScore - (run.engine?.distance ?: 0f).toLong()
+        metersToBest = missedBy.takeIf { it > 0 && it <= bestScore * GC.NEAR_BEST_SHARE }
         bankCoins()
         countMissions()
         repo.saveMissions(missions)
-        isNewBest = finishRun(run.level, run.engine?.distance ?: 0f)
-        bests = loadBests()
+        isNewBest = finishRun(run.engine?.distance ?: 0f)
+        bestScore = repo.bestScore()
         canResume = false
     }
-
-    private fun loadBests() = Difficulty.entries.associateWith(repo::bestScore)
 
     fun onGameOver() {
         recordRun()
