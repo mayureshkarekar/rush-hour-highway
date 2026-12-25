@@ -51,6 +51,9 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         return true
     }
 
+    override fun guideSeen(): Boolean = store.getString(K_GUIDE_SEEN).toBoolean()
+    override fun markGuideSeen() = store.putString(K_GUIDE_SEEN, "true")
+
     override fun coins(): Long = store.getString(K_COINS)?.toLongOrNull() ?: 0L
     override fun addCoins(count: Int) = store.putString(K_COINS, (coins() + count).toString())
 
@@ -98,6 +101,7 @@ class KeyValueGameRepository(private val store: KeyValueStore) : GameRepository 
         const val K_DIFFICULTY = "settings.difficulty"
         const val K_REDUCE_FLASHING = "settings.reduceFlashing"
         const val K_BEST = "highway_highscore"
+        const val K_GUIDE_SEEN = "guide.seen"
         const val K_COINS = "wallet.coins"
         const val K_OWNED = "garage.owned"
         const val K_VEHICLE = "garage.vehicle"

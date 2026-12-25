@@ -107,13 +107,17 @@ class AppViewModel(
     // --- Runs ---
 
     /** New Game, Restart and Play Again: a fresh run; any saved run is replaced. */
-    fun newGame() {
+    fun newGame() = start(guided = false)
+    /** A new run that explains the controls first, also for players who have seen it. */
+    fun guidedRun() = start(guided = true)
+
+    private fun start(guided: Boolean) {
         bankCoins()
         val setup = startRun(settings)
         coins = repo.coins()
         missions = refreshMissions(missions, replaceDone = true)
         missionCoins = 0
-        drive(GameViewModel(setup.season, setup.time, setup.difficulty, setup.route))
+        drive(GameViewModel(setup.season, setup.time, setup.difficulty, setup.route, guided = guided || setup.guided))
     }
 
     private fun drive(session: GameViewModel) {
@@ -121,6 +125,7 @@ class AppViewModel(
         session.onRunEnded = ::recordRun
         session.onCoinsEarned = ::bankCoins
         session.onProgress = ::countMissions
+        session.onGuideDone = repo::markGuideSeen
         counted = session.progress
         session.bestMeters = bestScore
         runEnded = false

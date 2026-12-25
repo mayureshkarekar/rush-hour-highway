@@ -10,8 +10,8 @@ import com.rushhour.highway.domain.model.GameSettings
 import com.rushhour.highway.domain.repository.GameRepository
 import kotlin.random.Random
 
-/** How a new run starts: season and time of day for Automatic (random), difficulty from settings, scenes in driving order. */
-data class RunSetup(val season: Season, val time: DayTime, val difficulty: Difficulty, val route: List<Zone>)
+/** How a new run starts: season and time of day for Automatic (random), difficulty from settings, scenes in driving order, and whether the controls are explained first. */
+data class RunSetup(val season: Season, val time: DayTime, val difficulty: Difficulty, val route: List<Zone>, val guided: Boolean = false)
 
 /** Starts a new run and discards any saved one, keeping its coins. */
 class StartRun(
@@ -24,7 +24,9 @@ class StartRun(
         val (season, time) = randomStart()
         // Bought scenes come first, in turns, so they are seen even on short runs.
         val route = repo.garage().scenes.map { it.zone }.shuffled(rng) + ZoneMap.ORDER
-        return RunSetup(season, time, settings.difficulty, route)
+        // Players from before the guide existed have a best distance and know how to drive.
+        val guided = !repo.guideSeen() && repo.bestScore() == 0L
+        return RunSetup(season, time, settings.difficulty, route, guided)
     }
 
     /** Mostly a summer day; otherwise any other combination, all equally likely. */

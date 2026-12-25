@@ -43,6 +43,8 @@ class GameEngine(
     var distance = 0f; private set
     var difficulty = 1f; private set
     var isGameOver = false; private set
+    /** Run time (s) at which traffic, obstacles and coins start; the guided first run puts it off. */
+    var trafficStartsAt = GC.TRAFFIC_START_DELAY_S
     /** Long-term challenge, 0 at the start and ever closer to 1. */
     private val ramp get() = roadPosition / (roadPosition + GC.RAMP_HALF_M)
     /** Extra kindness of the easy level wears off along the road; harder levels stay as they are. */
@@ -149,7 +151,7 @@ class GameEngine(
         if (z != Zone.Bridge && scenery.size < cap && rng.nextFloat() < GC.SCENERY_CHANCE * dense * dt) spawnScenery(z)
 
         val tCap = min(GC.MAX_TRAFFIC_CAP + (GC.RAMP_TRAFFIC_CAP * ramp).toInt(), GC.BASE_TRAFFIC_CAP + floor(difficulty).toInt())
-        val trafficStarted = stats.elapsedSeconds >= GC.TRAFFIC_START_DELAY_S
+        val trafficStarted = stats.elapsedSeconds >= trafficStartsAt
         if (trafficStarted && traffic.size < tCap && rng.nextFloat() < GC.TRAFFIC_CHANCE * trafficMult * difficulty * dt) spawnTraffic()
 
         if (trafficStarted && roadPosition >= nextObstacleAt) spawnObstacle()

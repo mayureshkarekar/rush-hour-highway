@@ -79,6 +79,8 @@ class GameViewModel(
     private val saved: RunSnapshot? = null,
     /** Coins of this run that are already in the wallet. */
     private var coinsBanked: Int = 0,
+    /** Explains the controls before the traffic starts. */
+    guided: Boolean = false,
 ) {
     constructor(run: SavedRun) : this(run.startSeason, run.startTime, run.engine.level, run.engine.route, run.engine, run.coinsBanked)
 
@@ -86,6 +88,10 @@ class GameViewModel(
     /** Called for every coin and every near miss, which pays coins. */
     var onCoinsEarned: () -> Unit = {}
     val input = GameInput()
+    /** The guided first run while it is going on, else null. */
+    var guide: DrivingGuide? = if (guided) DrivingGuide() else null; private set
+    /** Called when all controls have been tried. */
+    var onGuideDone: () -> Unit = {}
     val controls = HeldControls(input)
     var shakeFrames = 0f; private set
     var flashAlpha = 0f; private set
@@ -153,13 +159,14 @@ class GameViewModel(
     /** HUD values, or null before the engine exists. */
     val hud: HudState?
         get() = engine?.let {
-            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide, countdown(it.stats.elapsedSeconds), it.stats.coins, it.combo)
+            HudState(it.player.health / GC.MAX_HEALTH, it.player.nitro / GC.MAX_NITRO, it.distance, it.narrowAheadMeters, it.narrowAheadSide, countdown(it), it.stats.coins, it.combo)
         }
 
-    private fun countdown(elapsed: Float): Int? {
+    private fun countdown(e: GameEngine): Int? {
         if (resumeFramesLeft > 0) return ceil(resumeFramesLeft / 60).toInt()
         if (goFramesLeft > 0) return 0
-        val left = GC.TRAFFIC_START_DELAY_S - elapsed
+        if (guide?.practising == true) return null
+        val left = e.trafficStartsAt - e.stats.elapsedSeconds
         return if (left > -GC.COUNTDOWN_GO_S) ceil(left).toInt().coerceAtLeast(0) else null
     }
 
@@ -200,8 +207,9 @@ class GameViewModel(
 
     /** 3-2-1 before a resumed run moves again. At the start of a run its own countdown is still going. */
     fun countDownToResume() {
-        val elapsed = engine?.stats?.elapsedSeconds ?: saved?.stats?.elapsedSeconds ?: return
-        if (elapsed >= GC.TRAFFIC_START_DELAY_S) resumeFramesLeft = GC.RESUME_COUNTDOWN_S * 60
+        val started = engine?.let { it.stats.elapsedSeconds >= it.trafficStartsAt }
+            ?: saved?.let { it.stats.elapsedSeconds >= GC.TRAFFIC_START_DELAY_S } ?: return
+        if (started) resumeFramesLeft = GC.RESUME_COUNTDOWN_S * 60
     }
 
     /** True while the resume countdown holds the run. */
@@ -225,6 +233,7 @@ class GameViewModel(
             }
             // Road Fighter style: the car always drives forward unless braking.
             input.accelerate = !input.brake
+            updateGuide(engine, dt)
             val before = engine.distance
             engine.step(input, dt, events)
             if (bestMeters > 0 && before < bestMeters && engine.distance >= bestMeters) announceBest(engine)
@@ -240,6 +249,19 @@ class GameViewModel(
         if (lastFrameNanos != 0L) updateCrashScene((nowNanos - lastFrameNanos) / FRAME_NANOS)
         lastFrameNanos = nowNanos
         frame++
+    }
+
+    private fun updateGuide(e: GameEngine, dt: Float) {
+        val g = guide ?: return
+        if (g.practising) {
+            g.practise(input, dt / 60)
+            // The countdown begins when the last control has been tried.
+            e.trafficStartsAt = e.stats.elapsedSeconds + GC.TRAFFIC_START_DELAY_S
+            if (!g.practising) onGuideDone()
+        } else if (e.stats.elapsedSeconds >= e.trafficStartsAt) {
+            g.finish()
+            guide = null
+        }
     }
 
     fun show(banner: Banner) {

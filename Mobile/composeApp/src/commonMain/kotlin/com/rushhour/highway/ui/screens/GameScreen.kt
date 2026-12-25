@@ -57,6 +57,7 @@ import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.presentation.Banner
 import com.rushhour.highway.presentation.Control
+import com.rushhour.highway.presentation.GuideStep
 import com.rushhour.highway.presentation.HeldControls
 import com.rushhour.highway.domain.port.Haptics
 import com.rushhour.highway.presentation.PopupKind
@@ -150,9 +151,10 @@ fun GameScreen(
         } else {
             Hud(session, unit, onPause)
             NarrowWarning(session, unit)
-            NewsBanner(session, unit)
+            val guide = (if (session.frame >= 0) session.guide else null)?.step
+            if (guide != null) GuideText(guide) else NewsBanner(session, unit)
             Countdown(session)
-            TouchControls(session.controls)
+            TouchControls(session.controls, highlighted = guide?.controls ?: emptyArray())
         }
     }
 }
@@ -301,6 +303,23 @@ private fun NewsBanner(session: GameViewModel, unit: DistanceUnit) {
     }
 }
 
+/** The current step of the guided first run, in the place of the news. */
+@Composable
+private fun GuideText(step: GuideStep) {
+    val (title, detail) = when (step) {
+        GuideStep.Steer -> "STEER" to "Hold the arrows"
+        GuideStep.Brake -> "SLOW DOWN" to "Hold BRK"
+        GuideStep.Boost -> "BOOST" to "Hold NOS"
+        GuideStep.Dodge -> "GET READY" to "Dodge the traffic!"
+    }
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 164.dp), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.hudPanel().padding(8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+            Text(title, style = MaterialTheme.typography.titleLarge, color = Pixel.Accent)
+            Text(detail, style = MaterialTheme.typography.titleMedium, color = Pixel.Text)
+        }
+    }
+}
+
 /** Two solid bars, the standard pause symbol (text "II" read like a Roman numeral). */
 @Composable
 private fun PauseIcon() {
@@ -327,7 +346,7 @@ private fun NarrowSign(side: Side) {
 
 /** Bottom row: steer on the outer corners (◀ far left, ▶ far right), BRK and NOS just inside them. */
 @Composable
-private fun TouchControls(controls: HeldControls) {
+private fun TouchControls(controls: HeldControls, highlighted: Array<out Control>) {
     val buttons = remember { mutableMapOf<Control, Rect>() }
     fun at(p: Offset) = buttons.entries.firstOrNull { p in it.value }?.key
     fun Modifier.button(c: Control) = onGloballyPositioned { buttons[c] = it.boundsInParent() }
@@ -349,16 +368,19 @@ private fun TouchControls(controls: HeldControls) {
                 }
             },
         ) {
-            ControlButton(Modifier.button(Control.Left)) { ArrowIcon(pointsLeft = true) }
+            ControlButton(Modifier.button(Control.Left), Control.Left in highlighted) { ArrowIcon(pointsLeft = true) }
             Spacer(Modifier.width(ControlGap))
-            ControlButton(Modifier.button(Control.Brake)) { ControlLabel("BRK") }
+            ControlButton(Modifier.button(Control.Brake), Control.Brake in highlighted) { ControlLabel("BRK") }
             Spacer(Modifier.weight(1f))
-            ControlButton(Modifier.button(Control.Nitro), Color(0xFF0B5560)) { ControlLabel("NOS") }
+            ControlButton(Modifier.button(Control.Nitro), Control.Nitro in highlighted, Color(0xFF0B5560)) { ControlLabel("NOS") }
             Spacer(Modifier.width(ControlGap))
-            ControlButton(Modifier.button(Control.Right)) { ArrowIcon(pointsLeft = false) }
+            ControlButton(Modifier.button(Control.Right), Control.Right in highlighted) { ArrowIcon(pointsLeft = false) }
         }
     }
 }
+
+/** Fill of the buttons the guide points at. */
+private val GuideColor = Color(0xFF8A5A00)
 
 /** Space between neighbouring controls, so a thumb doesn't press two at once. */
 private val ControlGap = 20.dp
@@ -367,8 +389,8 @@ private val ControlGap = 20.dp
 private fun ControlLabel(text: String) = Text(text, style = MaterialTheme.typography.titleLarge, color = Pixel.Text)
 
 @Composable
-private fun ControlButton(modifier: Modifier, color: Color = Pixel.Panel, content: @Composable () -> Unit) {
-    Box(modifier.size(72.dp).background(color).border(3.dp, Pixel.Border), contentAlignment = Alignment.Center) { content() }
+private fun ControlButton(modifier: Modifier, highlighted: Boolean, color: Color = Pixel.Panel, content: @Composable () -> Unit) {
+    Box(modifier.size(72.dp).background(if (highlighted) GuideColor else color).border(if (highlighted) 5.dp else 3.dp, if (highlighted) Pixel.Accent else Pixel.Border), contentAlignment = Alignment.Center) { content() }
 }
 
 /** Blocky pixel arrow; the font's ◀ ▶ glyphs are too small. */

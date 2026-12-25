@@ -277,6 +277,13 @@ object GC {
     /** "GO!" stays this long after the countdown. */
     const val COUNTDOWN_GO_S = 0.7f
 
+    // Guided first run
+    /** A step is done once its control was held this long ... */
+    const val GUIDE_HOLD_S = 0.4f
+    /** ... but it can be read for at least this long, and ends by itself after the longer time. */
+    const val GUIDE_STEP_MIN_S = 1.5f
+    const val GUIDE_STEP_MAX_S = 6f
+
     // Traffic
     /** A vehicle spawns at least this far from others in its lane, and from those in other lanes (centre to centre). */
     const val SPAWN_GAP_SAME_LANE = 220f

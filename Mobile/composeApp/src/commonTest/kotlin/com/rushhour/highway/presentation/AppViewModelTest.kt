@@ -49,7 +49,10 @@ class AppViewModelTest {
     private fun vm() = AppViewModel(repo, today = { day }, audio, haptics, exitApp = { exits++ })
 
     /** Out of reach, so random missions don't add coins to the other tests. */
-    @BeforeTest fun hardMissions() = coinMission(target = 9_999)
+    @BeforeTest fun hardMissions() {
+        coinMission(target = 9_999)
+        repo.markGuideSeen()
+    }
 
     /** Starts a run with an engine, as the game screen would. */
     private fun AppViewModel.playing() = apply {
@@ -83,6 +86,30 @@ class AppViewModelTest {
         v.pause(); assertFalse(v.keepScreenOn, "a forgotten phone may lock")
         v.resumeFromPause(); assertTrue(v.keepScreenOn)
         v.onGameOver(); assertFalse(v.keepScreenOn)
+    }
+
+    // --- Guided first run ---
+
+    @Test fun theVeryFirstRunIsGuidedUntilTheControlsWereTried() {
+        store.remove("guide.seen")
+        val v = vm().playing()
+        assertEquals(GuideStep.Steer, v.run.guide?.step)
+        v.restart(); v.run.ensureEngine(700, 1400)
+        assertEquals(GuideStep.Steer, v.run.guide?.step, "again, it was not finished")
+        v.drive(20)
+        assertTrue(repo.guideSeen())
+        v.restart()
+        assertEquals(null, v.run.guide)
+    }
+
+    @Test fun playersWithABestAreNotGuidedUnlessTheyAsk() {
+        store.remove("guide.seen")
+        repo.submitScore(500)
+        val v = vm().playing()
+        assertEquals(null, v.run.guide)
+        v.guidedRun()
+        assertEquals(Screen.Game, v.screen)
+        assertEquals(GuideStep.Steer, v.run.guide?.step)
     }
 
     // --- Missions ---

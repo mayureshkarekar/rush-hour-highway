@@ -85,7 +85,7 @@ fun App(
                     onExit = if (controller.exitApp != null) vm::requestExit else null,
                 )
 
-                Screen.HowToPlay -> HowToPlayScreen(onBack = vm::backToHome)
+                Screen.HowToPlay -> HowToPlayScreen(vm.garage, onGuidedRun = vm::guidedRun, onBack = vm::backToHome)
 
                 Screen.Settings -> SettingsScreen(
                     settings = vm.settings,

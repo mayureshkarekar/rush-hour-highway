@@ -15,6 +15,10 @@ interface GameRepository {
     /** Saves the score if it beats the best. Returns true when it is a new best. */
     fun submitScore(meters: Long): Boolean
 
+    /** True once the player has been through the guided first run. */
+    fun guideSeen(): Boolean
+    fun markGuideSeen()
+
     /** Coins in the wallet, to spend in the shop. */
     fun coins(): Long
     fun addCoins(count: Int)

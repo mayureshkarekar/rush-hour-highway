@@ -1,68 +1,83 @@
 package com.rushhour.highway.ui.screens
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
+import com.rushhour.highway.domain.engine.CarModel
+import com.rushhour.highway.domain.engine.HealthPack
+import com.rushhour.highway.domain.engine.Obstacle
+import com.rushhour.highway.domain.engine.ObstacleType
+import com.rushhour.highway.domain.engine.TrafficType
+import com.rushhour.highway.domain.model.Garage
 import com.rushhour.highway.ui.components.PixelButton
+import com.rushhour.highway.ui.components.PixelIcon
 import com.rushhour.highway.ui.components.PixelPanel
-import com.rushhour.highway.ui.components.menuWidth
 import com.rushhour.highway.ui.components.PixelScreen
+import com.rushhour.highway.ui.components.drawPixelIcon
+import com.rushhour.highway.ui.components.menuWidth
+import com.rushhour.highway.ui.game.GameRenderer.drawObstacle
+import com.rushhour.highway.ui.game.GameRenderer.drawPack
+import com.rushhour.highway.ui.game.GameRenderer.drawPlayerCar
+import com.rushhour.highway.ui.game.GameRenderer.drawVehicle
 import com.rushhour.highway.ui.theme.Pixel
 
-private val SECTIONS = listOf(
-    "Goal" to listOf("Drive as far as you can.", "Crashing costs health. At 0 the run is over."),
-    "Controls" to listOf(
-        "The car drives forward by itself.",
-        "Arrows (bottom corners) - steer",
-        "BRK (left) - hold to slow down",
-        "NOS (right) - hold for a boost",
-        "Pause button (top right) - pause",
-    ),
-    "Tips" to listOf(
-        "Collect coins and spend them in the shop. They are yours right away.",
-        "Repair kits appear every 1000 m (+50 health).",
-        "Nitro empties fast and refills slowly.",
-        "Car colour tells its speed: blue is slow, then green, yellow, purple.",
-        "Orange cars change lanes without warning.",
-        "Trucks and buses are slow and long; cars overtake them.",
-        "Tractors crawl along the road edge.",
-        "Watch for cones, barrels and barriers on the lane lines.",
-        "Traffic starts after the 3-2-1 countdown.",
-        "3 crashes in 5 s moves you to a clear lane.",
-        "Near miss: swerve out late from behind a car, or cut in right in front of one, for +15 m and coins. Keep going for a combo, up to x5.",
-        "Missions and the daily challenge pay extra coins. See them on the main menu or while paused.",
-        "The checkered line marks your best distance.",
-        "Every new scene pays 5 coins.",
-        "Traffic gets denser the farther you go.",
-        "Seasons and time of day change as you drive.",
-    ),
-)
+/** Width and height of a picture, in the game's own pixels. */
+private const val PICTURE = 76f
 
+/** What is on the road, in pictures. The controls are explained while driving, in the guided run. */
 @Composable
-fun HowToPlayScreen(onBack: () -> Unit) {
+fun HowToPlayScreen(garage: Garage, onGuidedRun: () -> Unit, onBack: () -> Unit) {
     PixelScreen(title = "How to Play") {
-        PixelPanel(Modifier.menuWidth().weightless()) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                SECTIONS.forEach { (heading, lines) ->
-                    Text(heading.uppercase(), style = MaterialTheme.typography.titleMedium, color = Pixel.Accent)
-                    Spacer(Modifier.height(8.dp))
-                    lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Text, modifier = Modifier.padding(bottom = 6.dp)) }
-                    Spacer(Modifier.height(14.dp))
+        // Shrinks and scrolls on small screens, so the buttons stay visible.
+        PixelPanel(Modifier.weight(1f, fill = false).menuWidth()) {
+            Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(14.dp)) {
+                Tip("Drive as far as you can. Crashes cost health.") { drawPlayerCar(38f, 38f, garage.vehicle, Color(garage.paint.argb), nitro = false) }
+                Tip("Repair kit: +50 health. One every 1000 m.") { drawPack(HealthPack(38f, 38f)) }
+                Tip("Collect coins and spend them in the shop.") { drawPixelIcon(PixelIcon.Coin, Offset(22f, 22f), Size(32f, 32f)) }
+                Tip("Blue cars are slow, purple cars are fast.") { car(20f, CarModel.Blue.color); car(56f, CarModel.Purple.color) }
+                Tip("Orange cars change lanes without warning.") { car(38f, TrafficType.Weaver.color, TrafficType.Weaver) }
+                Tip("Close cut past a car: +15 m and coins. Keep going for more, up to x5.") {
+                    car(24f, TrafficType.Taxi.color, TrafficType.Taxi)
+                    drawPlayerCar(56f, 46f, garage.vehicle, Color(garage.paint.argb), nitro = false)
                 }
+                Tip("Cones, barrels and barriers stand between the lanes.") { drawObstacle(Obstacle(38f, 38f, ObstacleType.Barrier)) }
             }
         }
         Spacer(Modifier.height(20.dp))
+        PixelButton("Guided run", onGuidedRun, color = Pixel.Primary)
+        Spacer(Modifier.height(14.dp))
         PixelButton("Back", onBack)
     }
 }
 
-private fun Modifier.weightless() = this.height(420.dp)
+private fun DrawScope.car(x: Float, color: Long, type: TrafficType = TrafficType.Car) =
+    drawVehicle(x, 38f, type.w, type.h, Color(color), type, nitro = false)
+
+@Composable
+private fun Tip(text: String, picture: DrawScope.() -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Canvas(Modifier.size(60.dp).background(Pixel.Road).clipToBounds()) {
+            scale(size.width / PICTURE, pivot = Offset.Zero) { picture() }
+        }
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Pixel.Text)
+    }
+}

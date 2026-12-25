@@ -637,7 +637,7 @@ object GameRenderer {
         drawCircle(c, s.w / 3, Offset(s.x + s.w / 4, s.y + 2))
     }
 
-    private fun DrawScope.drawPack(p: HealthPack) {
+    fun DrawScope.drawPack(p: HealthPack) {
         rotate(degrees = p.rotation * 57.29578f, pivot = Offset(p.x, p.y)) {
             r(PackRed.copy(alpha = 0.25f), p.x - p.w / 2 - 5, p.y - p.h / 2 - 5, p.w + 10, p.h + 10) // glow
             r(Color.White, p.x - p.w / 2, p.y - p.h / 2, p.w, p.h)
@@ -700,7 +700,7 @@ object GameRenderer {
         drawPixelIcon(PixelIcon.Coin, Offset(c.x - w / 2, c.y - h / 2), Size(w, h), alpha = alpha)
     }
 
-    private fun DrawScope.drawObstacle(o: Obstacle) {
+    fun DrawScope.drawObstacle(o: Obstacle) {
         val l = o.x - o.w / 2; val t = o.y - o.h / 2
         val orange = Color(0xFFFF7A1A)
         val shade = Color(0x55000000)

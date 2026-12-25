@@ -15,6 +15,7 @@ import com.rushhour.highway.domain.engine.Side
 import com.rushhour.highway.domain.engine.TrafficCar
 import com.rushhour.highway.domain.engine.TrafficType
 import com.rushhour.highway.domain.engine.Zone
+import com.rushhour.highway.domain.engine.ZoneConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -62,6 +63,52 @@ class GameViewModelTest {
     private fun GameViewModel.crashIntoCar(speed: Float = 3f) {
         val e = engine!!
         e.traffic += TrafficCar(e.player.x, e.player.y, 1, TrafficType.Car, GC.P_W, GC.P_H, speed, 0, 0f)
+    }
+
+    // --- Guided first run ---
+
+    /** Frames while [hold] is pressed, continuing the clock. */
+    private var clock = 1L
+    private fun GameViewModel.frames(count: Int, hold: (Boolean) -> Unit = {}) {
+        hold(true)
+        repeat(count) { clock += FRAME; onFrame(clock) }
+        hold(false)
+    }
+
+    private fun guided() = GameViewModel(guided = true).also { it.audio = audio; it.haptics = haptics; it.ensureEngine(700, 1400) }
+
+    @Test fun theGuideGoesThroughTheControlsAndThenCountsDown() {
+        val v = guided()
+        assertEquals(GuideStep.Steer, v.guide!!.step)
+        assertNull(v.hud!!.countdown)
+        v.frames(100) { v.input.right = it }
+        assertEquals(GuideStep.Brake, v.guide!!.step)
+        v.frames(100) { v.input.brake = it }
+        assertEquals(GuideStep.Boost, v.guide!!.step)
+        assertNull(v.hud!!.countdown)
+        var done = 0
+        v.onGuideDone = { done++ }
+        v.frames(92) { v.input.nitro = it }
+        assertEquals(GuideStep.Dodge, v.guide!!.step)
+        assertEquals(1, done)
+        assertEquals(3, v.hud!!.countdown)
+        assertTrue(v.engine!!.run { traffic.isEmpty() && obstacles.isEmpty() && coins.isEmpty() })
+        v.frames(4 * 60)
+        assertNull(v.guide)
+        assertNull(v.hud!!.countdown)
+        assertEquals(1, done)
+    }
+
+    @Test fun aStepCannotBeMissedOrGetStuck() {
+        val v = guided()
+        v.frames(60) { v.input.left = it }
+        assertEquals(GuideStep.Steer, v.guide!!.step, "time to read it")
+        val idle = guided()
+        idle.frames((GC.GUIDE_STEP_MAX_S * 60).toInt() + 2)
+        assertEquals(GuideStep.Brake, idle.guide!!.step, "moves on by itself")
+        idle.frames((GC.GUIDE_STEP_MAX_S * 2 * 60).toInt() + 3)
+        assertEquals(GuideStep.Dodge, idle.guide!!.step)
+        assertTrue(idle.engine!!.distance < ZoneConfig.FIRST_NARROW_M - ZoneConfig.NARROW_WARN_M, "over before the first lane closure")
     }
 
     // --- Resume countdown ---
