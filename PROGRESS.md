@@ -23,6 +23,7 @@ _Last updated: 2026-12-25_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-25: shop prices raised: cars 500-1,500, colours 200-1,000, scenes 1,500-4,500; everything costs 15,750 (about 13 hours at the bot's 20 coins a minute).
 - 2026-12-25: coins go into the wallet as they are earned. A saved run remembers how many (`SavedRun.coinsBanked`, format version 5; 3 and 4 still load).
 - 2026-12-25: one round coin drawing (`PixelIcon.Coin`) for the road, counters, prices and Shop button.
 - 2026-12-25: icons only on Shop (coin) and Exit (`ui/components/PixelIcons.kt`); buildings, cars and a traffic signal at the bottom of the main menu (`presentation/MenuStreet`, `ui/components/MenuStreetArt.kt`). A full road behind the menu was tried and rejected.

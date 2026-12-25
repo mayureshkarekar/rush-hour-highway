@@ -83,11 +83,9 @@ class ShopTest {
 
     @Test fun itemNamesAreUniqueAndPricesMakeSense() {
         assertEquals(ShopItem.all.size, ShopItem.all.map { it.name }.toSet().size, "names identify items in storage")
-        for (group in listOf(Vehicle.entries, Paint.entries)) {
-            assertEquals(0, group.first().price)
-            group.map { it.price }.zipWithNext { a, b -> assertTrue(b > a) }
-        }
-        assertTrue(Scene.entries.all { it.price > 0 })
+        assertEquals(listOf(0, 500, 750, 1000, 1500), Vehicle.entries.map { it.price })
+        assertEquals(listOf(0, 200, 400, 600, 800, 1000), Paint.entries.map { it.price })
+        assertEquals(listOf(1500, 3000, 4500), Scene.entries.map { it.price })
     }
 
     @Test fun newRunStartsInABoughtSceneThenVisitsTheRest() {

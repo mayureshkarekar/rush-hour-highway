@@ -107,20 +107,20 @@ object MenuConfig {
 
 /** Shop prices in coins. */
 object ShopConfig {
-    const val PICKUP = 150
-    const val CONVERTIBLE = 300
-    const val MUSCLE = 600
-    const val RACER = 1_200
+    const val PICKUP = 500
+    const val CONVERTIBLE = 750
+    const val MUSCLE = 1_000
+    const val RACER = 1_500
 
-    const val WHITE = 50
-    const val TURQUOISE = 80
-    const val PINK = 120
-    const val LIME = 160
-    const val GOLD = 500
+    const val WHITE = 200
+    const val TURQUOISE = 400
+    const val PINK = 600
+    const val LIME = 800
+    const val GOLD = 1_000
 
-    const val DESERT = 200
-    const val BEACH = 300
-    const val BLOSSOM = 400
+    const val DESERT = 1_500
+    const val BEACH = 3_000
+    const val BLOSSOM = 4_500
 }
 
 /** Season and time of day. Visual only: physics never reads this (GAME_SPEC §16). */
