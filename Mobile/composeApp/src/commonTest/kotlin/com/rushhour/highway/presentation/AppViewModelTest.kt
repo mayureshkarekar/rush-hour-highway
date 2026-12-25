@@ -2,6 +2,7 @@ package com.rushhour.highway.presentation
 
 import com.rushhour.highway.data.InMemoryKeyValueStore
 import com.rushhour.highway.data.KeyValueGameRepository
+import com.rushhour.highway.domain.engine.Coin
 import com.rushhour.highway.domain.engine.GC
 import com.rushhour.highway.domain.engine.Obstacle
 import com.rushhour.highway.domain.engine.ObstacleType
@@ -233,6 +234,45 @@ class AppViewModelTest {
         assertEquals(321L, v.bestScore)
         assertFalse(v.canResume)
         assertFalse(repo.hasSavedRun())
+    }
+
+    /** Drives over a coin, as in the game. */
+    private fun AppViewModel.collectCoin(at: Int) {
+        run.engine!!.apply { coins += Coin(player.x, player.y) }
+        for (i in 0..1) run.onFrame(1L + (at + i) * 16_666_667L)
+    }
+
+    @Test fun coinsReachTheWalletTheMomentTheyAreCollected() {
+        val v = vm().playing()
+        v.collectCoin(0)
+        assertEquals(1L, v.coins)
+        assertEquals(1L, repo.coins(), "saved while still driving")
+        v.collectCoin(2)
+        assertEquals(2L, repo.coins())
+        v.pause()
+        v.onGameOver()
+        assertEquals(2L, repo.coins(), "not added again at the end")
+        v.newGame()
+        assertEquals(2L, repo.coins())
+    }
+
+    @Test fun resumedRunDoesNotAddItsCoinsAgain() {
+        vm().playing().apply { collectCoin(0); pause() }
+        val v = vm().apply { onSplashFinished(); resumeSavedRun(); run.ensureEngine(700, 1400) }
+        assertEquals(1, v.run.engine!!.stats.coins)
+        assertEquals(1L, v.coins)
+        v.collectCoin(0)
+        assertEquals(2L, repo.coins())
+    }
+
+    @Test fun coinsFromARunSavedByAnOlderVersionAreAddedOnce() {
+        val old = vm().playing().apply { collectCoin(0); pause() }
+        repo.saveRun(old.run.save()!!.copy(coinsBanked = 0))
+        repo.spendCoins(1)
+        for (again in 1..2) { // also when the app closes right after resuming
+            vm().apply { onSplashFinished(); resumeSavedRun() }
+            assertEquals(1L, repo.coins())
+        }
     }
 
     @Test fun coinsOfARunGoToTheWallet() {

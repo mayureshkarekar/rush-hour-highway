@@ -19,7 +19,7 @@ class StartRun(
     private val rng: Random = Random.Default,
 ) {
     operator fun invoke(settings: GameSettings): RunSetup {
-        repo.loadRun()?.let { repo.addCoins(it.engine.stats.coins) }
+        repo.loadRun()?.let { repo.addCoins(it.coinsToBank) }
         repo.clearRun()
         val (season, time) = randomStart()
         // Bought scenes come first, in turns, so they are seen even on short runs.

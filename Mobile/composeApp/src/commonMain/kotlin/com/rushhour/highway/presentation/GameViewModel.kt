@@ -66,10 +66,14 @@ class GameViewModel(
     private val route: List<Zone> = ZoneMap.ORDER,
     /** A saved run to continue; null starts a fresh one. */
     private val saved: RunSnapshot? = null,
+    /** Coins of this run that are already in the wallet. */
+    private var coinsBanked: Int = 0,
 ) {
-    constructor(run: SavedRun) : this(run.startSeason, run.startTime, run.engine.level, run.engine.route, run.engine)
+    constructor(run: SavedRun) : this(run.startSeason, run.startTime, run.engine.level, run.engine.route, run.engine, run.coinsBanked)
 
     var engine: GameEngine? = null; private set
+    /** Called for every coin and every near miss, which pays coins. */
+    var onCoinsEarned: () -> Unit = {}
     val input = GameInput()
     val controls = HeldControls(input)
     var shakeFrames = 0f; private set
@@ -135,8 +139,14 @@ class GameViewModel(
         engine = e
     }
 
+    /** Coins earned since the last call, to put in the wallet. */
+    fun takeNewCoins(): Int {
+        val earned = engine?.stats?.coins ?: saved?.stats?.coins ?: 0
+        return (earned - coinsBanked).also { coinsBanked = earned }
+    }
+
     /** The run as it is now, or null when there is nothing to continue. */
-    fun save(): SavedRun? = engine?.takeUnless { it.isGameOver }?.let { SavedRun(startSeason, startTime, it.snapshot()) }
+    fun save(): SavedRun? = engine?.takeUnless { it.isGameOver }?.let { SavedRun(startSeason, startTime, it.snapshot(), coinsBanked) }
 
     fun releaseInput() {
         input.accelerate = false
@@ -204,7 +214,10 @@ class GameViewModel(
             if (kind != HealKind.Full) { audio.heal(); haptics.play(HapticPattern.Heal) }
         }
 
-        override fun onCoin() = audio.coin()
+        override fun onCoin() {
+            audio.coin()
+            onCoinsEarned()
+        }
 
         override fun onReposition() {
             val p = engine?.player ?: return
@@ -216,6 +229,7 @@ class GameViewModel(
             popup = Popup(PopupKind.NearMiss, bonus.toInt(), e.player.x, e.player.y, e.combo)
             audio.nearMiss(e.combo)
             haptics.play(HapticPattern.NearMiss)
+            onCoinsEarned()
         }
 
         override fun onNarrowAhead() {

@@ -28,7 +28,7 @@ private val SECTIONS = listOf(
         "Pause button (top right) - pause",
     ),
     "Tips" to listOf(
-        "Collect coins; you keep them after every run.",
+        "Collect coins and spend them in the shop. They are yours right away.",
         "Repair kits appear every 1000 m (+50 health).",
         "Nitro empties fast and refills slowly.",
         "Car colour tells its speed: blue is slow, then green, yellow, purple.",

@@ -84,7 +84,7 @@ class KeyValueGameRepositoryTest {
         repeat(60 * 20) { e.player.health = 80f; e.step(GameInput().apply { accelerate = true }, 1f, object : GameEvents {}) }
         e.packs += HealthPack(200f, 300f)
         e.coins += Coin(200f, 350f)
-        return SavedRun(Season.Winter, DayTime.Night, e.snapshot())
+        return SavedRun(Season.Winter, DayTime.Night, e.snapshot(), coinsBanked = 3)
     }
 
     @Test fun unreadableSavedRunsAreIgnored() {
@@ -98,12 +98,15 @@ class KeyValueGameRepositoryTest {
         }
     }
 
-    @Test fun runsSavedBeforeTheShopStillLoad() {
+    @Test fun olderSavedRunsStillLoad() {
         val run = savedRun()
         repo.saveRun(run)
-        val old = store.getString("run.saved")!!.split("\n")
-        store.putString("run.saved", (listOf("3") + old.drop(1).dropLast(1)).joinToString("\n"))
-        assertEquals(run.copy(engine = run.engine.copy(route = ZoneMap.ORDER)), repo.loadRun())
+        val parts = store.getString("run.saved")!!.split("\n")
+        // Version 4 had no banked coins, version 3 no route either.
+        store.putString("run.saved", (listOf("4") + parts.drop(1).dropLast(1)).joinToString("\n"))
+        assertEquals(run.copy(coinsBanked = 0), repo.loadRun())
+        store.putString("run.saved", (listOf("3") + parts.drop(1).dropLast(2)).joinToString("\n"))
+        assertEquals(run.copy(engine = run.engine.copy(route = ZoneMap.ORDER), coinsBanked = 0), repo.loadRun())
     }
 
     @Test fun savedRunLifecycle() {

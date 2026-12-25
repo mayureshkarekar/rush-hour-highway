@@ -75,7 +75,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 | A 3-2-1-GO! countdown starts every new run (the car already drives); traffic and obstacles start on GO. Not on Resume | 3 s (`TRAFFIC_START_DELAY_S`) |
 | After a crash the car blinks and is unhurt for 2 s, driving through what it hit; one vehicle never hits twice in a row | `INVULN_FRAMES`, `TrafficCar.ghost` |
 | Crashes glow red at the screen edges only | `FLASH_*` |
-| Coins: groups in the middle of an open lane every 80-200 m: 1 coin (70%), 3 (22%) or 5 (8%). The wallet gets them when the run ends or is replaced (New Game, Restart). Spent in the shop | `COIN*`, `GameRepository.coins()` |
+| Coins: groups in the middle of an open lane every 80-200 m: 1 coin (70%), 3 (22%) or 5 (8%). They go into the wallet the moment they are earned. Spent in the shop | `COIN*`, `GameRepository.coins()` |
 | Shop: looks only, every car is the same size and speed. Scenes that are on come first in a new run, in random order, then the standard route; a saved run keeps its route | `ShopConfig`, `Shop.kt`, `Garage` |
 | Near miss: only a close cut counts, once per vehicle: swerve out from right behind it and pass, or cut in right in front of it after passing. Driving beside vehicles, early lane changes and vehicles that move away by themselves earn nothing. Pays +15 m and as many coins as the combo, which grows with each near miss within 8 s, up to x5; a crash ends it | `NM_*`, `COMBO_*` |
 | Difficulty keeps rising with distance (half strength at 6 km, never quite full): up to +45% top speed, 2.2x weavers, 3 more vehicles at once. Obstacles don't increase | `RAMP_*` |

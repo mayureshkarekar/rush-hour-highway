@@ -35,6 +35,12 @@ class StartRunTest {
         assertEquals(Difficulty.Hard, startRun(GameSettings(difficulty = Difficulty.Hard)).difficulty)
     }
 
+    @Test fun addsOnlyCoinsThatAreNotInTheWalletYet() {
+        repo.saveRun(someRun().copy(coinsBanked = 7)) // 9 collected
+        startRun(GameSettings())
+        assertEquals(2L, repo.coins())
+    }
+
     @Test fun discardsThePreviousRun() {
         repo.saveRun(someRun())
         startRun(GameSettings())
@@ -51,15 +57,14 @@ class FinishRunTest {
 
     @Test fun recordsNewBestAndClearsSavedRun() {
         repo.saveRun(someRun())
-        assertTrue(finishRun(1234.9f, coins = 12))
-        assertEquals(12L, repo.coins(), "the finished run's own count, not the older save")
+        assertTrue(finishRun(1234.9f))
         assertEquals(1234L, repo.bestScore())
         assertFalse(repo.hasSavedRun())
     }
 
     @Test fun lowerScoreIsNotANewBest() {
-        finishRun(500f, coins = 0)
-        assertFalse(finishRun(400f, coins = 0))
+        finishRun(500f)
+        assertFalse(finishRun(400f))
         assertEquals(500L, repo.bestScore())
     }
 }

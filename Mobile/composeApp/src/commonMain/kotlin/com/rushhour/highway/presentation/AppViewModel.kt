@@ -46,7 +46,7 @@ class AppViewModel(
     var bestScore by mutableStateOf(repo.bestScore()); private set
     /** How far the last run fell short of the best, when it was close; otherwise null. */
     var metersToBest by mutableStateOf<Long?>(null); private set
-    /** Coins in the wallet, not counting the current run. */
+    /** Coins in the wallet, including those earned so far in the current run. */
     var coins by mutableStateOf(repo.coins()); private set
     /** Unlocked shop items and the ones in use. */
     var garage by mutableStateOf(repo.garage()); private set
@@ -86,6 +86,7 @@ class AppViewModel(
 
     /** New Game, Restart and Play Again: a fresh run; any saved run is replaced. */
     fun newGame() {
+        bankCoins()
         val setup = startRun(settings)
         coins = repo.coins()
         drive(GameViewModel(setup.season, setup.time, setup.difficulty, setup.route))
@@ -94,6 +95,7 @@ class AppViewModel(
     private fun drive(session: GameViewModel) {
         session.onAutosave = ::saveRun
         session.onRunEnded = ::recordRun
+        session.onCoinsEarned = ::bankCoins
         runEnded = false
         run = session
         paused = false
@@ -101,7 +103,18 @@ class AppViewModel(
         screen = Screen.Game
     }
 
-    private fun saveRun() { run.save()?.let(repo::saveRun) }
+    private fun saveRun() {
+        bankCoins()
+        run.save()?.let(repo::saveRun)
+    }
+
+    /** Puts newly earned coins in the wallet right away. */
+    private fun bankCoins() {
+        val new = run.takeNewCoins()
+        if (new <= 0) return
+        repo.addCoins(new)
+        coins = repo.coins()
+    }
 
     fun restart() = newGame()
     fun playAgain() = newGame()
@@ -109,8 +122,13 @@ class AppViewModel(
     /** Resume from Home: straight back to driving, no pause dialog. */
     fun resumeSavedRun() {
         // After an app restart there is no run in memory: continue the saved one.
-        if (run.engine == null) return repo.loadRun()?.let { drive(GameViewModel(it)) } ?: newGame()
-        drive(run)
+        if (run.engine != null) return drive(run)
+        val saved = repo.loadRun() ?: return newGame()
+        drive(GameViewModel(saved))
+        if (saved.coinsToBank > 0) { // saved by an older version
+            bankCoins()
+            repo.saveRun(saved.copy(coinsBanked = saved.engine.stats.coins))
+        }
     }
 
     /** Records the result right at the crash, so nothing is lost if the app is closed during the crash scene. */
@@ -119,8 +137,8 @@ class AppViewModel(
         runEnded = true
         val missedBy = bestScore - (run.engine?.distance ?: 0f).toLong()
         metersToBest = missedBy.takeIf { it > 0 && it <= bestScore * GC.NEAR_BEST_SHARE }
-        isNewBest = finishRun(run.engine?.distance ?: 0f, run.engine?.stats?.coins ?: 0)
-        coins = repo.coins()
+        bankCoins()
+        isNewBest = finishRun(run.engine?.distance ?: 0f)
         bestScore = repo.bestScore()
         canResume = false
     }
