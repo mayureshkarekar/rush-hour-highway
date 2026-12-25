@@ -104,7 +104,8 @@ class DifficultyTest {
         for (lvl in Difficulty.entries) {
             val e = GameEngine(500f, 900f, Random(4), lvl)
             repeat(1200) { e.traffic.clear(); e.step(GameInput().apply { accelerate = true }, 1f, object : GameEvents {}) }
-            assertEquals(lvl.maxSpeed, e.player.speed, 0.3f)
+            assertEquals(e.player.maxSpeed, e.player.speed, 0.3f)
+            assertTrue(e.player.speed in lvl.maxSpeed..lvl.maxSpeed * 1.1f, "$lvl: ${e.player.speed}")
         }
     }
 }

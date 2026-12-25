@@ -39,6 +39,10 @@ class GameEngine(
     var distance = 0f; private set
     var difficulty = 1f; private set
     var isGameOver = false; private set
+    /** Long-term challenge, 0 at the start and ever closer to 1. */
+    private val ramp get() = roadPosition / (roadPosition + GC.RAMP_HALF_M)
+    /** Top speed without nitro at this point of the run. */
+    private val topSpeed get() = level.maxSpeed * (1 + GC.RAMP_TOP_SPEED * ramp)
     private var lastMilestone = 0
     /** Road actually driven. Near-miss bonus counts for the score but must not make the road itself jump. */
     val roadPosition get() = distance - stats.nearMissBonus
@@ -131,7 +135,7 @@ class GameEngine(
         val cap = if (z == Zone.Jungle) GC.MAX_SCENERY * GC.JUNGLE_CAP_MULT else GC.MAX_SCENERY
         if (z != Zone.Bridge && scenery.size < cap && rng.nextFloat() < GC.SCENERY_CHANCE * dense * dt) spawnScenery(z)
 
-        val tCap = min(GC.MAX_TRAFFIC_CAP, GC.BASE_TRAFFIC_CAP + floor(difficulty).toInt())
+        val tCap = min(GC.MAX_TRAFFIC_CAP + (GC.RAMP_TRAFFIC_CAP * ramp).toInt(), GC.BASE_TRAFFIC_CAP + floor(difficulty).toInt())
         val trafficStarted = stats.elapsedSeconds >= GC.TRAFFIC_START_DELAY_S
         if (trafficStarted && traffic.size < tCap && rng.nextFloat() < GC.TRAFFIC_CHANCE * level.trafficMult * difficulty * dt) spawnTraffic()
 
@@ -155,12 +159,12 @@ class GameEngine(
     private fun updateNitro(pressed: Boolean, dt: Float) = with(player) {
         if (pressed && nitro > 0 && speed > GC.NITRO_MIN_SPEED && !nitroLock) {
             usingNitro = true
-            maxSpeed = level.maxSpeed * GC.NITRO_MAX_MULT
+            maxSpeed = topSpeed * GC.NITRO_MAX_MULT
             nitro -= GC.NITRO_DRAIN * dt
             if (nitro <= 0) { nitro = 0f; nitroLock = true }
         } else {
             usingNitro = false
-            maxSpeed = level.maxSpeed
+            maxSpeed = topSpeed
             if (nitro < GC.MAX_NITRO) nitro = min(GC.MAX_NITRO, nitro + GC.NITRO_RECHARGE * dt)
             if (nitro >= GC.NITRO_LOCK) nitroLock = false
         }
@@ -214,8 +218,9 @@ class GameEngine(
         val types = TrafficType.entries.filter {
             (!it.heavy || heavyAllowed(y)) && !(it == TrafficType.Tractor && tractorAround)
         }
-        var roll = rng.nextFloat() * types.sumOf { it.weight.toDouble() }.toFloat()
-        return types.firstOrNull { roll -= it.weight; roll < 0f } ?: types.last()
+        fun weight(t: TrafficType) = if (t == TrafficType.Weaver) t.weight * (1 + GC.RAMP_WEAVERS * ramp) else t.weight
+        var roll = rng.nextFloat() * types.sumOf { weight(it).toDouble() }.toFloat()
+        return types.firstOrNull { roll -= weight(it); roll < 0f } ?: types.last()
     }
 
     /** Trucks and buses come one at a time: other vehicles in between, and none close by in any lane. */
@@ -233,9 +238,9 @@ class GameEngine(
      * order (trucks, blue, green, yellow, purple) holds at any distance and difficulty.
      */
     private fun trafficSpeed(min: Float, max: Float): Float {
-        val maxGrowth = level.maxSpeed * GC.TRAFFIC_MAX_SPEED_RATIO / TrafficType.Weaver.maxSpeed
+        val maxGrowth = topSpeed * GC.TRAFFIC_MAX_SPEED_RATIO / TrafficType.Weaver.maxSpeed
         val growth = min(1 + (difficulty - 1) * GC.TRAFFIC_GROWTH, maxGrowth)
-        val pace = (player.speed / level.maxSpeed).coerceIn(GC.TRAFFIC_MIN_PACE, 1f)
+        val pace = (player.speed / topSpeed).coerceIn(GC.TRAFFIC_MIN_PACE, 1f)
         return (min + rng.nextFloat() * (max - min)) * growth * pace
     }
 

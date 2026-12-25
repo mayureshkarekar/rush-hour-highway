@@ -165,6 +165,17 @@ object GC {
 
     // Difficulty & spawn
     const val DIFF_DIVISOR = 250f
+    /**
+     * Long-term challenge: rises from 0 towards 1 and never stops, passing one half at this distance.
+     * At full strength it adds the shares below; the first kilometer's ramp is [DIFF_DIVISOR].
+     */
+    const val RAMP_HALF_M = 6_000f
+    /** Added to the player's top speed, which also speeds up traffic and shortens the time to react. */
+    const val RAMP_TOP_SPEED = 0.45f
+    /** Added to how often weavers appear. */
+    const val RAMP_WEAVERS = 1.2f
+    /** More vehicles on the road at once. */
+    const val RAMP_TRAFFIC_CAP = 3
     const val MAX_SCENERY = 25
     const val SCENERY_CHANCE = 0.08f
     const val BASE_TRAFFIC_CAP = 4

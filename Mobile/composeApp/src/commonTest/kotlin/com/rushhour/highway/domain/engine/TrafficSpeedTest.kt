@@ -19,7 +19,7 @@ class TrafficSpeedTest {
         var before = emptyList<TrafficCar>()
         repeat(seconds * 60) {
             e.player.health = GC.MAX_HEALTH
-            e.player.speed = level.maxSpeed // crashes are covered in TrafficMixTest
+            e.player.speed = e.player.maxSpeed // crashes are covered in TrafficMixTest
             lanesBefore = e.traffic.associateWith { it.lane }
             e.step(gas(), 1f, none)
             each(e, e.traffic.filter { it !in before })
@@ -39,7 +39,9 @@ class TrafficSpeedTest {
         for (level in Difficulty.entries) for (km in listOf(1, 5, 20)) {
             val speeds = mutableMapOf<String, MutableList<Float>>()
             // Growth depends on distance, so hold it still while sampling.
+            var topSpeed = 0f
             drive(level, km * 1000f, seconds = 240) { e, new ->
+                topSpeed = maxOf(topSpeed, e.player.maxSpeed)
                 new.forEach { speeds.getOrPut(kind(it)) { mutableListOf() } += it.cruiseSpeed }
                 e.setDistance(km * 1000f + e.stats.nearMissBonus)
             }
@@ -47,7 +49,7 @@ class TrafficSpeedTest {
             for ((slow, fast) in order.zipWithNext()) assertTrue(slow.max() < fast.min(), "$level at $km km: $speeds")
             assertTrue(speeds.getValue("Truck").max() < speeds.getValue("Blue").min() && speeds.getValue("Truck").min() > speeds.getValue("Tractor").max())
             assertTrue(speeds.getValue("Truck").toSet().size > 1, "trucks vary too")
-            assertTrue(speeds.values.flatten().max() <= level.maxSpeed * GC.TRAFFIC_MAX_SPEED_RATIO + 0.01f)
+            assertTrue(speeds.values.flatten().max() <= topSpeed * GC.TRAFFIC_MAX_SPEED_RATIO + 0.01f)
         }
     }
 
