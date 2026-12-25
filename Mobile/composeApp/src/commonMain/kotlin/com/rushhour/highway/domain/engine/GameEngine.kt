@@ -187,8 +187,8 @@ class GameEngine(
         val from = x
         if (left) x -= GC.SIDE_SPEED * dt
         if (right) x += GC.SIDE_SPEED * dt
-        steered += abs(x - from)
         x = x.coerceIn(roadLeft + w / 2, roadRight - w / 2)
+        steered += abs(x - from)
     }
 
     private fun endRunIfDead(events: GameEvents) {

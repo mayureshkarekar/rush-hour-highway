@@ -236,6 +236,15 @@ class GameEngineBehaviourTest {
         assertEquals(0, e.combo)
     }
 
+    @Test fun leaningOnTheRoadEdgeIsNotSteering() {
+        val e = engine()
+        e.player.x = e.roadLeft + GC.P_W / 2
+        repeat(60) { e.traffic.clear(); e.step(GameInput().apply { left = true }, 1f, none) }
+        e.passClosely(dodging = false)
+        assertEquals(1, e.stats.nearMisses)
+        assertEquals(0, e.stats.coins)
+    }
+
     @Test fun comboEndsAfterAPause() {
         val e = engine()
         e.passClosely(); e.passClosely()
