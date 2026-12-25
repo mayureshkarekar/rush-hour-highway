@@ -31,8 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,8 +51,6 @@ fun PixelButton(
     color: Color = Pixel.Panel,
     /** Shown just before the text. */
     icon: PixelIcon? = null,
-    /** Shows only [icon]; [text] is then read out by screen readers. */
-    iconOnly: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -68,13 +64,12 @@ fun PixelButton(
                 .offset(shift, shift)
                 .background(color, RectangleShape)
                 .border(3.dp, Pixel.Border, RectangleShape)
-                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-                .then(if (iconOnly) Modifier.semantics { contentDescription = text } else Modifier),
+                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) PixelIconImage(icon, size = 16.dp)
-                if (!iconOnly) Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Pixel.Text)
+                Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Pixel.Text)
             }
         }
     }
