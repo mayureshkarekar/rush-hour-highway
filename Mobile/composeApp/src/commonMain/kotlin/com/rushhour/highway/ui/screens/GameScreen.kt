@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -60,12 +61,10 @@ import com.rushhour.highway.domain.engine.Side
 import com.rushhour.highway.domain.model.SeasonSetting
 import com.rushhour.highway.domain.model.TimeSetting
 import com.rushhour.highway.domain.engine.GC
-import com.rushhour.highway.domain.port.GameAudio
 import com.rushhour.highway.presentation.Banner
 import com.rushhour.highway.presentation.Control
 import com.rushhour.highway.presentation.GuideStep
 import com.rushhour.highway.presentation.HeldControls
-import com.rushhour.highway.domain.port.Haptics
 import com.rushhour.highway.presentation.PopupKind
 import com.rushhour.highway.presentation.GameViewModel
 import com.rushhour.highway.presentation.Popup
@@ -99,8 +98,6 @@ fun GameScreen(
     paint: Paint,
     reduceFlashing: Boolean,
     paused: Boolean,
-    audio: GameAudio,
-    haptics: Haptics,
     onPause: () -> Unit,
     onGameOver: () -> Unit,
 ) {
@@ -108,8 +105,6 @@ fun GameScreen(
     SideEffect {
         session.setEnvironmentSettings(seasonSetting, timeSetting)
         session.reduceFlashing = reduceFlashing
-        session.audio = audio
-        session.haptics = haptics
         session.onGameOver = { gameOver() }
     }
 
@@ -336,8 +331,8 @@ private fun GuideText(step: GuideStep) {
 private fun PauseIcon() {
     Canvas(Modifier.size(18.dp)) {
         val bar = size.width * 0.32f
-        drawRect(Pixel.Text, Offset.Zero, androidx.compose.ui.geometry.Size(bar, size.height))
-        drawRect(Pixel.Text, Offset(size.width - bar, 0f), androidx.compose.ui.geometry.Size(bar, size.height))
+        drawRect(Pixel.Text, Offset.Zero, Size(bar, size.height))
+        drawRect(Pixel.Text, Offset(size.width - bar, 0f), Size(bar, size.height))
     }
 }
 
@@ -347,7 +342,7 @@ private fun NarrowSign(side: Side) {
     Canvas(Modifier.size(28.dp)) {
         val u = size.width / 14f
         fun px(x: Int, y: Int, w: Int = 1, h: Int = 1) =
-            drawRect(Color(0xFF111111), Offset(x * u, y * u), androidx.compose.ui.geometry.Size(w * u, h * u))
+            drawRect(Color(0xFF111111), Offset(x * u, y * u), Size(w * u, h * u))
         for (i in 0..6) { px(6 - i, i); px(7 + i, i); px(6 - i, 13 - i); px(7 + i, 13 - i) }
         // The sign is read bottom to top, like the road ahead.
         if (side == Side.Left) { px(4, 8, 1, 3); px(5, 6, 1, 2); px(6, 3, 1, 3); px(9, 3, 1, 8) }
@@ -417,7 +412,7 @@ private fun ArrowIcon(pointsLeft: Boolean) {
             val top = if (col < 3) 4 - half else 3
             val h = if (col < 3) half * 2 else 2
             val x = if (pointsLeft) 1 + col else 6 - col
-            drawRect(Pixel.Text, Offset(x * u, top * u), androidx.compose.ui.geometry.Size(u, h * u))
+            drawRect(Pixel.Text, Offset(x * u, top * u), Size(u, h * u))
         }
     }
 }

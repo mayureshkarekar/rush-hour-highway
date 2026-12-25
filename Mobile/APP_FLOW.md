@@ -1,7 +1,7 @@
 # Rush Hour Highway — Mobile App Flow (Final)
 
 Target: Compose Multiplatform (Android + iOS).
-Gameplay rules live in [`../GAME_SPEC.md`](../GAME_SPEC.md); season, time and unit rules are in §16 there.
+Gameplay rules: §6 below, with all numbers in `GameConfig.kt`. (The original web spec, `GAME_SPEC.md`, is missing; code comments still name its sections.)
 
 ---
 
@@ -68,7 +68,7 @@ Saved run = full simulation state (player, traffic, packs, distance, stats, seas
 - Tablets are enlarged up to 1.6x. Phones are portrait only; Android 16 lets tablets turn, and a run survives turning and folding.
 - On low screens the car sits higher, just above the controls. Large system text is followed up to 1.2x.
 
-## 5. Season & time (summary — details in GAME_SPEC §16)
+## 5. Season & time (details in `Environment.kt`)
 
 - **Visual only** — no effect on grip, speed, spawns or visibility.
 - **Automatic (default):** about 65% of runs start on a summer day, the rest in any other random season and time of day (`SUMMER_DAY_CHANCE`), then changes **gradually during the run**.

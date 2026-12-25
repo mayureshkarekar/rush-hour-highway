@@ -125,6 +125,8 @@ class AppViewModel(
     }
 
     private fun drive(session: GameViewModel) {
+        session.audio = audio
+        session.haptics = haptics
         session.onAutosave = ::saveRun
         session.onRunEnded = ::recordRun
         session.onCoinsEarned = ::bankCoins

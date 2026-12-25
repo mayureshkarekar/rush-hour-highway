@@ -4,7 +4,7 @@ _Last updated: 2026-12-25_
 
 ## Current state
 - Mobile app (`Mobile/`): all screens and navigation from `APP_FLOW.md` done; pixel theme and font bundled.
-- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 251 unit tests.
+- Clean architecture in place (see CLAUDE.md layout): engine in `domain/engine`, app rules in `presentation/AppViewModel`, run logic in `presentation/GameViewModel`, renderer in `ui/game`. 252 unit tests.
 - Gameplay additions: 3-2-1 countdown before traffic, cars overtake trucks, reposition after 3 crashes in 5 s (APP_FLOW §6).
 - UI: exit confirmation (Back on Home + Exit button), new control layout (◀ BRK … NOS ▶), drawn pause icon.
 - Android: sound + vibration via `AndroidFeedback.kt`. Engine tone reworked to a soft hum; user to confirm it sounds right.
@@ -13,7 +13,7 @@ _Last updated: 2026-12-25_
 - Branch: `feature/android/foundation` (plan: Android v1.0.0 first, then iOS, then Web).
 
 ## Next steps
-1. Restore `GAME_SPEC.md` (deleted with the web files) and put it at the root; `Mobile/README.md` and `Mobile/APP_FLOW.md` link to `../GAME_SPEC.md`.
+1. Restore `GAME_SPEC.md` (deleted with the web files) and put it at the root (optional; the docs no longer link to it).
 2. Add GitHub Actions CI (tests + Android build).
 3. Open review items: Play Store signing, size, version, listing and privacy policy. iOS: sound and music (`TunePlayer` is shared code, it only needs an audio output).
 4. iOS sound (AVAudioEngine) and hiding the status bar — `MainViewController.kt`.
@@ -23,6 +23,7 @@ _Last updated: 2026-12-25_
 - `GAME_SPEC.md` missing → engine rules can only be read from `GameConfig.kt` / `GameEngine.kt` until restored.
 
 ## Session log
+- 2026-12-25: architecture and standards check: layers and packages fine; sound and vibration are now handed to a run by `AppViewModel`. For after v1.0.0: split `GameRenderer` and `GameEngine`, make `domain/model` independent of `domain/engine`, add UI tests.
 - 2026-12-25: every screen checked and fixed on emulators at 320x533, 360x640 (large text), 432x960, 800x1280 and 1280x800 dp, on Android 7 and 16.
 - 2026-12-25: music only in the menus; music while driving was tried and rejected by the user.
 - 2026-12-25: screen stays on while driving; 3-2-1 on resume; Hard pays double coins; Easy reaches Normal's traffic and damage by 4 km (median of a careful bot, `RunLengthTest`: Easy 12.6 km, was 17.8; Normal 7.9; Hard 5.0); guided first run; music (`domain/music`).

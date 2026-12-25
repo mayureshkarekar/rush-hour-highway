@@ -106,7 +106,7 @@ class GameViewModel(
     /** Screen px per spec px. Road takes ~70% of the width on phones, leaving room for roadside scenery. */
     var scale = 1f; private set
 
-    /** Set by the screen each composition, so settings changes apply immediately. */
+    /** Set by [AppViewModel], which applies the Sound and Vibration settings. */
     var audio: GameAudio = NoAudio
     var haptics: Haptics = NoHaptics
     /** Called at the fatal crash, before the crash scene. */

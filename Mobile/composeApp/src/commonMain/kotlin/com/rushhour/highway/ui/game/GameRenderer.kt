@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint as LayerPaint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -76,7 +77,7 @@ object GameRenderer {
         e.packs.forEach { drawPack(it) }
         e.traffic.forEach { drawVehicle(it.x, it.y, it.w, it.h, Color(it.color), it.type, nitro = false) }
         val faded = crash == null && steady && p.invuln > 0
-        if (faded) drawContext.canvas.saveLayer(Rect(Offset(p.x, p.y), p.h * 2), androidx.compose.ui.graphics.Paint().apply { alpha = GC.GHOST_ALPHA })
+        if (faded) drawContext.canvas.saveLayer(Rect(Offset(p.x, p.y), p.h * 2), LayerPaint().apply { alpha = GC.GHOST_ALPHA })
         if (crash != null) drawWreck(p.x, p.y, vehicle, paint, crash)
         else if (!blinkHidden) drawPlayerCar(p.x, p.y, vehicle, Color(paint.argb), p.usingNitro)
         if (faded) drawContext.canvas.restore()
@@ -85,7 +86,7 @@ object GameRenderer {
         drawLighting(e, env.time, blinkHidden || crash != null)
         val dark = env.time.weight(DayTime.Night)
         if (dark > 0.01f && crash == null && !blinkHidden) { // the player's car stays bright at night
-            val layer = androidx.compose.ui.graphics.Paint().apply { alpha = NIGHT_CAR_ALPHA * dark * (if (faded) GC.GHOST_ALPHA else 1f) }
+            val layer = LayerPaint().apply { alpha = NIGHT_CAR_ALPHA * dark * (if (faded) GC.GHOST_ALPHA else 1f) }
             drawContext.canvas.saveLayer(Rect(Offset(p.x, p.y), p.h * 2), layer)
             drawPlayerCar(p.x, p.y, vehicle, Color(paint.argb), p.usingNitro)
             drawContext.canvas.restore()
@@ -140,7 +141,7 @@ object GameRenderer {
         if (snow > 0.01f) for (i in 0 until 70) {
             val y = (hash(i, 1) * h + t * (40 + hash(i, 2) * 50)) % (h + 20) - 10
             val x = (hash(i, 3) * w + kotlin.math.sin(t * 1.5f + i) * 12) % w
-            drawCircle(Color.White.copy(alpha = 0.85f * snow), 1.5f + hash(i, 4) * 2f, androidx.compose.ui.geometry.Offset(x, y))
+            drawCircle(Color.White.copy(alpha = 0.85f * snow), 1.5f + hash(i, 4) * 2f, Offset(x, y))
         }
         if (rain > 0.01f) for (i in 0 until 90) {
             val y = (hash(i, 5) * h + t * (520 + hash(i, 6) * 200)) % (h + 40) - 20

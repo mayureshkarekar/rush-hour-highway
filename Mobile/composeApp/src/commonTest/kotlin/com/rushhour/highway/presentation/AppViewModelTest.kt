@@ -21,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 private class RecordingAudio : GameAudio {
@@ -88,6 +89,20 @@ class AppViewModelTest {
         v.pause(); assertFalse(v.keepScreenOn, "a forgotten phone may lock")
         v.resumeFromPause(); assertTrue(v.keepScreenOn)
         v.onGameOver(); assertFalse(v.keepScreenOn)
+    }
+
+    // --- Sound and vibration of the run ---
+
+    @Test fun aRunGetsSoundAndTheVibrationSetting() {
+        val v = vm().playing()
+        assertSame(audio, v.run.audio)
+        v.run.haptics.play(HapticPattern.Crash)
+        assertEquals(1, haptics.count)
+        v.updateSettings(v.settings.copy(vibrationOn = false))
+        v.run.haptics.play(HapticPattern.Crash)
+        assertEquals(1, haptics.count, "off applies at once, also during a run")
+        v.pause(); v.homeFromPause()
+        assertSame<Any>(audio, reopened().apply { resumeSavedRun() }.run.audio, "also after an app restart")
     }
 
     // --- Music ---

@@ -354,7 +354,7 @@ object GC {
     /** A lane counts as busy if traffic is this far ahead of the car or closer (spec px). */
     const val REPOSITION_LOOKAHEAD = 300f
 
-    // Coins: small groups in the middle of a lane. Banked in the wallet when the run ends.
+    // Coins: small groups in the middle of a lane. They go into the wallet right away.
     /** Road between two groups (meters), random within the range. */
     const val COINS_EVERY_MIN_M = 80f
     const val COINS_EVERY_MAX_M = 200f

@@ -128,8 +128,6 @@ fun App(
                         paint = vm.garage.paint,
                         reduceFlashing = vm.settings.reduceFlashing,
                         paused = vm.paused,
-                        audio = audio,
-                        haptics = vm.haptics,
                         onPause = vm::pause,
                         onGameOver = vm::onGameOver,
                     )
