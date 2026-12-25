@@ -34,7 +34,6 @@ private val SECTIONS = listOf(
         "Orange cars change lanes without warning.",
         "Trucks and buses are slow and long; cars overtake them.",
         "Tractors crawl along the road edge.",
-        "The road edge slows you down, then costs health.",
         "Watch for cones, barrels and barriers on the lane lines.",
         "The road is clear for the first few seconds.",
         "3 crashes in 5 s moves you to a clear lane.",

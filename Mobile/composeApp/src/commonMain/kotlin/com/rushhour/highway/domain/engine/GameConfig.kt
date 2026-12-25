@@ -214,24 +214,10 @@ object GC {
     const val POST_CRASH_MIN_SPEED = 1f
     const val CRASH_SPEED_REDUCTION = 2f
 
-    // Riding the road edge. Traffic drives mid-lane, so that strip would be a safe hiding place.
-    /** The car counts as at the edge when its centre is this close to it: just enough to miss traffic. */
-    const val EDGE_ZONE = 34f
-    /** Seconds at the edge before the car slows down and the warning shows; long enough for any lane change. */
-    const val EDGE_GRACE_S = 1f
-    /** Seconds at the edge before it also costs health. */
-    const val EDGE_DAMAGE_S = 2f
-    /** The car slows to this share of the level's top speed, even with nitro ... */
-    const val EDGE_SPEED_RATIO = 0.6f
-    /** ... losing this much speed per frame. */
-    const val EDGE_DRAG = 0.15f
-    /** Health lost per second (times the difficulty's damage). */
-    const val EDGE_DAMAGE_PER_S = 8f
-
     // Obstacles on the lane dividers, where no traffic drives
     /** Road between two obstacles (meters), random within the range; each stands on a random divider. */
-    const val OBSTACLE_EVERY_MIN_M = 50f
-    const val OBSTACLE_EVERY_MAX_M = 100f
+    const val OBSTACLE_EVERY_MIN_M = 150f
+    const val OBSTACLE_EVERY_MAX_M = 300f
     const val OBSTACLE_SPAWN_Y = -120f
     const val OBSTACLE_OFF_BOTTOM = 60f
     /** Share of its speed the car keeps after hitting one. */

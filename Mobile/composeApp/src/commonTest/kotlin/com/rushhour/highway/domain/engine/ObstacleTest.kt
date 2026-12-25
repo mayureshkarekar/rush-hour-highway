@@ -19,11 +19,11 @@ class ObstacleTest {
         val spots = (0..1).flatMap { lane -> listOf(34f, 45f, 55f, 66f, 78f, 88f, 99f).map { lane to it } }
         for (level in Difficulty.entries) for ((lane, offset) in spots) for (seed in 1..3) {
             val e = engine(level, seed)
-            repeat(60 * 150) {
+            repeat(60 * 300) {
                 e.player.x = e.laneCenter(lane) + offset
                 e.step(gas(), 1f, none)
             }
-            assertTrue(e.isGameOver, "$level, lane $lane + $offset, seed $seed: ${e.player.health} health after 150 s")
+            assertTrue(e.isGameOver, "$level, lane $lane + $offset, seed $seed: ${e.player.health} health after 300 s")
         }
     }
 
@@ -43,6 +43,22 @@ class ObstacleTest {
             }
         }
         assertEquals(ObstacleType.entries.toSet(), seen)
+    }
+
+    @Test fun obstaclesAreFarApart() {
+        for (seed in 1..5) {
+            val e = engine(seed = seed)
+            val spawnedAt = mutableListOf<Float>()
+            var last: Obstacle? = null
+            repeat(60 * 120) {
+                e.player.health = GC.MAX_HEALTH
+                e.step(gas(), 1f, none)
+                val newest = e.obstacles.lastOrNull()
+                if (newest != null && newest !== last && newest.y < 0) { spawnedAt += e.distance; last = newest }
+            }
+            assertTrue(spawnedAt.size >= 3, "still there: ${spawnedAt.size}")
+            for ((a, b) in spawnedAt.zipWithNext()) assertTrue(b - a >= 145f, "only ${b - a} m apart")
+        }
     }
 
     @Test fun lanesStayFreeForEveryVehicle() {

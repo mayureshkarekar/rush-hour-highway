@@ -133,7 +133,6 @@ fun GameScreen(
 
         Hud(session, unit, onPause)
         NarrowWarning(session, unit)
-        EdgeWarning(session)
         TouchControls(session.input)
     }
 }
@@ -183,21 +182,6 @@ private fun NarrowWarning(session: GameViewModel, unit: DistanceUnit) {
                 Text("KEEP ${if (side == Side.Left) "RIGHT" else "LEFT"} - " + formatDistance(meters.toDouble(), unit), style = MaterialTheme.typography.bodyMedium, color = Color(0xFF3A1A00))
             }
         }
-    }
-}
-
-/** Shown below the lane-end banner while the car is penalised for staying on the edge. */
-@Composable
-private fun EdgeWarning(session: GameViewModel) {
-    session.frame
-    if (session.hud?.ridingEdge != true) return
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 160.dp), contentAlignment = Alignment.TopCenter) {
-        Text(
-            "STAY OFF THE EDGE!",
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White,
-            modifier = Modifier.background(Color(0xFFC62828)).border(3.dp, Color(0xFF111111)).padding(horizontal = 10.dp, vertical = 8.dp),
-        )
     }
 }
 

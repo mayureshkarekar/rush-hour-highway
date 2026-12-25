@@ -46,7 +46,6 @@ object GameRenderer {
 
         drawWeather(e, env.season, timeSec)
         drawLighting(e, env.time, blinkHidden)
-        if (e.ridingEdge && !blinkHidden) drawSparks(p.x, p.y + p.h / 2, timeSec)
         val night = env.time.weight(DayTime.Night)
         if (night > 0.01f) e.obstacles.forEach { drawReflectors(it, night) }
         e.traffic.forEach {
@@ -424,16 +423,6 @@ object GameRenderer {
         for (x in listOf(o.x - o.w / 2 + 5, o.x + o.w / 2 - 5)) {
             drawCircle(Color(0xFFFFA51F).copy(alpha = 0.25f * night), 9f, Offset(x, o.y))
             r(Color(0xFFFFD27A).copy(alpha = night), x - 2.5f, o.y - 2.5f, 5f, 5f)
-        }
-    }
-
-    /** Sparks flying back from the rear wheels while the car scrapes along the road edge. */
-    private fun DrawScope.drawSparks(cx: Float, rear: Float, timeSec: Float) {
-        for (i in 0 until 10) {
-            val age = (timeSec * 4 + i * 0.37f) % 1f
-            val wheel = if (i % 2 == 0) -11f else 11f
-            val spread = ((i * 7) % 9 - 4) * age * 2.5f
-            r((if (i % 3 == 0) Color(0xFFFFF3B0) else Color(0xFFFFA51F)).copy(alpha = 1f - age), cx + wheel + spread, rear + age * 34f, 3f, 3f)
         }
     }
 

@@ -90,8 +90,6 @@ interface GameEvents {
     fun onGameOver() {}
     /** Fired once, [ZoneConfig.NARROW_WARN_M] before the road narrows to two lanes. */
     fun onNarrowAhead() {}
-    /** Fired once each time the car starts being slowed for staying on the road edge. */
-    fun onEdgeRiding() {}
     /** Fired when [GC.CRASH_STREAK_COUNT] quick crashes move the car to a clear lane. */
     fun onReposition() {}
 }

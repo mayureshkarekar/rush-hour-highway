@@ -69,10 +69,6 @@ class GameEngine(
     val roadLeft get() = roadLeftAt(player.y)
     val roadRight get() = roadRightAt(player.y)
     val roadW get() = roadRight - roadLeft
-    /** Seconds spent on the road edge; runs back down in the lane, so quick dips don't reset it. */
-    private var edgeSeconds = 0f
-    /** True while the car is slowed (and soon damaged) for staying on the road edge. */
-    var ridingEdge = false; private set
     /** Road position from which the next obstacle may appear. */
     private var nextObstacleAt = 0f
     private var narrowWarned = false
@@ -107,8 +103,6 @@ class GameEngine(
         // Mobile: holding NOS also accelerates, so it works from low speed (web needs GAS until speed > 2).
         updateSpeed(input.accelerate || input.nitro || player.usingNitro, input.brake, dt)
         updateSteering(input.left, input.right, dt)
-        updateEdgeRiding(dt, events)
-        if (isGameOver) return
 
         stats.maxSpeed = max(stats.maxSpeed, player.speed)
         stats.elapsedSeconds += dt / 60f
@@ -163,9 +157,7 @@ class GameEngine(
     }
 
     private fun updateSpeed(accelerating: Boolean, braking: Boolean, dt: Float) = with(player) {
-        val edgeSpeed = level.maxSpeed * GC.EDGE_SPEED_RATIO
         when {
-            ridingEdge && !braking && speed >= edgeSpeed -> speed = max(edgeSpeed, speed - GC.EDGE_DRAG * dt)
             accelerating || usingNitro -> if (speed < maxSpeed) speed += GC.ACC * (if (usingNitro) GC.NITRO_ACC_MULT else 1f) * dt
             braking -> if (speed > 0) speed = max(0f, speed - GC.ACC * GC.BRAKE_MULT * dt)
             speed > GC.COAST_MIN -> speed -= GC.DECEL * dt
@@ -177,20 +169,6 @@ class GameEngine(
         if (left) x -= GC.SIDE_SPEED * dt
         if (right) x += GC.SIDE_SPEED * dt
         x = x.coerceIn(roadLeft + w / 2, roadRight - w / 2)
-    }
-
-    /** Staying at the road edge slows the car, then costs health: hardly any traffic comes there. */
-    private fun updateEdgeRiding(dt: Float, events: GameEvents) {
-        val seconds = dt / 60f
-        val atEdge = player.speed > 0f && min(player.x - roadLeft, roadRight - player.x) < GC.EDGE_ZONE
-        edgeSeconds = (edgeSeconds + if (atEdge) seconds else -seconds).coerceIn(0f, GC.EDGE_DAMAGE_S)
-        val riding = atEdge && edgeSeconds >= GC.EDGE_GRACE_S
-        if (riding && !ridingEdge) events.onEdgeRiding()
-        ridingEdge = riding
-        if (riding && edgeSeconds >= GC.EDGE_DAMAGE_S) {
-            player.health -= GC.EDGE_DAMAGE_PER_S * level.damageMult * seconds
-            endRunIfDead(events)
-        }
     }
 
     private fun endRunIfDead(events: GameEvents) {
