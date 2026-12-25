@@ -1,6 +1,6 @@
 # Rush Hour Highway — Mobile (Compose Multiplatform)
 
-Android + iOS app. Screen flow: [APP_FLOW.md](APP_FLOW.md). Game rules: [../GAME_SPEC.md](../GAME_SPEC.md).
+Android + iOS app. Screen flow: [APP_FLOW.md](APP_FLOW.md). Game rules: [APP_FLOW.md §6](APP_FLOW.md), numbers in `GameConfig.kt`.
 
 ## Versions
 
@@ -31,7 +31,7 @@ Clean architecture; dependencies point inward (ui → presentation → domain �
 composeApp/src/
   commonMain/  shared code (≈ everything)
     App.kt          composition root
-    domain/         engine, model, ports (audio/haptics/clock), repository interface, use cases
+    domain/         engine, model, music, ports (audio/haptics/calendar), repository interface, use cases
     data/           KeyValueGameRepository
     presentation/   AppViewModel (navigation, APP_FLOW rules), GameViewModel (one run)
     ui/             screens, components, theme, renderer, formatting
@@ -43,10 +43,4 @@ iosApp/        Xcode wrapper project (SwiftUI)
 
 ## Status
 
-| Done | To do |
-|---|---|
-| All screens & navigation from APP_FLOW, incl. exit confirmation | Full saved-run snapshot (Resume after app restart starts a fresh run) |
-| Game engine, renderer, zones, season/time visuals | iOS sound (synth) |
-| Settings, best score, Resume for unfinished runs | CI (GitHub Actions) |
-| Android sound and haptics | Play Store release setup (signing, store assets) |
-| Mobile gameplay rules (see APP_FLOW §6) | Restore `GAME_SPEC.md` |
+What is done and what comes next is kept in [../PROGRESS.md](../PROGRESS.md).
